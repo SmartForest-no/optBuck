@@ -1,7 +1,7 @@
 # ==============================================================================
 # scripts/app_backend/01_run_sampled_plot_bucking.R
 #
-# Purpose : Sampled-plot bucking backend for nfiBuck (Shiny app v1 support).
+# Purpose : Sampled-plot bucking backend for Apter (Shiny app v1 support).
 #           Exposes a single function:
 #             run_sampled_plot_bucking(params, price_matrix_path, root)
 #
@@ -37,13 +37,25 @@ suppressPackageStartupMessages({
 })
 
 # ---- source helpers ----------------------------------------------------------
-# Resolve R/ relative to project root (supports NFIBUCK_ROOT env var and the
-# default hardcoded path used throughout the project).
+# Resolve R/ relative to project root. This runs before helpers_paths.R is
+# sourced, so it carries an inline copy of get_root_dir()'s env/walk-up logic.
 .BACKEND_ROOT <- local({
-  env <- Sys.getenv("NFIBUCK_ROOT", unset = "")
-  if (nchar(env) > 0L) normalizePath(env, winslash = "/", mustWork = FALSE)
-  else normalizePath("S:/Prosjekter/52106_SFI_SmartForest/optBuck/nfiBuck",
-                     winslash = "/", mustWork = FALSE)
+  # APTER_ROOT -> walk up from getwd() -> stop()
+  is_root <- function(d) file.exists(file.path(d, "R", "helpers_paths.R"))
+  env <- Sys.getenv("APTER_ROOT", unset = "")
+  if (nzchar(env)) {
+    d <- normalizePath(env, winslash = "/", mustWork = FALSE)
+    if (!is_root(d))
+      stop("Project root '", d, "' (from APTER_ROOT) does not contain ",
+           "R/helpers_paths.R.", call. = FALSE)
+  } else {
+    d <- normalizePath(getwd(), winslash = "/", mustWork = FALSE)
+    while (!is_root(d) && dirname(d) != d) d <- dirname(d)
+    if (!is_root(d))
+      stop("Cannot locate the project root: set APTER_ROOT, or run from ",
+           "inside the project directory.", call. = FALSE)
+  }
+  d
 })
 
 for (.h in c("helpers_paths", "helpers_products", "helpers_valuation",

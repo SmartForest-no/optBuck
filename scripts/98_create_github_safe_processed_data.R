@@ -59,7 +59,24 @@ suppressPackageStartupMessages({
 })
 
 # ---- paths -------------------------------------------------------------------
-ROOT     <- "S:/Prosjekter/52106_SFI_SmartForest/optBuck/nfiBuck"
+ROOT     <- local({
+  # APTER_ROOT -> walk up from getwd() -> stop()
+  is_root <- function(d) file.exists(file.path(d, "R", "helpers_paths.R"))
+  env <- Sys.getenv("APTER_ROOT", unset = "")
+  if (nzchar(env)) {
+    d <- normalizePath(env, winslash = "/", mustWork = FALSE)
+    if (!is_root(d))
+      stop("Project root '", d, "' (from APTER_ROOT) does not contain ",
+           "R/helpers_paths.R.", call. = FALSE)
+  } else {
+    d <- normalizePath(getwd(), winslash = "/", mustWork = FALSE)
+    while (!is_root(d) && dirname(d) != d) d <- dirname(d)
+    if (!is_root(d))
+      stop("Cannot locate the project root: set APTER_ROOT, or run from ",
+           "inside the project directory.", call. = FALSE)
+  }
+  d
+})
 SRC_DIR  <- file.path(ROOT, "data_processed")
 OUT_DIR  <- file.path(ROOT, "data_processed_github")
 MANIFEST <- file.path(OUT_DIR, "sanitization_manifest.txt")
@@ -72,7 +89,7 @@ if (!dir.exists(OUT_DIR)) dir.create(OUT_DIR, recursive = TRUE)
 # These columns are direct or indirect NFI plot locators, or carry no analytic
 # value. They must never appear in data_processed_github/.
 ALWAYS_DROP <- c(
-  "plot_id",        # original NFI plot ID ??? REPLACED by plot_id_github
+  "plot_id",        # original NFI plot ID -- REPLACED by plot_id_github
   "flateid",        # same as plot_id; indirect locator
   "flatenr",        # plot sub-number (all = 1; no utility)
   "hel_delt_flate", # full/partial flag (all = 0; no utility)
@@ -93,8 +110,8 @@ KEEP_TREE_PLOT <- c(
   "volu",           # stem volume without bark m3 (reference comparison)
   "hogstkl",        # maturity class (stratum filter)
   "abonitet",       # site quality class (stratum filter)
-  "fylnr",          # county code ??? coarse location (optional filter; KEPT)
-  "hoh",            # elevation m ??? coarse (optional filter; KEPT)
+  "fylnr",          # county code -- coarse location (optional filter; KEPT)
+  "hoh",            # elevation m -- coarse (optional filter; KEPT)
   "plot_area_m2"    # plot area (per-ha scaling in app)
 )
 
@@ -152,7 +169,7 @@ id_map <- data.frame(
 )
 
 cat("  Synthetic IDs: P000001 to", tail(synthetic_ids, 1), "\n")
-cat("  IMPORTANT: mapping is in-memory only ??? not written to disk.\n\n")
+cat("  IMPORTANT: mapping is in-memory only -- not written to disk.\n\n")
 
 # ==============================================================================
 # Step 2: Sanitize nfi_tree_plot_2024_spruce_pine_stratum_ready.parquet
@@ -237,7 +254,7 @@ dropped_2 <- setdiff(src_cols_2, c("plot_id", KEEP_PLOTS))
 # Step 4: Write sanitization manifest
 # ==============================================================================
 manifest_lines <- c(
-  "nfiBuck -- data_processed_github/ sanitization manifest",
+  "Apter -- data_processed_github/ sanitization manifest",
   paste("Run time    :", RUN_TIME),
   paste("Source      :", SRC_DIR),
   paste("Destination :", OUT_DIR),

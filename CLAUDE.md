@@ -1,15 +1,25 @@
-# nfiBuck — context for Claude and other AI assistants
+# Apter — context for Claude and other AI assistants
 
-This file is for AI collaborators. For a human-facing overview (what the
-project does, how to run it, current status), see [README.md](README.md).
+This file is for AI collaborators. Apter was called nfiBuck until the
+2026-10 rename. Other documents:
+
+- [README.md](README.md) is **partner-facing** (industry partners). Keep it
+  free of internal material: audits, prototype history, data sanitization,
+  Oracle, and phase plans belong in [docs/development.md](docs/development.md)
+  or here. Mark features as planned until they are built.
+- [docs/development.md](docs/development.md) covers the developer side:
+  repository layout, project root, audits, the data pipeline, and the files
+  that keep the old name on purpose.
 
 ## What this is
 
-`nfiBuck` simulates optimal log bucking (cross-cutting) on trees from the
-Norwegian National Forest Inventory (NFI): given a tree's taper profile
+Apter is a bucking simulator: given a spruce or pine stem's taper profile
 (`taperNOR`) and a set of product/price definitions, a backward-induction DP
-optimizer finds the cutting pattern that maximizes total timber value. A
-Shiny app (`app/app.R`) exposes a sampled-plot version of this pipeline.
+optimizer finds the cutting pattern that maximizes total timber value. It is
+for comparing price matrices and planning bucking, not an inventory or
+estimation tool. Trees currently come from a sanitized NFI sample; uploaded
+tree lists and stem profiles are planned. A Shiny app (`app/`) exposes the
+pipeline.
 
 ## Domain terms (Norwegian NFI)
 
@@ -17,7 +27,7 @@ Shiny app (`app/app.R`) exposes a sampled-plot version of this pipeline.
   production/mature forest — 1–2 are young/establishment, excluded by design)
 - **abonitet** — site productivity class (bonitet; lower number = poorer site)
 - **fylnr** — county code. Norway's counties were reorganized in 2024; the
-  app's `FYLNR_CHOICES`/`.FYLNR_NAMES` mapping in `app/app.R` handles both
+  app's `FYLNR_CHOICES`/`.FYLNR_NAMES` mapping in `app/setup.R` handles both
   current and historical codes.
 - **hoh** — elevation (m)
 - **bucking** — cutting a stem into logs (sawlog/pulpwood/waste) to maximize
@@ -32,6 +42,7 @@ Shiny app (`app/app.R`) exposes a sampled-plot version of this pipeline.
 | Taper function | `taperNOR::taperNOR()`, over-bark (`with_bark = TRUE`) | `helpers_taper.R` |
 | `DiameterUnderBark` | `FALSE` | all pricing uses over-bark diameter |
 | Max price-diameter class | 50 cm | `DEFAULT_MAX_PRICE_DIAMETER_CLASS_CM` in `helpers_valuation.R`; logs above this are capped for price lookup only — physical diameter is never changed |
+| Waste price | 0 NOK/m³, intentional (accepted 2026-10-12) | price matrix; audit 14 check 18 |
 
 ## Known out-of-scope items (don't assume these are bugs)
 
@@ -46,8 +57,8 @@ Shiny app (`app/app.R`) exposes a sampled-plot version of this pipeline.
 
 ## Data privacy — read before touching plot/coordinate data
 
-**No exact plot coordinates exist anywhere in this pipeline**, not even in
-the private local `data_processed/` pulled from Oracle (`SKOG.NORGE_FLA_2024_V`
+**No exact plot coordinates exist anywhere in this pipeline or repository**,
+not even in the private local `data_processed/` pulled from Oracle (`SKOG.NORGE_FLA_2024_V`
 is queried with `SELECT *`, but the extraction script whitelists only a
 specific column set that never included coordinates — verified directly
 against the raw Oracle columns, not assumed). The only location signal
@@ -57,16 +68,58 @@ a map or location feature, this is a hard constraint, not a data gap to
 the full sanitization record (original `plot_id` is replaced with a synthetic
 `plot_id_github`, and that mapping is never written to disk).
 
+**Authorised exception (presentation only).**
+`scripts/local_only/export_plot_coordinates_rounded.R` is a local-only script
+that is **not in the repository** (deliberately untracked; it exists only on
+the project owner's machines). It queries Oracle for
+plot coordinates and exports them rounded to 1 km to
+`C:/apter_private/plot_coords_km.csv`, outside the repo. The project owner
+authorised it for the 2026-10 status presentation only. It needs Oracle
+access, writes nothing into the repository, and its output rows carry no
+plot IDs of any kind. It is not used by the app or the pipeline, and it does
+not make coordinates available for features: a map or location feature is
+still out of bounds.
+
 ## Architecture notes
 
-- `app/app.R` is a **single file** (UI + server + launch) — there is no
-  `ui.R`/`server.R`/`modules/` split. Don't assume one exists.
+- The app is split into explicitly sourced files under `app/` (no
+  `R/` autoload, no `global.R`, no `modules/`): `app.R` (entry point: root
+  resolution, sources the backend and the files below, `shinyApp(ui,
+  server)`), `helpers_root.R`, `setup.R` (data, choice mappings, label,
+  `APP_VERSION` from the repo-root `VERSION` file), `theme.R`,
+  `helpers_ui.R`, `helpers_validation.R` (inputs -> backend params, stratum
+  counts), `helpers_upload.R` (Scenario 2 price matrix), `app_ui.R` and
+  `app_server.R`. Never name them `ui.R`/`server.R`: next to `app.R` Shiny
+  treats those as a second app format, and shinytest2 refuses to start.
+- **Styling:** bslib (Bootstrap 5) `page_navbar` modelled on NIBIO
+  ForestSens (`docs/design_reference/`). Tokens and chart colours live in
+  `app/theme.R`, component CSS in `app/www/apter.css`, building blocks
+  (cards, dashed read-only fields, status tiles, step list,
+  `apter_reactable()`, `apter_barplot()`) in `app/helpers_ui.R`. Use those
+  instead of inline `style =` colours, and never copy Oracle/ForestSens
+  assets. Fonts are self-hosted (no Google Fonts). Output IDs are what
+  audit 17 drives; keep them stable.
+- **Project root:** no hardcoded paths. Order is `APTER_ROOT` (and option
+  `apter.root` in `get_root_dir()`) -> fallback (app: parent of `app/`;
+  `get_root_dir()`, backend, scripts and audits: walk up from `getwd()` to
+  the folder containing `R/helpers_paths.R`) -> `stop()`. The legacy
+  `NFIBUCK_ROOT` / `nfibuck.root` are no longer read. The app exports the
+  resolved root as `APTER_ROOT` so the backend agrees. Scripts that run
+  before `R/helpers_paths.R` is sourced carry an inline copy of this logic.
+- The app runs `.optimize_dp_fast()` (backend), not the reference
+  `optimize_one_tree_dp()`; audit 16 checks 14-15 assert they agree.
+  `audits/audit_17_app_smoke.R` drives the app headlessly (shinytest2).
 - The app only reads `data_processed_github/` (sanitized, committed, no
   Oracle needed). `data_processed/` and Oracle access are only needed to
-  *regenerate* that sanitized data via `scripts/prototype_reference/00_prepare_nfi_2024_data.R`
-  and `scripts/98_create_github_safe_processed_data.R`.
+  *regenerate* that sanitized data via the frozen
+  `scripts/prototype_reference/00_prepare_nfi_2024_data.R` and
+  `scripts/98_create_github_safe_processed_data.R`. Script 00 hardcodes the
+  old nfiBuck root; run it only through
+  `scripts/run_prototype_00_prepare_nfi_data.R`, which substitutes the root
+  in memory without touching the frozen file.
 - `scripts/prototype_reference/` and `audits/prototype_reference/` are a
   frozen, matched pair — the original validated prototype scripts (00–15)
   and their audits (05–12). `audit_14`'s checks 19–20 assert these scripts
   still exist and are unmodified; don't delete or edit them.
-- See README's "Repository contents" section for the full file layout.
+- See [docs/development.md](docs/development.md) for the full file layout and
+  [docs/plans/PLAN.md](docs/plans/PLAN.md) for the development roadmap.
