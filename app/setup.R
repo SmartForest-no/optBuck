@@ -2,7 +2,7 @@
 #
 # Purpose : App-wide data and constants: plot metadata, product/price
 #           reference tables, HKL/bonitet/county choice mappings, the
-#           estimate label and release version. Styling is in theme.R and
+#           results label and release version. Styling is in theme.R and
 #           www/apter.css.
 #           Sourced by app.R after ROOT is resolved and the backend is loaded.
 
@@ -14,6 +14,15 @@ plots_all <- as.data.frame(arrow::read_parquet(
 APP_PRODUCTS   <- load_products(ROOT)
 APP_LC         <- load_length_classes(ROOT)
 APP_PRICE_LONG <- load_price_matrix_long(ROOT)
+# Price-matrix editor (Phase 4a): default in Apter's minimal long form,
+# matrix choices, and which default cells are interpolated (31 dm).
+APP_PM_DEFAULT <- pm_minimal(APP_PRICE_LONG)
+PM_CHOICES <- setNames(pm_matrix_ids(APP_PM_DEFAULT),
+                       vapply(pm_matrix_ids(APP_PM_DEFAULT), pm_matrix_label, character(1)))
+.interp <- APP_PRICE_LONG[APP_PRICE_LONG$PriceSource %in% "Interpolated", ]
+APP_PM_INTERP_KEYS <- paste(.interp$ProductKey, .interp$LengthClass_dm,
+                            .interp$PriceDiameterClass_cm)
+rm(.interp)
 
 # ---- HKL group mapping (user-facing -> raw hogstkl codes) -----------------
 HKL_CHOICES <- c(
@@ -55,7 +64,10 @@ FYLNR_CHOICES <- c(
   setNames(.DATA_FYLNR, vapply(.DATA_FYLNR, .fylnr_lbl, character(1)))
 )
 
-ESTIMATE_LABEL <- "Sampled-plot estimate. Not ha-expanded. No NFI factors applied."
+# Shown above results: what the numbers describe (Phase 3, 2026-10-12).
+RESULTS_LABEL <- paste(
+  "Results describe the selected trees only. Values are NOK per m\u00b3 of",
+  "commercial volume under bark (bark: taperNOR::barkNOR, floored at 0, provisional).")
 
 # ---- release version (repo-root VERSION file; shown in the footer) ------------
 APP_VERSION <- trimws(readLines(file.path(ROOT, "VERSION"), n = 1L, warn = FALSE))

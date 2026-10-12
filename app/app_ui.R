@@ -53,22 +53,8 @@ simulator_sidebar <- sidebar(
   numericInput("seed", "Random seed", value = 42L, min = 1L, step = 1L),
 
   div(class = "sidebar-heading", "Scenario"),
-  checkboxInput("compare_on", "Run scenario comparison", value = FALSE),
-  conditionalPanel("input.compare_on == true",
-    selectInput("s2_mode", "Scenario 2 prices",
-                choices = c("Same as Scenario 1" = "same",
-                            "Apply multipliers"   = "multiplier",
-                            "Upload matrix (CSV/RDS)" = "upload"),
-                selected = "same"),
-    conditionalPanel("input.s2_mode == 'multiplier'",
-      numericInput("mult_saw",  "Sawlog multiplier",   1.00, 0, 5, step = 0.05),
-      numericInput("mult_pulp", "Pulpwood multiplier", 1.00, 0, 5, step = 0.05),
-      numericInput("mult_wst",  "Waste multiplier",    1.00, 0, 5, step = 0.05)
-    ),
-    conditionalPanel("input.s2_mode == 'upload'",
-      fileInput("s2_file", "Upload price matrix", accept = c(".csv", ".rds"))
-    )
-  ),
+  checkboxInput("compare_on", "Compare with scenario prices", value = FALSE),
+  uiOutput("scenario_sidebar"),
 
   actionButton("run_btn", "Run optimizer",
                class = "btn-primary", width = "100%"),
@@ -86,7 +72,7 @@ simulator_page <- nav_panel(
     sidebar = simulator_sidebar,
     fillable = FALSE,
 
-    div(class = "estimate-label", ESTIMATE_LABEL),
+    div(class = "results-label", RESULTS_LABEL),
 
     # Details left, steps right, as in the reference's batch details page.
     layout_columns(col_widths = c(7, 5),
@@ -106,6 +92,31 @@ simulator_page <- nav_panel(
         uiOutput("summary_detail")
       ),
 
+      nav_panel("Per m\u00b3",
+        div(class = "section-hdr",
+            "NOK per m\u00b3 of commercial volume under bark"),
+        div(class = "stat-strip",
+            "Commercial volume: the 10 cm sections of all non-waste logs, each",
+            " using the under-bark diameter at the top of its section. Bark,",
+            " stump, waste and the top above the last merchantable log are",
+            " excluded. Each species uses its own commercial volume."),
+        reactableOutput("tbl_per_m3"),
+        div(class = "section-hdr", "By assortment"),
+        div(class = "stat-strip",
+            "Contribution = assortment value \u00f7 the scope's commercial volume,",
+            " so contributions add up to the scope's NOK/m\u00b3."),
+        reactableOutput("tbl_per_m3_assortment"),
+        layout_columns(col_widths = c(6, 6),
+          plotOutput("bar_per_m3_contribution", height = "260px"),
+          plotOutput("bar_volume_share",        height = "260px")
+        ),
+        apter_card("Trees", collapsible = TRUE, open = FALSE,
+          div(class = "stat-strip",
+              "One row per tree. Expand a row to see its logs."),
+          reactableOutput("tbl_trees")
+        )
+      ),
+
       nav_panel("Products",
         div(class = "section-hdr", "Product summary"),
         reactableOutput("tbl_products"),
@@ -115,12 +126,6 @@ simulator_page <- nav_panel(
         )
       ),
 
-      nav_panel("Plots",
-        div(class = "section-hdr", "Plot-level results"),
-        uiOutput("plot_stats_text"),
-        reactableOutput("tbl_plots"),
-        plotOutput("hist_value_ha", height = "260px")
-      ),
 
       nav_panel("Diagnostics",
         div(class = "section-hdr", "Stage timings (slowest first)"),
@@ -140,16 +145,24 @@ simulator_page <- nav_panel(
 
       nav_panel("Scenario comparison",
         uiOutput("cmp_status"),
-        div(class = "section-hdr", "High-level comparison"),
+        div(class = "section-hdr", "Default vs. scenario"),
         reactableOutput("tbl_cmp_overview"),
         div(class = "section-hdr", "Difference summary"),
         reactableOutput("tbl_cmp_delta"),
-        div(class = "section-hdr", "Product-level comparison"),
-        reactableOutput("tbl_cmp_products"),
+        div(class = "section-hdr", "NOK per m\u00b3 and volume share by assortment"),
+        reactableOutput("tbl_cmp_per_m3"),
+        div(class = "section-hdr", "Cutting-pattern changes"),
+        uiOutput("cmp_patterns"),
+        reactableOutput("tbl_cmp_trees"),
+        div(class = "section-hdr", "Example stems"),
+        uiOutput("cmp_tree_ui"),
+        plotOutput("stem_compare", height = "230px"),
+        div(class = "section-hdr", "Value by product"),
         layout_columns(col_widths = c(6, 6),
           plotOutput("bar_cmp_value", height = "260px"),
           plotOutput("bar_cmp_delta", height = "260px")
         ),
+        reactableOutput("tbl_cmp_products"),
         div(class = "section-hdr", "Comparison diagnostics"),
         reactableOutput("tbl_cmp_diag")
       )
@@ -163,8 +176,9 @@ prices_page <- nav_panel(
     apter_card("Product definitions",
       div(class = "stat-strip",
           "These are the product specifications used by the optimizer.",
-          " DiameterUnderBark = FALSE: all diameters are over-bark",
-          " (taperNOR, with_bark = TRUE)."),
+          " DiameterUnderBark = TRUE: product limits, price-diameter classes",
+          " and price volumes use under-bark diameters (taperNOR over-bark",
+          " profile minus taperNOR::barkNOR double bark, floored at 0)."),
       reactableOutput("tbl_ref_products")
     ),
     apter_card("Length and diameter classes",
@@ -176,18 +190,50 @@ prices_page <- nav_panel(
           " (PriceSource = \"Interpolated\")."),
       reactableOutput("tbl_ref_lc")
     ),
-    apter_card("Default 2021 price matrix",
-      uiOutput("price_matrix_header"),
-      reactableOutput("tbl_ref_price")
+    apter_card("Price matrices: default vs. scenario",
+      div(class = "stat-strip",
+          "The default 2021 matrix is read-only; edit the scenario on the right",
+          " (prices in NOK per m\u00b3 under bark; rows: top-diameter class in cm,",
+          " columns: length class in dm). The scenario is used when",
+          " 'Compare with scenario prices' is ticked in the Simulator."),
+      div(class = "pm-toolbar",
+        selectInput("pm_id", "Matrix", choices = PM_CHOICES,
+                    selected = unname(PM_CHOICES[1])),
+        actionButton("pm_reset", "Reset to default", class = "btn-secondary"),
+        uiOutput("pm_status")
+      ),
+      layout_columns(col_widths = c(6, 6),
+        div(class = "pm-grid",
+            div(class = "section-hdr", "Default (read-only)"),
+            rHandsontableOutput("pm_default")),
+        div(class = "pm-grid",
+            div(class = "section-hdr", "Scenario (editable)"),
+            rHandsontableOutput("pm_scenario"))
+      ),
+      div(class = "stat-strip pm-legend",
+          tags$span(class = "sw-diff", "highlighted"), "differs from the default",
+          tags$span(class = "sw-interp", "italic"),
+          "31 dm price interpolated (2\u00d734 dm \u2212 37 dm)"),
+      layout_columns(col_widths = c(6, 6),
+        fileInput("pm_upload",
+                  "Upload scenario prices: drop a file here (CSV, xlsx or RDS; wide or long layout)",
+                  accept = c(".csv", ".xlsx", ".rds"), width = "100%"),
+        div(class = "pm-actions",
+            downloadButton("dl_template_wide", "Template (xlsx, wide)", class = "btn-primary"),
+            downloadButton("dl_template_long", "Template (CSV, long)", class = "btn-secondary"),
+            downloadButton("dl_scenario", "Download scenario (CSV)", class = "btn-secondary"))
+      ),
+      uiOutput("pm_upload_msg")
     ),
     apter_card("Notes and limitations", collapsible = TRUE,
       tags$ul(
-        tags$li("The current app uses the default 2021 price matrix."),
+        tags$li("Runs use the default 2021 price matrix; the scenario matrix is used for the comparison run."),
         tags$li("Unpriced candidates are excluded from optimization and reported in Diagnostics."),
         tags$li("31 dm sawlog prices are interpolated (2×34dm − 37dm), flagged PriceSource = \"Interpolated\" in the price table."),
         tags$li("Diameter classes above 50 cm are capped to 50 cm for price lookup only; physical diameters are preserved."),
-        tags$li("Volumes and diameters use taperNOR over-bark values. No bark correction is applied."),
-        tags$li("Estimates are sampled-plot only. No NFI expansion factors or plot weights are applied.")
+        tags$li("Stem profiles are taperNOR over bark. Under-bark diameters subtract taperNOR::barkNOR double bark thickness, floored at 0 so the under-bark diameter never exceeds the over-bark diameter (provisional, pending the taperNOR authors)."),
+        tags$li("Sawlog price volume: cylinder at the under-bark top diameter, rounded down to whole cm. Pulpwood and waste: solid volume of the stem section under bark."),
+        tags$li("Results describe the selected trees only. Values are NOK per m\u00b3 of commercial volume under bark (10 cm sections of non-waste logs, each using the under-bark diameter at its top).")
       )
     )
   )
