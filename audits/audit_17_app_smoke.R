@@ -48,7 +48,16 @@
 #      text anywhere in the page
 # 17.  Price-matrix editor: default and scenario grids render side by side,
 #      uploaded changes are highlighted, Reset brings the count back to 0
-# 18.  Total browser runtime under 180 s (REVIEW if above)
+# 18.  Stale-scenario notice: absent right after a run; after the scenario
+#      is edited (reset), "Scenario prices changed since last run" shows on
+#      the Run card and the Scenario comparison tab
+# 19.  Total browser runtime under 180 s (REVIEW if above)
+# 20.  Custom assortment (Phase 4b): added through the Add assortment form
+#      (spruce poles, scenario only, grid at 2000 NOK/m3) -> listed in
+#      tbl_assortments and in the matrix choices; editing it (one length
+#      replaced) reports the scenario's 38 remaining cells kept; a comparison
+#      run shows
+#      'poles' in the per-m3 comparison, without error notifications
 #
 # Verdict :
 #   PASS                   -- all checks pass
@@ -315,7 +324,9 @@ browser_checks <- c(
   "Check 15: Screenshots saved for visual review",
   "Check 16: Per m3 tab renders; Trees card expands; no per-ha text",
   "Check 17: Price-matrix editor: grids side by side, highlights, reset",
-  "Check 18: Browser runtime under 180 s")
+  "Check 18: Stale-scenario notice after editing prices",
+  "Check 19: Browser runtime under 180 s",
+  "Check 20: Custom assortment added in the UI runs in the comparison")
 
 if (!browser_ok) {
   for (ck in browser_checks)
@@ -478,6 +489,7 @@ if (!browser_ok) {
     stem_img  <- app$get_js("document.querySelectorAll('#stem_compare img').length")
     nerr2     <- n_err_notif(app)
     shoot(app, "04_scenario_comparison")
+    stale_before <- paste(txt(app, "#scenario_stale_run"), txt(app, "#scenario_stale_cmp"))
     ok10 <- !nzchar(up_err) && !nzchar(run10_err) &&
       grepl("351 cell(s) differ", pm_status_up, fixed = TRUE) &&
       n_delta >= 1L && n_per_m3c >= 1L &&
@@ -546,6 +558,21 @@ if (!browser_ok) {
     n_hl_reset <- app$get_js("document.querySelectorAll('#pm_scenario td.pm-diff').length")
     ok17 <- isTRUE(grids_side) && n_hl > 0L && !nzchar(reset_err) &&
       grepl("^0 cell\\(s\\) differ", trimws(pm_status_reset)) && n_hl_reset == 0L
+    # 18. stale-scenario notice after the reset (prices changed since the run)
+    stale_err <- tryCatch({
+      app$set_inputs(main_nav = "Simulator")
+      app$set_inputs(result_tabs = "Scenario comparison")
+      app$wait_for_idle()
+      ""
+    }, error = function(e) conditionMessage(e))
+    stale_run <- txt(app, "#scenario_stale_run")
+    stale_cmp <- txt(app, "#scenario_stale_cmp")
+    msg18 <- "Scenario prices changed since last run"
+    ok18 <- !nzchar(stale_err) && !grepl(msg18, stale_before, fixed = TRUE) &&
+      grepl(msg18, stale_run, fixed = TRUE) && grepl(msg18, stale_cmp, fixed = TRUE)
+    det18 <- sprintf("before edit: '%s' | after reset, Run card: '%s' | comparison tab: '%s'%s",
+                     trimws(stale_before), trimws(stale_run), trimws(stale_cmp),
+                     if (nzchar(stale_err)) paste(" | driver error:", stale_err) else "")
     det17 <- sprintf("grids side by side: %s | highlighted cells after upload: %d | after reset: '%s', highlighted %d | upload message: '%s'%s",
                      isTRUE(grids_side), n_hl, trimws(pm_status_reset), n_hl_reset,
                      substr(trimws(upload_msg), 1, 120),
@@ -562,16 +589,69 @@ if (!browser_ok) {
         sprintf("%d of 6 screenshots in %s", length(shots), shot_dir))
     rec(browser_checks[12], if (ok16) PASS else FAIL, det16)
     rec(browser_checks[13], if (ok17) PASS else FAIL, det17)
+    rec(browser_checks[14], if (ok18) PASS else FAIL, det18)
+
+    # 20. custom assortment through the form, then a comparison run
+    asm_err <- tryCatch({
+      app$set_inputs(main_nav = "Prices and assortments")
+      app$click("asm_add")
+      app$wait_for_idle()
+      app$set_inputs(asm_name = "Poles", asm_class = "poles", asm_species = "spruce",
+                     asm_use_in = "scenario", asm_min_top = 12, asm_max_top = 30,
+                     asm_lengths = "600;800;1000",
+                     asm_method = "All diameters (solid volume)",
+                     asm_price_type = "matrix", asm_price = 2000, wait_ = FALSE)
+      app$click("asm_save")
+      app$wait_for_idle()
+      # Edit it (one length replaced): prices of remaining cells are kept.
+      app$click("asm_edit")
+      app$wait_for_idle()
+      app$set_inputs(asm_lengths = "600;800;1200", wait_ = FALSE)
+      app$click("asm_save")
+      app$wait_for_idle()
+      ""
+    }, error = function(e) conditionMessage(e))
+    edit_msg <- txt(app, "#asm_msg")
+    n_asm   <- n_tbl_rows(app, "tbl_assortments")
+    asm_txt <- txt(app, "#tbl_assortments")
+    pm_opts <- app$get_js(paste0(
+      "(function(){ var s = document.getElementById('pm_id');",
+      " return s && s.selectize ? Object.keys(s.selectize.options).join(',')",
+      " : Array.from(s.options).map(function(o){ return o.value; }).join(','); })()"))
+    shoot20 <- tryCatch({ app$get_screenshot(file.path(shot_dir, "07_assortments.png")); TRUE },
+                        error = function(e) FALSE)
+    run20_err <- tryCatch({
+      app$set_inputs(main_nav = "Simulator")
+      # Check 18 left this tab open: setting it again changes no output, so
+      # don't wait for one (the driver would wait out its full timeout).
+      app$set_inputs(result_tabs = "Scenario comparison", wait_ = FALSE)
+      app$click("run_btn")
+      app$wait_for_idle(timeout = 120 * 1000)
+      ""
+    }, error = function(e) conditionMessage(e))
+    cmp20  <- txt(app, "#tbl_cmp_per_m3")
+    nerr20 <- n_err_notif(app)
+    ok20 <- !nzchar(asm_err) && !nzchar(run20_err) && n_asm == 1L &&
+      grepl("Saved Poles (Scenario only): ", edit_msg, fixed = TRUE) &&
+      grepl("38 kept in the scenario", edit_msg, fixed = TRUE) &&
+      grepl("Poles", asm_txt, fixed = TRUE) &&
+      grepl("spruce_poles", pm_opts, fixed = TRUE) &&
+      grepl("poles", cmp20, fixed = TRUE) && nerr20 == 0L
+    rec(browser_checks[16], if (ok20) PASS else FAIL,
+        sprintf("assortment rows %d | after edit: '%s' | matrix choices: %s | 'poles' in per-m3 comparison: %s | error notifications: %d%s",
+                n_asm, trimws(edit_msg), pm_opts, grepl("poles", cmp20, fixed = TRUE), nerr20,
+                paste0(if (nzchar(asm_err)) paste(" | form error:", asm_err) else "",
+                       if (nzchar(run20_err)) paste(" | run error:", run20_err) else "")))
 
     try(app$stop(), silent = TRUE)
   } else {
-    for (ck in browser_checks[2:13])
+    for (ck in browser_checks[c(2:14, 16)])
       rec(ck, FAIL, "skipped: app did not start")
   }
 
-  # 18. runtime
+  # 19. runtime
   t_el <- as.numeric((proc.time() - t_browser)["elapsed"])
-  rec(browser_checks[14], if (t_el < 180) PASS else REVIEW,
+  rec(browser_checks[15], if (t_el < 180) PASS else REVIEW,
       sprintf("browser checks took %.1f s (threshold: 180 s)", t_el))
 }
 
