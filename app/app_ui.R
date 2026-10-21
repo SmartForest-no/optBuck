@@ -16,7 +16,7 @@
 # and B), a detail panel for the selected assortment (its rules, its prices
 # and its actions), then the scenario actions. s = "a" or "b". The panel's
 # parts show by output.asm_state_<s>: "matrix", "flat" or "none" (not in
-# this scenario).
+# this scenario: no panel; each table lists its own assortments only).
 scenario_column <- function(s) {
   S <- toupper(s); O <- if (S == "A") "B" else "A"
   btn <- function(id, label, cls = "btn-secondary btn-sm") actionButton(id, label, class = cls)
@@ -25,12 +25,9 @@ scenario_column <- function(s) {
     div(class = "section-hdr", "Assortments"),
     reactableOutput(paste0("tbl_asm_", s)),
 
-    div(class = "asm-detail", id = paste0("asm_detail_", s),
+    # Shown only when the selected assortment is in this scenario.
+    conditionalPanel(state("!= 'none'"), div(class = "asm-detail", id = paste0("asm_detail_", s),
       uiOutput(paste0("asm_head_", s)),
-      conditionalPanel(state("== 'none'"),
-        div(class = "asm-missing",
-          span("Not in this scenario."),
-          btn(paste0("asm_add_from_", s), sprintf("Add from %s", O), "btn-primary btn-sm"))),
       conditionalPanel(state("== 'matrix'"),
         div(class = "pm-grid",
           div(class = "pm-axis", "Top diameter (cm) × length (dm), NOK/m³ under bark"),
@@ -49,14 +46,15 @@ scenario_column <- function(s) {
           downloadButton(paste0("dl_", s, "_long"), "Prices (CSV)", class = "btn-secondary btn-sm")),
         fileInput(paste0("pm_", s, "_upload"), "Upload prices for this assortment (xlsx or CSV)",
                   accept = c(".csv", ".xlsx"), width = "100%"))
-    ),
+    )),
     uiOutput(paste0("msg_", s)),
 
     div(class = "section-hdr", "Scenario"),
     div(class = "pm-actions",
       btn(paste0("asm_add_", s), "Add assortment", "btn-primary btn-sm"),
       btn(paste0("asm_reset_", s), "Reset to defaults"),
-      downloadButton(paste0("dl_scen_", s), "Download scenario (xlsx)", class = "btn-secondary btn-sm")),
+      downloadButton(paste0("dl_scen_", s), "Download scenario (xlsx)", class = "btn-secondary btn-sm"),
+      btn(paste0("hpr_import_", s), "Import from .hpr")),
     fileInput(paste0("scen_", s, "_upload"),
               "Upload scenario (xlsx), or a price file for all assortments (xlsx or CSV)",
               accept = c(".xlsx", ".csv"), width = "100%")
@@ -82,7 +80,8 @@ simulator_sidebar <- sidebar(
 
   div(class = "sidebar-heading", "Trees"),
   radioButtons("tree_source", "Data source",
-               c("NFI data" = "nfi", "Uploaded tree list" = "list"), selected = "nfi"),
+               c("NFI data" = "nfi", "Uploaded tree list" = "list", ".hpr stems" = "hpr"),
+               selected = "nfi"),
   conditionalPanel("input.tree_source == 'nfi'",
     selectInput("species_group", "Species group",
                 choices = c("Spruce" = "spruce", "Pine" = "pine", "Spruce and pine" = "both"),
@@ -109,9 +108,16 @@ simulator_sidebar <- sidebar(
     fileInput("tl_upload", "Tree list (CSV or xlsx)", accept = c(".csv", ".xlsx"),
               width = "100%"),
     div(class = "note-muted",
-        "Columns: tree_id, species (spruce/pine), dbh (cm); optional height (m), plot_id. ",
+        "Columns: tree_id, species (spruce/pine), dbh (cm, over bark at 1.3 m); optional height (m), plot_id. ",
         downloadLink("dl_tree_template", "Download template (CSV)")),
     uiOutput("tl_validation")
+  ),
+  # hpr Phase B: the stems of an .hpr file (the file imported into a scenario
+  # this session, or another one), with its species groups mapped.
+  conditionalPanel("input.tree_source == 'hpr'",
+    uiOutput("hs_file_ui"),
+    uiOutput("hs_species_ui"),
+    uiOutput("hs_validation")
   ),
   uiOutput("tree_counts"),
 

@@ -34,6 +34,7 @@ the simulator appears as **optBuck**.
 | **NFI data.** Spruce and pine from the Norwegian National Forest Inventory. The app takes every plot of the selected maturity class, site class, county and altitude range (metres above sea level, in 50 m steps) that has trees of the selected species, and bucks the trees of that species (spruce, pine or both) with a diameter at breast height of at least 5 cm and a height of at least 4.5 m. Other tree species are not included. Results describe the selected trees only. | Available |
 | **Tree lists.** Upload your own trees: tree ID, species and diameter, with heights where available. Missing heights are estimated (see below). | Available |
 | **Stem profiles.** Upload measured diameter-along-stem profiles, for example from harvester data, used directly without a taper model. | Planned |
+| **Harvester stems (.hpr).** Buck the stems a harvester measured, read from a StanForD 2010 .hpr file (see below). Products and prices can be imported from the same files; see *Assortments and prices*. | Available |
 
 ### Tree lists
 
@@ -44,7 +45,7 @@ with one row per tree (a template can be downloaded there):
 |--------|---------|
 | `tree_id` | Required. Unique within its plot (or within the file if there are no plots) |
 | `species` | Required. `spruce` or `pine` |
-| `dbh` | Required. Diameter at breast height over bark, in cm |
+| `dbh` | Required. Diameter at breast height (1.3 m above ground) over bark, in cm |
 | `height` | Optional. Tree height in m; leave empty where not measured |
 | `plot_id` | Optional. Groups trees for the height model |
 
@@ -76,6 +77,44 @@ FinnHoyde curves (d in cm, h in m): spruce, d < 15: 1.3 + 0.6·d (Eid & Fitje
 d < 10: 1.3 + 0.65456·d (Eid & Fitje 1993); 10 ≤ d < 35: 0.39 + 0.852·d −
 0.010644·d² (Vestjordet 1968); d ≥ 35: 13.35 + 0.107·d (Eid & Fitje 1993).
 
+### Harvester stems (.hpr)
+
+Choose *.hpr stems* in the Simulator. If you imported an .hpr file into a
+scenario in the same session, that file is used, with the species you
+confirmed there; otherwise choose a file (.hpr, or an .hpr in a .zip or .gz,
+up to 200 MB). Large files are read stem by stem; a 150 MB file takes about
+15 seconds. Each species group in the file is set to spruce, pine or not used.
+
+- **The measured stem is bucked as it is.** Positions are measured from the
+  felling cut, so there is no stump. Only the measured part is used: nothing
+  above the last measured diameter is simulated, and no taper model is
+  involved. Diameters that increase locally are kept.
+- **Bark and DBH.** The harvester's diameters are over bark; under-bark
+  diameters come from the same bark model as for other trees. DBH is read
+  from the profile at 1.3 m above ground: the stump height is taken as 130 cm
+  minus the file's DBH height (the height above the felling cut where the
+  harvester measures DBH).
+- **Stems that are not bucked.** One line shows how many stems were read and
+  how many are used (for example "3,176 stems read, 2,676 used."). These
+  stems are left out without a warning, as expected:
+  - stems of species groups set to not used;
+  - multi-tree stems, and stems without a diameter profile;
+  - profiles that end below 1.3 m above ground (no DBH can be read).
+
+  These are left out with a warning, because they point to a problem in the
+  file (the warning gives the number of stems and the reason):
+  - profiles recorded under bark (not supported yet);
+  - diameters above 1,500 mm (likely a unit error);
+  - a stem key used twice (the later stems are left out);
+  - profiles that do not start at the felling cut.
+- **What is read.** Only each stem's key, species group and diameter
+  profile. Coordinates, dates, operators and names are never read. The logs
+  the harvester actually cut are not used yet; comparing them with the
+  optimal bucking is planned.
+
+The results are the same as for tree lists, with the stem key as tree ID and
+no plots. The height column shows the measured length.
+
 ---
 
 ## Assortments and prices
@@ -84,7 +123,7 @@ The app opens on *Assortments and prices*, with **Scenario A** and
 **Scenario B** as two white cards side by side on a light grey page (one
 above the other on narrow screens). Each card runs from top to bottom: the
 assortment table, the selected assortment with its prices, and the
-scenario's own buttons (add, reset, download, upload). Each
+scenario's own buttons (add, reset, download, upload, import from .hpr). Each
 scenario has its own assortments and its own price matrices. Apter ships
 with this base set and the 2021 price matrices for spruce and pine
 (diameters under bark); both scenarios start from it:
@@ -115,19 +154,19 @@ restrictions are applied. Added assortments always count as saleable
 volume.
 
 **Two scenarios.** B starts as an exact copy of A; after that the two are
-independent and both can be edited. Values and rows that differ from the
-other scenario are highlighted on both sides, and an assortment that is
-missing on one side is listed there as *Not in A* or *Not in B*. Each
+independent and both can be edited. Each scenario lists only its own
+assortments. Values that differ from the same assortment in the other
+scenario are highlighted on both sides; an assortment that only one
+scenario has is not highlighted. Each
 assortment's pricing (price matrix or flat price) is set per scenario, so,
 for example, spruce pulpwood can have a price matrix in A and a flat price in
 B. Selecting an assortment in one scenario selects it in the other too; if
-it is missing there, that side says *Not in this scenario* and offers *Add
-from A* or *Add from B*. *Make assortment equal to B* (left column) and
+it is missing there, that side shows no details for it. *Make assortment equal to B* (left column) and
 *Make assortment equal to A* (right column) copy the selected assortment,
 rules and prices, from the other scenario. To copy a whole
 scenario, download it and upload the file to the other side. Both assortment tables list the
 assortments in the same order (by species: sawlog, pulpwood, waste, then
-added assortments), so the rows line up. A new assortment can be added to both scenarios or to one;
+added assortments). A new assortment can be added to both scenarios or to one;
 *Remove* asks whether to remove it from this scenario only or from both.
 
 **Prices.** The selected assortment's prices are shown under its rules. A
@@ -142,6 +181,59 @@ assortments), uploaded and downloaded on their own.
 file with its assortments (sheet `assortments`) and its prices (one sheet
 per price matrix plus `flat_prices`). A file loaded into one scenario
 replaces that scenario's assortments and prices.
+
+**Importing from a harvester file (.hpr).** *Import from .hpr* (each
+scenario's buttons) reads the products and price matrices of a StanForD 2010
+harvester production file and replaces that scenario's assortments and
+prices; the other scenario is not changed. The file can be an .hpr, or an
+.hpr compressed as .zip or .gz, up to 200 MB. Only the definitions at the
+start of the file are read, so even large files load in a few seconds.
+Before anything is replaced, a dialog shows what the file contains and what
+will be imported:
+
+- **Species groups.** Each of the file's species groups is set to Spruce, Pine
+  or Not used. The app suggests a choice from the group's name and ID (for
+  example GRAN → Spruce, FURU → Pine, LAUV → Not used); products of groups
+  set to Not used are not imported.
+- **Products.** Every product is listed with its diameter and length classes.
+  Products that do not allow the best quality grade of their species group
+  (for example an energy-wood product for rotten wood only) start unticked,
+  marked *Only for lower quality grades*, since the simulated stems have no
+  defects. Any product can be ticked or
+  unticked.
+
+Each imported product becomes a matrix-priced assortment, and a Waste
+assortment at 0 NOK/m³ is added for each species:
+
+- The minimum and maximum top diameter and the maximum butt diameter are
+  the product's own, under bark, as is the position where the top diameter
+  is measured.
+- Length classes become whole-dm lengths, rounded up so the log stays
+  inside its class (a 365 cm class is cut at 370 cm). A class too narrow for
+  a whole-dm length is left out.
+- Diameter classes become whole-cm rows, each with the price of the class it
+  falls in. Where a class starts between whole centimetres (e.g. 207 mm),
+  the price changes at the whole centimetre.
+- Price cells marked as forbidden to cut are left empty: such logs are never
+  chosen. A diameter class forbidden at every length stays in the matrix as
+  an empty row.
+- The price volume follows the product's volume method (top, Norwegian mid,
+  mid or solid volume). For products priced on the length class, the price
+  volume uses the class's lower limit (365 cm), not the cut length.
+
+After the import, one line says how many assortments were imported. A
+warning follows only when something is lost or replaced: a product that
+could not be imported (for example one without priced cells), a length
+class left out, or a volume method the app does not have (solid volume is
+used instead). The conversions described above (rounded lengths, whole-cm
+diameter rows, empty forbidden cells, the top diameter rounded down to cm
+for top and Norwegian-mid volumes) always apply and are not reported, nor
+is a duplicate product name, which gets the species group's name added
+(e.g. *Massevirke (FURU)*). The file's
+bark functions, quality grades, length margins and distribution settings
+are not used, and prices are read as NOK/m³ under bark. Only the products,
+prices and species groups are read; stems, coordinates, dates and names in
+the file are not.
 
 A matrix's columns are the assortment's allowed lengths and its rows its
 top-diameter classes. Lengths can be added and removed (a removed length is
@@ -239,7 +331,7 @@ The results have these tabs:
   top of large pines is clarified. The bark model is a replaceable
   component.
 - Stump height 10 cm; candidate logs on a 10 cm grid.
-- Sale volume is measured per product, with one of four methods:
+- Sale volume is measured per product, with one of five methods:
   - **Top cylinder** (sawlogs in the base set): a cylinder at the
     under-bark top diameter, rounded down to whole cm, over the log length.
   - **Top**: a frustum from the top diameter, widening by 1 cm per metre
@@ -251,6 +343,9 @@ The results have these tabs:
     (Norsk Virkesmåling, 2026, sections 4.1.3–4.1.4): the top diameter
     rounded down to whole cm plus 0.5 cm, plus 1 cm per metre over half the
     log length, V = 3.14/4 · D² · L.
+  - **Mid** (StanForD "Mid"): a cylinder at the under-bark diameter
+    measured at the middle of the log, rounded down to whole cm,
+    V = π/4 · D² · L. The price class still follows the top diameter.
 - A log with a top diameter above a price matrix's largest diameter class is
   priced at that class (50 cm in the 2021 sawlog matrices). The physical
   diameter is not changed.
@@ -267,7 +362,7 @@ Requirements: R and these packages:
 
 ```r
 install.packages(c("shiny", "bslib", "reactable", "rhandsontable", "readxl",
-                   "writexl", "arrow", "dplyr", "readr"))
+                   "writexl", "arrow", "dplyr", "readr", "xml2"))
 
 # taperNOR and fieldPlot are not on CRAN:
 devtools::install_git("https://github.com/SmartForest-no/taperNOR")
