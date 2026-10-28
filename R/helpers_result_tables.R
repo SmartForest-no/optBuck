@@ -79,6 +79,32 @@ log_tally <- function(selected_logs, pm) {
   out
 }
 
+#' Logs per length class and type group (Sawlog, Pulpwood, Other; waste left
+#' out, as in log_tally()), for the Logs tab's length figure. The counts equal
+#' the log tally's Total row summed over the non-waste assortments.
+#'
+#' @param selected_logs A run's selected_logs_all.
+#' @return data.frame(length_class_dm, type (factor, ASSORTMENT_TYPE_GROUPS),
+#'   logs), ordered by length class and type.
+log_length_distribution <- function(selected_logs) {
+  g <- type_group(selected_logs$ProductType)
+  k <- !is.na(g) & !is.na(selected_logs$LengthClass_dm)
+  empty <- data.frame(length_class_dm = integer(0),
+                      type = factor(character(0), levels = ASSORTMENT_TYPE_GROUPS),
+                      logs = integer(0))
+  if (!any(k)) return(empty)
+  d <- as.data.frame(table(length_class_dm = as.integer(selected_logs$LengthClass_dm[k]),
+                           type = factor(g[k], levels = ASSORTMENT_TYPE_GROUPS)),
+                     stringsAsFactors = FALSE)
+  d$length_class_dm <- as.integer(d$length_class_dm)
+  d$type <- factor(d$type, levels = ASSORTMENT_TYPE_GROUPS)
+  d <- d[d$Freq > 0L, , drop = FALSE]
+  names(d)[names(d) == "Freq"] <- "logs"
+  d <- d[order(d$length_class_dm, d$type), , drop = FALSE]
+  rownames(d) <- NULL
+  d
+}
+
 #' Assortments in one or two tallies, in tally order (A's first).
 log_tally_keys <- function(tally_a, tally_b = NULL)
   unique(c(as.character(tally_a$ProductKey), as.character(tally_b$ProductKey)))
@@ -193,7 +219,10 @@ log_tally_long <- function(tallies) {
 #'   assortment keys: an assortment only one scenario has gets only that
 #'   scenario's grids, without B - A (2026-10-22). NULL: every assortment
 #'   gets every scenario's grids.
-log_tally_xlsx <- function(path, tallies, pms, label = identity, scenario_keys = NULL) {
+#' @param lang    "en" (as before) or "no": headers, table titles, values and
+#'   the "long" sheet's name through the translation table (helpers_i18n.R);
+#'   `label` gives the sheet titles in that language.
+log_tally_xlsx <- function(path, tallies, pms, label = identity, scenario_keys = NULL, lang = "en") {
   keys <- do.call(log_tally_keys, unname(tallies))
   sheets <- lapply(keys, function(key) {
     has <- if (is.null(scenario_keys)) rep(TRUE, length(tallies))
@@ -223,6 +252,10 @@ log_tally_xlsx <- function(path, tallies, pms, label = identity, scenario_keys =
   nm <- substr(gsub("[\\[\\]:*?/\\\\]", " ", vapply(keys, label, ""), perl = TRUE), 1L, 31L)
   names(sheets) <- make.unique(nm, sep = " ")
   sheets$long <- log_tally_long(tallies)
+  if (!identical(lang, "en")) {
+    sheets <- lapply(sheets, i18n_df, lang = lang)
+    names(sheets)[length(sheets)] <- tr("sheet_long", lang = lang)
+  }
   writexl::write_xlsx(sheets, path)
   invisible(path)
 }
