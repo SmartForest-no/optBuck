@@ -94,6 +94,7 @@ R/                          Core engine helpers
   helpers_tree_list.R       Tree lists: read, validate, impute heights, taperNOR range, template
   helpers_hpr.R             StanForD 2010 .hpr: species groups, products, price matrices -> a scenario (Import from .hpr)
   helpers_hpr_stems.R       .hpr stems (hpr Phase B): streamed stem reader, checks, measured profiles (stump 0)
+  helpers_hpr_export.R      .hpr export (Phase 5a): a scenario's result as a StanForD 2010 .hpr, copied from the source, no coordinates
   helpers_result_tables.R   Log tally per price matrix (stocknota) and value by DBH class
   helpers_tree_selection.R  NFI trees of a run (stratum, plots, dbh/height filter): select_nfi_trees(),
                             used by the backend and the app's live tree counts
@@ -114,7 +115,9 @@ audits/
   audit_26_hpr_stems.R                       .hpr stems (reader, profiles, stump 0, drops, privacy, A/B run)
   audit_27_result_tables.R                   Log tally and value by DBH class (totals, grid layout, cap, flat, B − A, downloads, type groups)
   audit_28_translations.R                    Translation table, ids in the code, no English left, backend messages, downloads per language
+  audit_31_hpr_export.R                      .hpr export (round trip, stems copied unchanged, no coordinates, product keys, two files, re-bucking)
   audit_29_price_bulk_edit.R                 Bulk editing of price matrices (range +/- NOK or %, row price + length fill, empty cells, app)
+  audit_30_stem_grades.R                     .hpr stem grades and cut at grade changes (grade grid, StartGrade fallback, permitted grades, forced cuts, workers)
   prototype_reference/      Frozen audits 05–12
 
 scripts/
@@ -130,6 +133,7 @@ scripts/
   performance_benchmark.R                 Benchmark timings (outputs/performance/benchmarks.csv)
   phase4c_limits_change_report.R          What the Phase 4c default diameter limits change against the baselines
   make_demo_files.R                       Writes demo/ (scenario and price files, example tree list)
+  make_hpr_grades_fixture.R               Builds inputs/test_fixtures/hpr_grades_synthetic.hpr (audit 30) from the synthetic fixture: invented stems with stem grades
   make_hpr_test_fixture.R                 Builds inputs/test_fixtures/hpr_example_synthetic.hpr from optBuck's example.hpr (whitelist, no personal data; 13 invented stems)
   hpr_stems_benchmark.R                   Time and memory of reading and an A/B run on real .hpr files (local only; output never committed)
   app_backend/
@@ -378,6 +382,8 @@ Chrome or set `CHROMOTE_CHROME` to a Chromium-based browser.
 | 26 — hpr stems | `Rscript audits/audit_26_hpr_stems.R` | xml2, zip, taperNOR, future; `inputs/test_fixtures/hpr_example_synthetic.hpr` |
 | 27 — result tables | `Rscript audits/audit_27_result_tables.R` | writexl, readxl, taperNOR |
 | 28 — translations | `Rscript audits/audit_28_translations.R` | xml2, zip, writexl, readxl, taperNOR; `inputs/test_fixtures/hpr_example_synthetic.hpr` |
+| 30 — stem grades | `Rscript audits/audit_30_stem_grades.R` | xml2, writexl, readxl, taperNOR, future; `inputs/test_fixtures/hpr_grades_synthetic.hpr` |
+| 31 — hpr export | `Rscript audits/audit_31_hpr_export.R` | xml2, zip, taperNOR, future; `inputs/test_fixtures/hpr_example_synthetic.hpr` (variants in tempfiles) |
 
 Audit 16 checks 14–15 rebuild every tree's priced input with the per-tree
 data.frame pipeline (`audit_dp_inputs()` in `R/helpers_audit.R`) and check
@@ -695,6 +701,31 @@ These keep the old name on purpose:
   10 cm profiles and DBH (at 1.3 m above ground via
   `hpr_height_above_ground()`), in the long layout of
   `profiles_to_profile_vectors()`.
+- **Cleaning (Phase 3, 2026-10-28).** After the file-problem drops,
+  `hpr_stem_checks()` calls the pure `hpr_clean_flags()` for the remaining
+  stems: broken top (last diameter > 200 mm, counted only: the stem is
+  kept), too flat (a 30 dm window
+  falls < 1 mm) and too steep (> 30 mm over 1 dm or > 60 mm over 10 dm),
+  from 200 cm above the felling cut to the first measured diameter
+  ≤ 100 mm, on the stem's own measured points. A too flat or too steep
+  stem is excluded (once, under its first failing check); each check has
+  one warning line;
+  counts are independent per check and summed over files
+  (`clean_counts`). Rules and thresholds: CLAUDE.md, "hpr cleaning"; test:
+  audit 26 check 14.
+- **Stem grades (Phase 6, 2026-10-28).** `read_hpr_stems()` also reads
+  `StemGrade/GradeValue@gradeStartPosition` (`gidx`, `gpos`, `gval`, also
+  through `combine_hpr_stems()`). `hpr_stem_profiles(grades = TRUE)` puts the
+  grade of each 10 cm cell on the profile (`hpr_grade_grid()`; StartGrade for
+  stems and cells without a grade), and `profiles_to_profile_vectors()` carries
+  it as `pv$grade`. The two per-scenario options (`GRADE_OPTS_OFF`,
+  `normalize_grade_opts()` in `R/helpers_candidate_generation.R`) become
+  candidate filters in `.candidate_columns()`; the hidden assortment column
+  `PermittedGrades` and `ReferenceGrades` come from the .hpr import (a product that does not
+  permit its group's reference grade is left out for stems without grade data). Rules and decisions: CLAUDE.md,
+  "hpr stem grades"; tests: audit 30 (fixture
+  `inputs/test_fixtures/hpr_grades_synthetic.hpr`, rebuilt by
+  `scripts/make_hpr_grades_fixture.R`) and audit 17 check 41.
 - **Backend.** `prepare_hpr_job()` / `run_hpr_bucking()` (stump forced to
   0), `prepare_hpr_stems_job()` for the app's worker; `.result_tree_list()`
   with `kind = "hpr"`.

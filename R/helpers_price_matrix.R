@@ -70,13 +70,6 @@ pm_matrix_ids <- function(pm) {
   c(saw[order(sp, saw, na.last = TRUE)], PM_FLAT_ID)
 }
 
-#' Human label for a matrix id ("spruce_sawlog" -> "Spruce sawlog").
-pm_matrix_label <- function(id) {
-  if (identical(id, PM_FLAT_ID)) return("Flat prices")
-  s <- gsub("_", " ", id)
-  paste0(toupper(substring(s, 1, 1)), substring(s, 2))
-}
-
 
 #' One matrix as a grid in the source layout.
 #'
@@ -379,7 +372,7 @@ scenario_import <- function(path) {
   if (!"assortments" %in% sheets)
     return(fail("The xlsx needs a sheet 'assortments' and the price sheets."))
   defs <- as.data.frame(readxl::read_excel(path, sheet = "assortments", col_types = "text"))
-  miss <- setdiff(setdiff(ASSORTMENT_TABLE_COLS, c("Type", "PriceLengths_cm")), names(defs))
+  miss <- setdiff(setdiff(ASSORTMENT_TABLE_COLS, c("Type", "PriceLengths_cm", "PermittedGrades", "ReferenceGrades", "HprProductKey")), names(defs))
   if (length(miss) > 0L)
     return(fail(paste("assortments sheet missing column(s):", paste(miss, collapse = ", "))))
   defs <- defs[!is.na(defs$Name) & nzchar(trimws(defs$Name)), , drop = FALSE]
@@ -461,9 +454,10 @@ same_prices <- function(pm_a, pm_b, key)
   isTRUE(all.equal(.scenario_rows(pm_a, key), .scenario_rows(pm_b, key), check.attributes = FALSE))
 
 #' TRUE when Scenarios A and B differ: in their assortments (membership or
-#' any field) or in the prices of their assortments. Then a run compares
-#' them.
-scenarios_differ <- function(defs_a, pm_a, defs_b, pm_b) {
+#' any field), in the prices of their assortments, or in their stem-grade
+#' options (Phase 6; NULL = both off). Then a run compares them.
+scenarios_differ <- function(defs_a, pm_a, defs_b, pm_b, opts_a = NULL, opts_b = NULL) {
+  if (!identical(normalize_grade_opts(opts_a), normalize_grade_opts(opts_b))) return(TRUE)
   if (!same_assortments(defs_a, defs_b)) return(TRUE)
   keys <- assortment_table_keys(defs_a)
   !isTRUE(all.equal(.scenario_rows(pm_a, keys), .scenario_rows(pm_b, keys), check.attributes = FALSE))
@@ -814,13 +808,6 @@ pm_template_wide <- function(default, path) {
 
 
 # ---- custom assortments (Phase 4b) --------------------------------------------------
-
-#' An empty assortment-definition table.
-empty_assortment_defs <- function() {
-  d <- as.data.frame(setNames(replicate(length(ASSORTMENT_COLS), character(0), simplify = FALSE),
-                              ASSORTMENT_COLS), stringsAsFactors = FALSE)
-  .type_assortment_defs(d)
-}
 
 # Column types of a definition table (numbers numeric, flags logical, rest
 # character; AllowedLengths_cm stays a "310;340" string).

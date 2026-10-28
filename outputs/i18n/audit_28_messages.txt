@@ -21,7 +21,6 @@ measured | målt
 FinnHoyde (calibrated, n = 1) | FinnHoyde (kalibrert, n = 1)
 Spruce: measured heights are on average 47 % above the FinnHoyde curve (ratio 1.47, n = 3); check the heights or measure more trees. | Gran: målte høyder er i gjennomsnitt 47 % over FinnHoyde-kurven (forhold 1,47, n = 3); kontroller høydene eller mål flere trær.
 FinnHoyde (calibrated, n = 3) | FinnHoyde (kalibrert, n = 3)
-Only for grades set by the operator (special orders) | Bare for kvaliteter som føreren setter (spesialbestillinger)
 Species group not used | Treslagsgruppen er ikke brukt
 REDACTED23: 35 forbidden cell(s) left empty (never chosen). | REDACTED23: 35 forbudte celler er latt tomme (velges aldri).
 REDACTED23: Length classes rounded up to whole dm: 365→370, 377→380, 395→400, 425→430, 455→460, 485→490, 515→520, 545→550. | REDACTED23: Lengdeklasser rundet opp til hele dm: 365→370, 377→380, 395→400, 425→430, 455→460, 485→490, 515→520, 545→550.
@@ -36,7 +35,7 @@ Diameter unit is 'cm'; Apter reads mm only (no conversion). | Diameterenheten er
 pri.hpr is a StanForD 'pri' message, not hpr. | pri.hpr er en StanForD 'pri'-melding, ikke hpr.
 nohpr.zip contains no .hpr file. | nohpr.zip inneholder ingen .hpr-fil.
 Read 13 stems from fixture.hpr. | Leste 13 stammer fra fixture.hpr.
-Recorded logs and stem grades are not read; the stems are bucked from their profiles. | Registrerte stokker og stammekvaliteter leses ikke; stammene apteres etter profilene sine.
+Recorded logs are not read; the stems are bucked from their profiles. | Registrerte stokker leses ikke; stammene apteres etter profilene sine.
 1 stem dropped: profile recorded 'Under bark', not over bark (not supported). | 1 stamme utelatt: profilen er registrert 'Under bark', ikke på bark (støttes ikke).
 1 stem dropped: StemKey already used by an earlier stem. | 1 stamme utelatt: StemKey er allerede brukt av en tidligere stamme.
 1 stem dropped: profile does not start at the felling cut (position 0). | 1 stamme utelatt: profilen starter ikke ved fellingskuttet (posisjon 0).
@@ -50,6 +49,9 @@ Height above ground = position + 10 cm (130 cm - DBHHeight 120 cm) for FURU. | H
 No stems are left to buck: no stem has a usable profile in a species group set to spruce or pine. | Ingen stammer igjen å aptere: ingen stamme har en brukbar profil i en treslagsgruppe satt til gran eller furu.
 7 stems dropped: species group GRAN (446) is set to Not used. | 7 stammer utelatt: treslagsgruppen GRAN (446) er satt til Ikke brukt.
 1 stem dropped: species group FURU (445) is set to Not used. | 1 stamme utelatt: treslagsgruppen FURU (445) er satt til Ikke brukt.
+1 stem with a broken top (last diameter above 200 mm). | 1 stamme med knekt topp (siste diameter over 200 mm).
+2 stems dropped: profile falls less than 1 mm per 30 dm. | 2 stammer utelatt: profilen faller mindre enn 1 mm per 30 dm.
+1 stem dropped: profile falls more than 30 mm over 1 dm or 60 mm over 10 dm. | 1 stamme utelatt: profilen faller mer enn 30 mm over 1 dm eller 60 mm over 10 dm.
 nostems.hpr contains no stems. | nostems.hpr inneholder ingen stammer.
 Unrecognised layout: expected long columns (ProductKey, LengthClass_dm, PriceDiameterClass_cm, PriceNOKperM3) or a wide grid with a matrix name (spruce_sawlog / pine_sawlog) in the top-left cell. | Ukjent oppsett: forventet lange kolonner (ProductKey, LengthClass_dm, PriceDiameterClass_cm, PriceNOKperM3) eller et bredt rutenett med et matrisenavn (spruce_sawlog / pine_sawlog) i cellen øverst til venstre.
 Negative price in 1 row(s). | Negativ pris i 1 rad(er).

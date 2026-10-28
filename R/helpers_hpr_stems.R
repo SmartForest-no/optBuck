@@ -61,6 +61,16 @@ HPR_MAX_DIAMETER_MM <- 1500
 #' Profile grid (cm), as for taperNOR profiles.
 HPR_PROFILE_STEP_CM <- 10L
 
+# Cleaning (Phase 3, Stambas defaults): checked from HPR_CLEAN_FROM_CM from the
+# felling cut up to the first measured diameter <= HPR_CLEAN_END_MM.
+HPR_CLEAN_FROM_CM         <- 200
+HPR_CLEAN_END_MM          <- 100
+HPR_CLEAN_BROKEN_TOP_MM   <- 200    # last measured diameter above this: broken top
+HPR_CLEAN_MIN_FALL_MM     <- 1      # a fall of at least this ...
+HPR_CLEAN_MIN_FALL_DM     <- 30     # ... over every window of this length
+HPR_CLEAN_MAX_FALL_1DM_MM <- 30     # at most this over 1 dm
+HPR_CLEAN_MAX_FALL_10DM_MM <- 60    # at most this over 10 dm
+
 
 # ---- heights -------------------------------------------------------------------------
 
@@ -127,11 +137,25 @@ hpr_height_above_ground <- function(pos_cm, offset_cm) pos_cm + offset_cm
 }
 
 # One chunk's whitelist: stem table plus flat profile vectors (idx = row of
-# the stem in the chunk).
-.hs_chunk <- function(key, sp, kind, cat, cnt, pos, d)
+# the stem in the chunk) and the stem grades (Phase 6: gidx = stem row, gpos =
+# gradeStartPosition in cm, gval = GradeValue; flat, like idx/pos/d).
+.hs_chunk <- function(key, sp, kind, cat, cnt, pos, d, gcnt = integer(length(key)),
+                      gpos = numeric(0), gval = numeric(0))
   list(stems = data.frame(stem_key = key, species_key = sp, kind = kind, category = cat,
                           n_points = as.integer(cnt), stringsAsFactors = FALSE),
-       idx = rep.int(seq_along(key), cnt), pos = pos, d = d)
+       idx = rep.int(seq_along(key), cnt), pos = pos, d = d,
+       gidx = rep.int(seq_along(key), gcnt), gpos = gpos, gval = gval)
+
+# The stem grades of each record: StemGrade/GradeValue, start position (cm)
+# from the felling cut and grade number.
+.hs_grades_regex <- function(r) {
+  gv <- regmatches(r, gregexpr("<StemGrade(?:\\s[^>]*)?>\\s*<GradeValue(?:\\s[^>]*)?>[^<]*</GradeValue>",
+                               r, perl = TRUE, useBytes = TRUE))
+  cnt <- lengths(gv); gv <- unlist(gv, use.names = FALSE)
+  list(cnt = cnt,
+       pos = .hs_num1(gv, "gradeStartPosition\\s*=\\s*[\"']\\s*([^\"']*?)\\s*[\"']"),
+       val = .hs_num1(gv, ">\\s*([^<]*?)\\s*</GradeValue>"))
+}
 
 .hs_extract_regex <- function(r) {
   key  <- trimws(.hs_re1(r, "<StemKey>([^<]*)</StemKey>"))
@@ -145,9 +169,11 @@ hpr_height_above_ground <- function(pos_cm, offset_cm) pos_cm + offset_cm
   dv <- regmatches(blk, gregexpr("<DiameterValue(?:\\s[^>]*)?>[^<]*</DiameterValue>", blk,
                                  perl = TRUE, useBytes = TRUE))
   cnt <- lengths(dv); dv <- unlist(dv, use.names = FALSE)
+  g <- .hs_grades_regex(r)
   .hs_chunk(key, sp, kind, cat, cnt,
             .hs_num1(dv, "diameterPosition\\s*=\\s*[\"']\\s*([^\"']*?)\\s*[\"']"),
-            .hs_num1(dv, ">\\s*([^<]*?)\\s*</DiameterValue>"))
+            .hs_num1(dv, ">\\s*([^<]*?)\\s*</DiameterValue>"),
+            g$cnt, g$pos, g$val)
 }
 
 .hs_extract_xml2 <- function(r) {
@@ -159,11 +185,15 @@ hpr_height_above_ground <- function(pos_cm, offset_cm) pos_cm + offset_cm
   kind <- ifelse(xml2::xml_find_lgl(st, "boolean(./MultiTreeProcessedStem)"), "multi",
           ifelse(xml2::xml_find_lgl(st, "boolean(./SingleTreeProcessedStem)"), "single", "other"))
   dv <- xml2::xml_find_all(st, "./*/StemDiameters/DiameterValue")
+  gv <- xml2::xml_find_all(st, "./*/StemGrade/GradeValue")
   .hs_chunk(txt1("./StemKey"), txt1("./SpeciesGroupKey"), kind,
             xml2::xml_attr(xml2::xml_find_first(st, "./*/StemDiameters"), "diameterCategory"),
             xml2::xml_find_num(st, "count(./*/StemDiameters/DiameterValue)"),
             suppressWarnings(as.numeric(xml2::xml_attr(dv, "diameterPosition"))),
-            suppressWarnings(as.numeric(trimws(xml2::xml_text(dv)))))
+            suppressWarnings(as.numeric(trimws(xml2::xml_text(dv)))),
+            xml2::xml_find_num(st, "count(./*/StemGrade/GradeValue)"),
+            suppressWarnings(as.numeric(xml2::xml_attr(gv, "gradeStartPosition"))),
+            suppressWarnings(as.numeric(trimws(xml2::xml_text(gv)))))
 }
 
 # Regex, or xml2 for a chunk with entities or CDATA (none in the owner's files).
@@ -204,7 +234,10 @@ read_hpr_stems <- function(path, filename = basename(path), defs = NULL,
     .hs_chunk(character(0), character(0), character(0), character(0), integer(0), numeric(0), numeric(0))$stems
   x <- list(idx = unlist(Map(function(p, o) p$idx + o, parts, off), use.names = FALSE),
             pos = unlist(lapply(parts, `[[`, "pos"), use.names = FALSE),
-            d   = unlist(lapply(parts, `[[`, "d"), use.names = FALSE))
+            d   = unlist(lapply(parts, `[[`, "d"), use.names = FALSE),
+            gidx = unlist(Map(function(p, o) p$gidx + o, parts, off), use.names = FALSE),
+            gpos = unlist(lapply(parts, `[[`, "gpos"), use.names = FALSE),
+            gval = unlist(lapply(parts, `[[`, "gval"), use.names = FALSE))
   errors <- character(0)
   if (nrow(stems) == 0L) errors <- sprintf("%s contains no stems.", filename)
   else if (all(stems$n_points == 0L))
@@ -215,15 +248,61 @@ read_hpr_stems <- function(path, filename = basename(path), defs = NULL,
   sp$n_stems    <- vapply(sp$key, function(k) sum(stems$species_key == k, na.rm = TRUE), 0L)
   sp$n_profiles <- vapply(sp$key, function(k) sum(stems$species_key == k & stems$n_points > 0L, na.rm = TRUE), 0L)
   info <- c(sprintf("Read %s stems from %s.", format(nrow(stems), big.mark = ","), filename),
-            "Recorded logs and stem grades are not read; the stems are bucked from their profiles.")
+            "Recorded logs are not read; the stems are bucked from their profiles.")
   list(ok = length(errors) == 0L, errors = errors, warnings = c(defs$warnings, src$warnings),
        info = info, file = filename, species = sp, stems = stems,
-       idx = x$idx, pos = x$pos, d = x$d,
+       idx = x$idx, pos = x$pos, d = x$d, gidx = x$gidx, gpos = x$gpos, gval = x$gval,
        seconds = as.numeric(difftime(Sys.time(), t0, units = "secs")))
 }
 
 
 # ---- profiles ------------------------------------------------------------------------
+
+#' Cleaning checks on the stems' own measured points (over bark, cm from the
+#' felling cut, mm). Range: from HPR_CLEAN_FROM_CM (interpolated if no point
+#' lies there) to the first measured point at or above it with a diameter <=
+#' HPR_CLEAN_END_MM, else the last point. Windows start at every measured
+#' point of the range, end by interpolation and lie inside the range; only
+#' decreases count (local increases are never a max-fall failure). Thresholds
+#' are strict (exactly 30 mm, 60 mm or 1 mm passes). Pure: no state.
+#'
+#' @param idx,pos,d Profile points (stem row, cm, mm), as read_hpr_stems().
+#' @param n         Number of stems.
+#' @param check      Stem rows to check (the others stay FALSE).
+#' @return data.frame(broken_top, too_flat, too_steep), n rows.
+hpr_clean_flags <- function(idx, pos, d, n, check = seq_len(n)) {
+  broken <- flat <- steep <- rep(FALSE, n)
+  if (length(pos) == 0L || length(check) == 0L)
+    return(data.frame(broken_top = broken, too_flat = flat, too_steep = steep))
+  rows <- split(seq_along(pos), factor(idx, levels = seq_len(n)))
+  eps <- 1e-9
+  fall <- function(p, x, w) {                       # falls over windows of w cm that fit in p
+    s <- which(p + w <= p[length(p)] + eps)
+    if (length(s) == 0L) return(numeric(0))
+    x[s] - stats::approx(p, x, xout = p[s] + w, ties = mean)$y
+  }
+  for (i in check) {
+    ii <- rows[[i]]
+    if (length(ii) == 0L) next
+    o <- order(pos[ii], na.last = NA); p <- pos[ii][o]; x <- d[ii][o]
+    if (length(p) == 0L) next
+    broken[i] <- x[length(x)] > HPR_CLEAN_BROKEN_TOP_MM
+    if (anyDuplicated(p)) { x <- as.numeric(tapply(x, p, mean)); p <- sort(unique(p)) }
+    if (length(p) < 2L || p[length(p)] < HPR_CLEAN_FROM_CM) next
+    if (p[1L] < HPR_CLEAN_FROM_CM) {                # start the range at the 2 m point
+      x0 <- stats::approx(p, x, xout = HPR_CLEAN_FROM_CM)$y
+      keep <- p > HPR_CLEAN_FROM_CM
+      p <- c(HPR_CLEAN_FROM_CM, p[keep]); x <- c(x0, x[keep])
+    }
+    end <- which(x <= HPR_CLEAN_END_MM)[1L]
+    if (!is.na(end)) { p <- p[seq_len(end)]; x <- x[seq_len(end)] }
+    if (length(p) < 2L) next
+    f1 <- fall(p, x, 10); f10 <- fall(p, x, 100)
+    steep[i] <- any(f1 > HPR_CLEAN_MAX_FALL_1DM_MM + eps) || any(f10 > HPR_CLEAN_MAX_FALL_10DM_MM + eps)
+    flat[i]  <- any(fall(p, x, HPR_CLEAN_MIN_FALL_DM * 10) < HPR_CLEAN_MIN_FALL_MM - eps)
+  }
+  data.frame(broken_top = broken, too_flat = flat, too_steep = steep)
+}
 
 #' Which read stems Apter bucks, with the species map (species group key ->
 #' "spruce" / "pine" / "none"); cheap (no profiles built), for the app's
@@ -239,6 +318,11 @@ read_hpr_stems <- function(path, filename = basename(path), defs = NULL,
 #' stems without a profile, Not-used species, profiles ending below 1.3 m)
 #' are counted in info only: the summary line (stems read, used) covers them
 #' (decided 2026-10-21).
+#'
+#' Cleaning (Phase 3, hpr_clean_flags()) then checks the stems left: too flat and
+#' too steep profiles are dropped (once, under the first failing check); a broken
+#' top is only counted, the stem is kept (2026-10-28). One warning line per check,
+#' counted independently (`clean_counts` has the counts).
 #'
 #' @return list(ok, errors, warnings, info, file, n_read, n_used, use (row
 #'   indices of the stems bucked), species (per stem), offset, last (cm),
@@ -280,13 +364,30 @@ hpr_stem_checks <- function(st, species_map) {
                                            format(HPR_MAX_DIAMETER_MM, big.mark = ",")), TRUE)
   drop(last < dbh_at, "profile ends below 1.3 m above ground (no DBH)", FALSE)
 
+  # Cleaning (Phase 3): per-check counts are independent; a broken top is only counted (the stem is kept),
+  # a stem failing a fall check is dropped once, under its first failing check.
+  fl <- hpr_clean_flags(st$idx, st$pos, st$d, n, which(is.na(reason)))
+  clean_why <- c(too_flat = sprintf("profile falls less than %s mm per %s dm", HPR_CLEAN_MIN_FALL_MM, HPR_CLEAN_MIN_FALL_DM),
+                 too_steep = sprintf("profile falls more than %s mm over 1 dm or %s mm over 10 dm",
+                                     HPR_CLEAN_MAX_FALL_1DM_MM, HPR_CLEAN_MAX_FALL_10DM_MM))
+  for (k in names(clean_why)) reason[is.na(reason) & fl[[k]]] <- clean_why[[k]]
+  clean_counts <- vapply(fl, sum, 0L)
+
   use <- which(is.na(reason)); dropped <- which(!is.na(reason))
   fmt <- function(k) prettyNum(k, big.mark = ",")
   tab <- table(factor(reason[dropped], levels = seen))
   lines <- if (length(tab))
     sprintf("%s %s dropped: %s.", fmt(as.integer(tab)), ifelse(as.integer(tab) == 1L, "stem", "stems"), names(tab))
   real <- names(tab) %in% warned
-  warnings <- c(st$warnings, lines[real])
+  noun <- function(k) ifelse(k == 1L, "stem", "stems")
+  hit <- clean_counts[names(clean_why)] > 0L
+  clean_lines <- c(
+    if (clean_counts[["broken_top"]] > 0L)
+      sprintf("%s %s with a broken top (last diameter above %s mm).", fmt(clean_counts[["broken_top"]]),
+              noun(clean_counts[["broken_top"]]), HPR_CLEAN_BROKEN_TOP_MM),
+    sprintf("%s %s dropped: %s.", fmt(as.integer(clean_counts[names(clean_why)][hit])),
+            noun(clean_counts[names(clean_why)][hit]), clean_why[hit]))
+  warnings <- c(st$warnings, lines[real], clean_lines)
   used_groups <- unique(gi[use]); used_groups <- used_groups[!is.na(used_groups)]
   info <- c(st$info, lines[!real],
             if (length(used_groups))
@@ -300,7 +401,30 @@ hpr_stem_checks <- function(st, species_map) {
   else character(0)
   list(ok = length(errors) == 0L, errors = errors, warnings = warnings, info = info,
        file = st$file, n_read = n, n_used = length(use), use = use, species = species,
-       offset = offset, last = last, group = group, reason = reason, species_used = species[use])
+       offset = offset, last = last, group = group, reason = reason, species_used = species[use],
+       clean_counts = clean_counts)
+}
+
+#' The stem grade at each 10 cm grid point (Phase 6). A grade runs from its
+#' gradeStartPosition (snapped to the nearest grid point, halves up) to the
+#' next change; the grade at grid point g is the grade of the cell [g, g+10).
+#' Before the first start, and for a stem without grades, the species group's
+#' StartGrade applies (NA when the group has none: the stem is then treated as
+#' grade-free). Where two starts snap to the same point the later one wins.
+#'
+#' @param g           Grid positions (cm, ascending).
+#' @param gpos,gval   The stem's own grade starts (cm) and numbers.
+#' @param start_grade Species group StartGrade (NA if none).
+#' @return Numeric vector, length(g).
+hpr_grade_grid <- function(g, gpos, gval, start_grade, step = HPR_PROFILE_STEP_CM) {
+  ok <- !is.na(gpos) & !is.na(gval)
+  out <- rep(as.numeric(start_grade), length(g))
+  if (!any(ok)) return(out)
+  gpos <- gpos[ok]; gval <- gval[ok]
+  o <- order(gpos, seq_along(gpos)); gpos <- gpos[o]; gval <- gval[o]
+  at <- findInterval(g, floor(gpos / step + 0.5) * step)
+  out[at > 0L] <- gval[at[at > 0L]]
+  out
 }
 
 #' Turn read stems into the stems Apter bucks (hpr_stem_checks(), then the
@@ -315,12 +439,16 @@ hpr_stem_checks <- function(st, species_map) {
 #'   diameterPosition, DiameterValue, DBH, height_m; for
 #'   profiles_to_profile_vectors()) and excluded (treid, species_group_name,
 #'   excluded_reason).
-hpr_stem_profiles <- function(st, species_map) {
+hpr_stem_profiles <- function(st, species_map, grades = FALSE) {
   ck <- hpr_stem_checks(st, species_map)
   if (is.null(ck$use)) return(ck)
   s <- st$stems; use <- ck$use
   f <- factor(st$idx, levels = seq_len(nrow(s)))
   rows <- split(seq_along(st$pos), f)
+  if (grades) {                                   # Phase 6: the stem grades on the grid
+    grows <- split(seq_along(st$gpos), factor(st$gidx, levels = seq_len(nrow(s))))
+    sgrade <- st$species$start_grade[match(s$species_key, st$species$key)]
+  }
   step <- HPR_PROFILE_STEP_CM
   off_grid <- 0L
   prof <- lapply(use, function(i) {
@@ -332,7 +460,8 @@ hpr_stem_profiles <- function(st, species_map) {
       stats::approx(p, d, xout = g, ties = mean)$y
     }
     list(g = g, d = dg,
-         dbh = dbh_from_profile(hpr_height_above_ground(p, ck$offset[i]), d))   # at 1.3 m above ground
+         dbh = dbh_from_profile(hpr_height_above_ground(p, ck$offset[i]), d),   # at 1.3 m above ground
+         grade = if (grades) hpr_grade_grid(g, st$gpos[grows[[i]]], st$gval[grows[[i]]], sgrade[i]))
   })
   ng <- vapply(prof, function(q) length(q$g), 0L)
   key <- s$stem_key[use]
@@ -347,6 +476,8 @@ hpr_stem_profiles <- function(st, species_map) {
                              sesong = rep(NA, length(use)), species_group = ck$species[use],
                              dbh_cm = dbh_mm / 10, height_m = height_m,
                              height_source = rep("Measured profile", length(use)), stringsAsFactors = FALSE)
+  if (grades)
+    ck$profiles$grade <- unlist(lapply(prof, `[[`, "grade"), use.names = FALSE)
   if (!is.null(s$file)) ck$tree_data$file <- s$file[use]     # the file's position in the upload
   dropped <- which(!is.na(ck$reason))
   ck$excluded <- data.frame(treid = s$stem_key[dropped], species_group_name = ck$group[dropped],
@@ -413,12 +544,15 @@ combine_hpr_stems <- function(reads, filenames = vapply(reads, function(r) or_de
   }))
   sp$name_id <- tolower(trimws(sp$name))
   list(ok = TRUE, errors = character(0), warnings = warnings,
-       info = "Recorded logs and stem grades are not read; the stems are bucked from their profiles.",
+       info = "Recorded logs are not read; the stems are bucked from their profiles.",
        file = NA_character_, n_files = length(good), failed = failed,
        species = sp, stems = stems,
        idx = unlist(Map(function(i, o) reads[[i]]$idx + o, good, off), use.names = FALSE),
        pos = unlist(lapply(good, function(i) reads[[i]]$pos), use.names = FALSE),
-       d   = unlist(lapply(good, function(i) reads[[i]]$d), use.names = FALSE))
+       d   = unlist(lapply(good, function(i) reads[[i]]$d), use.names = FALSE),
+       gidx = unlist(Map(function(i, o) reads[[i]]$gidx + o, good, off), use.names = FALSE),
+       gpos = unlist(lapply(good, function(i) reads[[i]]$gpos), use.names = FALSE),
+       gval = unlist(lapply(good, function(i) reads[[i]]$gval), use.names = FALSE))
 }
 
 #' Read several .hpr files one after the other and combine them

@@ -35,6 +35,7 @@ Working rules: one phase per session, plan mode first, show the plan to Lennart 
 | Result tables | Log tally per price matrix (stocknota) and value by DBH class; duplicate outputs removed |
 | Roadmap Phase 1 | Grade rule for .hpr products (reference grades); Copy from A/B; tally caption; comparisons for different assortments (shared assortments, by type) |
 | Results restructure | Four result tabs (Summary, Products, Trees, Logs); no comparison tab; merged per-assortment table; trees table with A/B and the cutting pattern on click |
+| Roadmap Phase 5a | Simulation results exported as .hpr, one file per scenario (stems copied from the source, no coordinates); hidden assortment column HprProductKey |
 
 ## Phase 4d: scenarios and polish (done, 2026-10-15)
 
@@ -201,7 +202,7 @@ Replaces the roadmap of 2026-10-22. The phases come in this order. Each phase ge
 2. **Quick additions (done, 2026-10-28, branch `phase2-quick-additions`).**
    - A log length distribution figure in the Logs tab.
    - Several .hpr files uploaded at once as the tree source, with stem keys made unique per file.
-3. **Cleaning of .hpr stems:** broken tops, plateaus and measurement drops. Skogforsk's Stambas defaults are the starting point:
+3. **Cleaning of .hpr stems (done, 2026-10-28, branch `phase3-hpr-cleaning`):** broken tops, plateaus and measurement drops. Skogforsk's Stambas defaults; a stem failing a fall check is excluded, a broken top is only counted, one warning per check (CLAUDE.md, "hpr cleaning"):
    - check from 2 m up to a diameter of 10 cm;
    - broken top above 200 mm;
    - minimum diameter fall 1 mm over 30 dm;
@@ -210,7 +211,7 @@ Replaces the roadmap of 2026-10-22. The phases come in this order. Each phase ge
 5. **.pin and export.**
    - .pin import.
    - Scenarios A and B exported as .pin.
-   - Simulation results exported as .hpr, one file per scenario, never with coordinates or operator data.
+   - Simulation results exported as .hpr, one file per scenario (done 2026-10-28, Phase 5a; coordinates are never written, machine and operator data are copied from the source on purpose).
 6. **Stem quality and forced cuts (tvangskapp) for .hpr stems, as in Timan.** Optional, only for .hpr stems.
    - Stem grades limit which products a log can go to.
    - Recorded forced cuts are kept.
@@ -224,6 +225,32 @@ Replaces the roadmap of 2026-10-22. The phases come in this order. Each phase ge
 10. **JOSS paper.**
 
 
+## Roadmap Phase 6: stem grades and cut at grade changes (done, 2026-10-28, branch `phase6-stem-quality`)
+
+For .hpr stems only, optional, per scenario. Decisions (Lennart, 2026-10-28):
+
+- **Grade semantics.** A stem grade (`StemGrade/GradeValue@gradeStartPosition`) applies from its start position to the next grade change. Starts are snapped to the 10 cm grid and the grades are stored as a step function on the profile grid, carried on the profile vector. A log may take a product only if the product permits every grade the log covers; overlaps under 10 cm at a log end are ignored.
+- **Cut at grade changes (tvangskapp).** A forced cut at every grade change (snapped to the grid), implemented as a candidate filter: no candidate log contains a grade change in its interior. `CuttingReason` is ignored. `.dp_select()` and `.optimize_dp_fast()` are not changed.
+- **UI.** Two checkboxes per scenario, "Use stem grades" and "Cut at grade changes", shown only when the tree source is .hpr, off by default, copied by Copy A↔B, independent of each other. Norwegian texts in `translations.csv`.
+- **Missing data.** A stem without StemGrade gets the species group's StartGrade from position 0. A product without PermittedGradesDefinition, or not imported from .hpr, permits all grades.
+- **Product grades.** New hidden assortment column `PermittedGrades` (semicolon-separated, empty = all grades), kept through `defs_from_products()`/`products_from_defs()` and the scenario xlsx. `same_def()` treats differing grade sets or checkbox states as different definitions. No UI editing of grades.
+- **Reference grade (changed 2026-10-28).** The import no longer unticks products by the reference-grade rule. Each product row stores its group's reference grade(s) (`ReferenceGrades`); stems without grade data, or with "Use stem grades" off, have that grade in every cell, so a product that does not permit it is left out of their candidates. REDACTED28, all products ticked: off 1,493,116 NOK, "Use stem grades" 1,285,598 NOK.
+- **Unchanged.** `CuttingWindowDefinition`, `LimitationCategory` and `DistributionCategory` are left out. With both checkboxes off all outputs and `performance_check.R` equal main.
+- **Known limitation.** With several .hpr files, grade numbers are assumed comparable across files.
+- **Tests.** Audit 30 on a small synthetic fixture (`inputs/test_fixtures/hpr_grades_synthetic.hpr`) plus one audit 17 smoke step.
+
+## Roadmap Phase 5a: .hpr export (done, 2026-10-28, branch `phase5a-hpr-export`)
+
+Export part of roadmap item 5 only (.pin import and export are not built). Decisions in CLAUDE.md ("hpr export"):
+
+1. **What is exported.** The result of an .hpr-stems run as a StanForD 2010 .hpr, one file per scenario, from the Logs tab ("Download as .hpr"; after a comparison "Download Scenario A/B (.hpr)"). Hidden for NFI and tree-list runs.
+2. **Source-preserving copy.** Header, Machine, ObjectDefinition and species groups come from the first source file; each bucked stem is copied unchanged (StemGrade, DBH, StemDiameters, ...) with only its Logs replaced by the simulated ones. Stems dropped or cleaned out are left out; StemKey, SpeciesGroupKey and ProductKey stay as written. Machine, operator and object data are copied on purpose (Lennart); coordinates are never written (removed, and the written file is scanned and deleted if any remain). Streamed in 2 MB chunks.
+3. **Products.** The scenario's assortments replace the classified ProductDefinitions with limits, classes, volume method and price matrix. A new hidden assortment column `HprProductKey` (next to `PermittedGrades` and `ReferenceGrades`) keeps the original key and metadata; other assortments get new keys above the file's.
+4. **Logs.** Positions as cumulative lengths; a gap before or between logs is a log of the unclassified product (999999, added if the source lacks it); Top and Mid diameters and the three volumes from the profile; cutting reason `Automatic`.
+5. **Several source files.** Header from the first file; later files' species groups are matched by name; stems per file are reported by position, never by file name. Uploaded .hpr files now stay until the session ends.
+6. **Tests.** Audit 31 (10 checks, variants of the synthetic fixture with invented coordinates and private data), audit 17 checks 14 and 31. Real file (148.7 MB, 10,200 bucked stems): export 55 s, 124 MB, process peak 371 MB; re-import gives the same stems and logs, `m3 (price)` within 2.4e-4 m3 of 2,281 m3 (rounding), StemGrade identical (local benchmark, not committed).
+7. **Known limitation.** "Top cylinder" is written as "Top" (StanForD has no cylinder rule).
+
 ## Phase 6: stem profile import (not scheduled in the 2026-10-27 roadmap)
 
 - Long format (CSV or xlsx): `tree_id`, `species` (spruce/pine), `height` (m along the stem), `diameter` (cm, over bark), optional `plot_id`. Downloadable template. (.hpr stems are hpr Phase B.)
@@ -233,8 +260,6 @@ Replaces the roadmap of 2026-10-22. The phases come in this order. Each phase ge
 - Validation: errors for missing columns, non-numeric values, missing IDs, unknown species, non-positive values, duplicated heights within a tree. Warnings for likely unit errors (state the suspected unit; never convert silently), profiles with very few points or large height gaps, and profiles that don't reach 1.3 m.
 
 ## Later and open items
-
-- **Delete after the Phase 4 merge** (unused as of 2026-10-28; left alone because `phase4-price-bulk-edit` is editing those files): `pm_matrix_label()` and `empty_assortment_defs()` in `R/helpers_price_matrix.R`, `sel_row()` in `app/server_scenarios.R`. Check again that nothing calls them before deleting.
 
 - **App overhead on large runs** (open, noted 2026-10-15): the default-stratum comparison (12,427 trees) takes about 57 s from clicking Run to results, of which the backend's own work is about 37 s. Investigate the remaining ~20 s, likely the job's taper profiles serialised between the main process and the workers (prepare runs on a worker, then the chunks are sent out again), plus the worker loading the backend on the first run. The Summary's run time shows the full time from the click.
 
