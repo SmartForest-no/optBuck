@@ -98,7 +98,7 @@ scenario_server <- function(input, output, session, lang = reactive("en")) {
     one(x)
   }
   swap_prices <- function(pm, keys, new = NULL)
-    pm_minimal(rbind(pm_minimal(pm)[!pm_minimal(pm)$ProductKey %in% keys, , drop = FALSE], new))
+    pm_minimal(pm_bind(pm_minimal(pm)[!pm_minimal(pm)$ProductKey %in% keys, , drop = FALSE], new))
 
 
   # ---- the selected assortment (shared by A and B) ---------------------------
@@ -342,6 +342,8 @@ scenario_server <- function(input, output, session, lang = reactive("en")) {
     }
     rows$PermittedGrades <- if (!is.null(old_row)) old_row$PermittedGrades else NA_character_   # hidden; kept on edits
     rows$ReferenceGrades <- if (!is.null(old_row)) old_row$ReferenceGrades else NA_character_
+    for (n in DISTRIBUTION_DEF_COLS)   # hidden distribution fields (Phase 7a); kept on edits
+      rows[[n]] <- if (!is.null(old_row)) old_row[[n]] else rows[[n]][NA_integer_]
     errs <- list(); start <- NULL
     if (!same_pricing) {
       price <- num(input$asm_price)
@@ -466,15 +468,20 @@ scenario_server <- function(input, output, session, lang = reactive("en")) {
   observeEvent(input$asm_rm_one,  do_remove(FALSE))
   observeEvent(input$asm_rm_both, do_remove(TRUE))
 
+  # `side` becomes a copy of scenario `from`'s stem-grade boxes with these
+  # assortments and prices (Copy from A/B, and the Price tuning tab).
+  replace_scenario <- function(side, from, d, pm) {
+    if (commit(side, d, pm)) {
+      # The stem-grade checkboxes come along (they are part of the scenario).
+      for (n in c("grade_use_", "grade_cut_"))
+        updateCheckboxInput(session, paste0(n, low(side)), value = isTRUE(input[[paste0(n, low(from))]]))
+      redraw(); say(side, "ok", T_("msg_scen_copied", side, from))
+    }
+  }
   observeEvent(input$scen_copy_ok, {
     side <- scen_copying(); req(side); o <- other(side)
     removeModal(); scen_copying(NULL)
-    if (commit(side, defs(o), prices(o))) {
-      # The stem-grade checkboxes come along (they are part of the scenario).
-      for (n in c("grade_use_", "grade_cut_"))
-        updateCheckboxInput(session, paste0(n, low(side)), value = isTRUE(input[[paste0(n, low(o))]]))
-      redraw(); say(side, "ok", T_("msg_scen_copied", side, o))
-    }
+    replace_scenario(side, o, defs(o), prices(o))
   })
 
 
@@ -963,6 +970,7 @@ scenario_server <- function(input, output, session, lang = reactive("en")) {
 
   list(defs_a = sc$A$defs, pm_a = sc$A$pm, defs_b = sc$B$defs, pm_b = sc$B$pm,
        differ = differ, pm_state = pm_state, key_label = key_label, grade_opts = grade_opts,
+       replace_scenario = replace_scenario,
        hpr_file = hpr_kept,          # the session's last upload (not yet imported)
        hpr_imported = hpr_imported)  # the file imported into a scenario, with its species map
 }
