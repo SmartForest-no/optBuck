@@ -35,6 +35,15 @@
 # 10.  tune_prices on_iter is called exactly max_iter times (early_stop = FALSE)
 # 11.  tuning_products on file5: spruce 140 SCA listed with has_file_target TRUE,
 #      spruce 154 Kubb (one length class) not listed
+# 14.  Single-product invariant (restructure R3.1): tune_prices() on file5 spruce
+#      140 SCA (n 200, max_iter 3, early_stop FALSE) equals the values stored
+#      with the code before the refactor (outputs/restructure/, derived from a
+#      private file, never committed; REVIEW when missing)
+# 15.  Several products at once on file5: spruce 140 SCA with its file target and
+#      spruce 148 with an Even target set by the editor helpers (n 1000,
+#      max_iter 3): one FG per product, both products' prices change, the overall
+#      FG is the iteration-1 weighted mean
+# 16.  tuning_matrix_view(): the four matrix views of the tuning tab
 # 13.  swap_job_prices keeps the job's stem-grade options: on file5 with both
 #      options TRUE (and FALSE), a 1000-stem sample bucked before and after
 #      swap_job_prices(same products) is identical; a short tune_prices() with
@@ -82,6 +91,7 @@ source(file.path(root_dir, "R", "helpers_audit.R"))
 source(file.path(root_dir, "scripts", "app_backend",
                  "01_run_sampled_plot_bucking.R"), local = FALSE)
 source(file.path(root_dir, "R", "helpers_price_tuning.R"))
+source(file.path(root_dir, "R", "helpers_distribution_edit.R"))   # Even target for check 15 (restructure R2)
 source(file.path(root_dir, "scripts", "roadmap7_helpers.R"))   # read_hpr_distribution()
 
 out_dir <- path_output("price_tuning", root_dir = root_dir)
@@ -162,6 +172,24 @@ ok9 <- identical(tuning_sample_size(10200L, 7598L), 1343L) && identical(tuning_s
   tuning_sample_size(5L, 1e6) == 1L && tuning_sample_size(10L, 1001L) <= 10L
 rec("Check 9: tuning_sample_size 10200/7598 -> 1343; 7283/1469 -> 4958; 7283/800 -> 7283; 100/0 -> 100; at least 1, at most n_stems",
     ok(ok9), sprintf("%s, %s, %s", tuning_sample_size(10200L, 7598L), tuning_sample_size(7283L, 1469L), tuning_sample_size(100L, 0L)))
+
+
+# ==============================================================================
+section("16. tuning_matrix_view()")
+g16 <- list(lengths = c(37, 43, 49), diam_classes = c(142, 150),
+            price = matrix(c(500, 510, 520, 505, NA, 525), 3, 2, dimnames = list(c("37", "43", "49"), c("142", "150"))))
+W16 <- matrix(c(20, 30, 50, 100/3, NA, 200/3), 3, 2, dimnames = dimnames(g16$price))
+S16 <- matrix(c(10, 40, 50, 0, NA, 100), 3, 2, dimnames = dimnames(g16$price))
+by16 <- list(grid = g16, W = W16, S_orig = S16, S_tuned = W16, fg_orig = c(`142` = 90, `150` = 66.6667), fg_tuned = c(`142` = 100, `150` = 100),
+             P1 = g16$price, Pb = g16$price + matrix(c(-3, 0, 4, 0, NA, -6), 3, 2), eligible = c(`142` = TRUE, `150` = FALSE))
+v_t <- tuning_matrix_view(by16, "target"); v_o <- tuning_matrix_view(by16, "orig")
+v_u <- tuning_matrix_view(by16, "tuned"); v_c <- tuning_matrix_view(by16, "change")
+ok16 <- identical(dim(v_t$m), c(2L, 3L)) && identical(rownames(v_t$m), c("142", "150")) && identical(colnames(v_t$m), c("370", "430", "490")) &&
+  identical(unname(v_t$m[1, ]), c(20, 30, 50)) && identical(unname(v_t$m[2, ]), c(33, NA, 67)) && is.null(v_t$fg) &&
+  identical(unname(v_o$m[1, ]), c(10, 40, 50)) && identical(v_o$fg, c(90, 66.6667)) && identical(v_u$fg, c(100, 100)) &&
+  identical(unname(v_c$m[1, ]), c(-3, 0, 4)) && all(is.na(v_c$m[2, ])) && is.null(v_c$fg)    # class 150 is not eligible: nothing steered
+rec("Check 16: tuning_matrix_view(): classes in rows and lengths (cm) in columns; target and outcome shares in whole percent (NA where there is no price); FG per class for the outcome views only; price change for the steered cells only",
+    ok(ok16), sprintf("target %s | outcome %s | change %s", paste(v_t$m, collapse = ","), paste(v_o$m, collapse = ","), paste(v_c$m, collapse = ",")))
 
 # ==============================================================================
 # Private data: file5 (REDACTED28)
@@ -319,6 +347,56 @@ if (!have5) {
                         same13[["TRUE"]], same13[["FALSE"]], vals[["TRUE"]], vals[["FALSE"]], tg$trace$value_total[1L], v200,
                         paste(round(tg$trace$fg, 2), collapse = " -> ")))
   rm(job13, st13); invisible(gc())
+
+  # ============================================================================
+  section("14. Single-product invariant")
+  exp_f <- file.path(root_dir, "outputs", "restructure", "tuning_single_expected.rds")
+  if (!file.exists(exp_f)) {
+    rec("Check 14: tune_prices() on one product equals the values stored before the multi-product change", REVIEW,
+        "skipped: outputs/restructure/tuning_single_expected.rds is missing (scripts/capture_tuning_single_baseline.R, run on the code before R3.1)")
+  } else {
+    e14 <- readRDS(exp_f)
+    t14 <- tune_prices(job, products, key, "real", n = 200, seed = 1, max_iter = 3, hpr = hpr, early_stop = FALSE)
+    tr14 <- t14$trace[setdiff(names(t14$trace), "elapsed_s")]
+    same14 <- c(trace = identical(tr14, e14$trace), best_price = identical(t14$best_price, e14$best_price),
+                best_iter = identical(t14$best_iter, e14$best_iter), fg = identical(t14$trace$fg, e14$fg),
+                value = identical(t14$trace$value_total, e14$value))
+    rec("Check 14: tune_prices() on one product (file5 spruce 140 SCA, n 200, max_iter 3) gives the same trace, best prices, FG and value as before the multi-product change",
+        ok(all(same14)), sprintf("%s | FG %s", paste(sprintf("%s %s", names(same14), same14), collapse = ", "),
+                                 paste(round(t14$trace$fg, 2), collapse = " -> ")))
+  }
+
+  # ============================================================================
+  section("15. Several products at once")
+  defs15 <- sc$defs; pm15 <- pm
+  k148 <- products$pd$ProductKey[products$pd$species_group == "spruce" & products$pd$ProductType == "sawlog" &
+                                   grepl("148", products$pd$ProductName, fixed = TRUE)][1L]
+  if (is.na(k148)) {
+    rec("Check 15: several products tuned at once on file5", REVIEW, "skipped: no spruce 148 sawlog product in file5")
+  } else {
+    pm15 <- dist_apply_target(pm15, k148, "neutral")
+    defs15 <- dist_init_fields(dist_clear_fields(defs15, k148), k148)
+    pr15 <- list(pd = products$pd, lc = products$lc, pm = pm15)
+    ids15 <- c(key, k148)
+    hp15 <- setNames(lapply(ids15, function(k) tuning_hpr_info(defs15, pm15, k)), ids15)
+    t15 <- tune_prices(job, pr15, ids15, "real", n = 1000, seed = 1, max_iter = 3, hpr = hp15, early_stop = FALSE)
+    cols15 <- paste0("fg_", ids15)
+    by15 <- t15$by_product
+    changed <- vapply(ids15, function(k) any(abs(by15[[k]]$prices[[3L]] - by15[[k]]$P_first) > 1e-9, na.rm = TRUE), logical(1))
+    ok15a <- nrow(t15$trace) == 3L && all(cols15 %in% names(t15$trace)) && all(!is.na(t15$trace[, cols15]))
+    ok15b <- all(changed)
+    # iteration-1 overall FG = mean of the products' FG weighted by their iteration-1 logs (number) or volume
+    ok15c <- all(vapply(ids15, function(k) is.finite(by15[[k]]$fg[1L]), logical(1))) && is.finite(t15$trace$fg[1L]) &&
+      t15$trace$fg[1L] >= min(vapply(ids15, function(k) by15[[k]]$fg[1L], 0)) - 1e-9 &&
+      t15$trace$fg[1L] <= max(vapply(ids15, function(k) by15[[k]]$fg[1L], 0)) + 1e-9
+    ok15d <- identical(names(t15$best_price), ids15) && t15$best_iter %in% 1:3
+    rec("Check 15: Two products tuned together (file5 spruce 140 SCA with its file target, spruce 148 with an Even target; n 1000, max_iter 3): completes, one FG column per product plus the overall FG, both products' prices change, the overall FG lies between the products' FGs",
+        ok(ok15a && ok15b && ok15c && ok15d),
+        sprintf("FG overall %s | per product %s | prices changed %s | best iteration %s | sample %d stems",
+                paste(round(t15$trace$fg, 2), collapse = " -> "),
+                paste(sprintf("%s %s", c("140", "148"), vapply(ids15, function(k) paste(round(by15[[k]]$fg, 1), collapse = ">"), "")), collapse = "; "),
+                paste(changed, collapse = "/"), t15$best_iter, t15$settings$sample_size))
+  }
 }
 
 # ==============================================================================
