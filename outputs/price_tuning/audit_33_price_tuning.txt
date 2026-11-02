@@ -9,7 +9,7 @@
   [PASS  ] Check 9: tuning_sample_size 10200/7598 -> 1343; 7283/1469 -> 4958; 7283/800 -> 7283; 100/0 -> 100; at least 1, at most n_stems | 1343, 4958, 100
 
 --- 16. tuning_matrix_view() ---
-  [PASS  ] Check 16: tuning_matrix_view(): classes in rows and lengths (cm) in columns; target and outcome shares in whole percent (NA where there is no price); FG per class for the outcome views only; price change for the steered cells only | target 20,33,30,NA,50,67 | outcome 10,0,40,NA,50,100 | change -3,NA,0,NA,4,NA
+  [PASS  ] Check 16: tuning_matrix_view(): classes in rows and lengths (cm) in columns; target and outcome shares in whole percent (NA where there is no price); FG per class for the outcome views only; price change for the steered cells only | target 20,33,30,NA,50,67 | outcome 10,0,40,NA,50,100 | change -3,NA,NA,NA,4,NA
 
 --- Setup: file5 products, grid and the original-price run of all stems ---
 
@@ -48,11 +48,14 @@
 
 --- 12. tuning_hpr_info against the file's own classes (file1, file3, file4, file5) ---
   [PASS  ] Check 12: tuning_hpr_info equals the file's classes (lengths, classes, cm_map, prices, Distribution, basis) and real targets for every tunable product (file1, 3, 4, 5) | 15 tunable products, 5 with a file target compared
+
+--- 17. Tuned prices are whole NOK and are the prices evaluated and applied (R4) ---
+  [PASS  ] Check 17: tuning_run() returns whole-NOK best prices; the prices applied to the other scenario equal them and re-bucking with them reproduces the reported tuned sawlog volume | too few: FALSE | prices whole: yes | cells applied 69
 ============================================================= 
   AUDIT FINAL SUMMARY
 ============================================================= 
   result  n
-1   PASS 16
+1   PASS 17
 
   Verdict: PASS 
 ============================================================= 
