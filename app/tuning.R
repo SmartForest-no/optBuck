@@ -99,6 +99,7 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
     ids <- intersect(prods()$product_id, input$tn_products)
     req(length(ids) > 0L)
     gopts <- sc$grade_opts(s)
+    gwarn <- sc$grade_warnings(s)
     pr <- products_from_defs(d, pm)
     products <- list(pd = pr$pd, lc = pr$lc, pm = pm)
     path <- write_price_file(pm_prices(pm))
@@ -119,7 +120,7 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
                         on_iter = function(r, m, fg)
                           prog$set(message = tr("tn_iter_progress", r, m, lang = l), value = r / m))
       out$side <- s; out$defs <- d; out$pm <- pm; out$requested <- requested
-      out$stem_id <- sid
+      out$stem_id <- sid; out$grade_warn <- gwarn
       res(out)
     })
     p <- promises::catch(p, function(e)
@@ -131,6 +132,18 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
 
   # ---- results ----------------------------------------------------------------------------
   fmt1 <- function(x) fmt_num(x, 1L, lang())
+  # One line for each tuned assortment whose scenario has apportionment bucking switched on
+  # (DistributionAllowed with MAXDeviation > 0): the tuned prices assume pure value bucking.
+  apportion_notes <- function(r) {
+    d <- r$defs; k <- assortment_table_keys(d)
+    lines <- lapply(r$used, function(id) {
+      i <- match(id, k)
+      if (is.na(i) || !isTRUE(d$DistributionAllowed[i]) || !isTRUE(d$MAXDeviation[i] > 0)) return(NULL)
+      x <- d$MAXDeviation[i]
+      p(class = "note-muted", L("tn_apportion_note", disp_key(r, id), fmt_num(x, if (x == round(x)) 0L else 1L, lang())))
+    })
+    tagList(Filter(Negate(is.null), lines))
+  }
   output$tn_results <- renderUI({
     r <- res(); if (is.null(r)) return(NULL)
     if (isTRUE(r$too_few)) return(div(class = "pm-msg-error", L("tn_too_few")))
@@ -146,6 +159,7 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
       p(class = "note-muted", L("tn_cost_caption")),
       plotOutput("tn_plot", width = "700px", height = "320px"),
       p(class = "note-muted", L("tn_fig_caption")),
+      apportion_notes(r),
       div(class = "tn-hdr", L("tn_matrices")),
       div(class = "tally-controls",
         selectInput("tn_matrix_product", L("col_assortment"), setNames(r$ids, vapply(r$ids, function(k) disp_key(r, k), "")),
@@ -166,7 +180,12 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
       n = fmt_num(r$n_logs[r$ids], 0L, l),
       fg1 = fmt1(vapply(r$ids, function(k) by[[k]]$fg_o, 0)), v1 = fmt1(vapply(r$ids, function(k) by[[k]]$vol_o, 0)),
       fg2 = fmt1(vapply(r$ids, function(k) by[[k]]$fg_t, 0)), v2 = fmt1(vapply(r$ids, function(k) by[[k]]$vol_t, 0)),
-      st = vapply(r$ids, function(k) if (k %in% r$used) L("tn_status_ok") else L("tn_status_few", fmt_num(r$n_logs[[k]], 0L, l)), ""),
+      st = vapply(r$ids, function(k) if (k %in% r$used) L("tn_status_ok") else {
+        s <- L("tn_status_few", fmt_num(r$n_logs[[k]], 0L, l))
+        # the grade mismatch warning of the assortment, after the reason
+        w <- r$grade_warn[r$grade_warn$key == k, , drop = FALSE]
+        if (NROW(w)) paste(s, grade_warning_text(w, function(x) disp_key(r, x, l), l)) else s
+      }, ""),
       stringsAsFactors = FALSE)
     rownames(df) <- NULL   # the named vapply() results would show as a row-name column
     cols <- list(a = reactable::colDef(name = L("col_assortment"), width = 260),

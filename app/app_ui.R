@@ -54,7 +54,9 @@ scenario_column <- function(s) {
                   btn(paste0("dt_", s, "_even"), t_("btn_target_even")),
                   btn(paste0("dt_", s, "_long"), t_("btn_target_long")),
                   btn(paste0("dt_", s, "_clear"), t_("btn_target_clear")),
-                  uiOutput(paste0("dt_", s, "_cat_ui"), inline = TRUE)))))),
+                  uiOutput(paste0("dt_", s, "_cat_ui"), inline = TRUE)),
+              div(class = "pm-axes-row",
+                  uiOutput(paste0("dt_", s, "_app_ui"), inline = TRUE)))))),
       conditionalPanel(state("== 'flat'"),
         div(class = "asm-flat", id = paste0("flat_wrap_", s),
           uiOutput(paste0("flat_", s)),
@@ -85,6 +87,7 @@ scenario_column <- function(s) {
     conditionalPanel("input.tree_source == 'hpr'",
       div(class = "section-hdr", t_("hdr_stem_grades")),
       checkboxInput(paste0("grade_use_", s), t_("lbl_use_grades"), FALSE),
+      uiOutput(paste0("grade_warn_", s)),
       checkboxInput(paste0("grade_cut_", s), t_("lbl_cut_at_changes"), FALSE))
   )
 }
@@ -169,7 +172,7 @@ stems_page <- nav_panel(
       apter_card(t_("hdr_trees"), stems_inputs),
       apter_card(t_("hdr_stem_summary"),
         uiOutput("stem_summary"),
-        plotOutput("fig_stem_dists", height = "300px"),
+        plotOutput("fig_stem_dists", height = "320px", fill = FALSE),
         uiOutput("stems_use_ui"))))
 )
 
