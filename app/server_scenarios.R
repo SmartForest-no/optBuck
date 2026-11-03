@@ -45,16 +45,43 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
 
   # Stem-grade options of a scenario (Phase 6): the two checkboxes, in effect
   # only for .hpr stems (otherwise both off, so they never change a run).
+  #
+  # R5: grades are used only for stems whose file has the same instruction as the scenario
+  # (hpr_same_instruction(), per species). `grade_dist()` is list(dist, instr, map) from the
+  # Stems panel (NULL: no .hpr stems read). With no matching file for any species the box is
+  # disabled (and off).
+  grade_same <- function(side) {
+    gi <- grade_dist()
+    if (!identical(input$tree_source, "hpr") || is.null(gi) || NROW(gi$dist) == 0L) return(NULL)
+    hpr_same_instruction(gi$instr, gi$map, defs(side), files = sort(unique(gi$dist$file)))
+  }
+  grade_disabled <- function(side) {
+    sm <- grade_same(side)
+    !is.null(sm) && !any(sm$same)
+  }
   grade_opts <- function(side) {
     if (!identical(input$tree_source, "hpr")) return(GRADE_OPTS_OFF)
     s <- low(side)
-    list(use_grades = isTRUE(input[[paste0("grade_use_", s)]]),
-         cut_at_changes = isTRUE(input[[paste0("grade_cut_", s)]]))
+    use <- isTRUE(input[[paste0("grade_use_", s)]]) && !grade_disabled(side)
+    o <- list(use_grades = use, cut_at_changes = isTRUE(input[[paste0("grade_cut_", s)]]))
+    # Either option works only on the stems of files with the scenario's instruction (R5).
+    if ((use || o$cut_at_changes) && !is.null(grade_same(side))) o$grade_files <- grade_files_of(grade_same(side), TRUE)
+    o
   }
   # Grade mismatch warnings of a scenario (R4 polish): sawlog products that permit the grades of
-  # less than half of a species' stem length, with "Use stem grades" on (.hpr stems only).
-  grade_warnings <- function(side)
-    grade_mismatch_check(grade_dist(), defs(side), grade_opts(side)$use_grades)
+  # less than half of a species' stem length, with "Use stem grades" on (.hpr stems only); only
+  # over the stems whose grades are used (R5).
+  grade_warnings <- function(side) {
+    o <- grade_opts(side)
+    grade_mismatch_check(grade_dist_by_grade(grade_dist()$dist, o$grade_files), defs(side), o$use_grades)
+  }
+  # The note for species whose grades are not used (R5): shown with the box on, or disabled.
+  grade_notes <- function(side) {
+    sm <- grade_same(side)
+    none <- grade_unused_notes(NULL, NULL)
+    if (is.null(sm) || !(isTRUE(input[[paste0("grade_use_", low(side))]]) || grade_disabled(side))) return(none)
+    grade_unused_notes(grade_dist()$dist, sm)
+  }
   differ   <- reactive(scenarios_differ(defs("A"), prices("A"), defs("B"), prices("B"),
                                         grade_opts("A"), grade_opts("B")))
   # Everything that changes a run; a run stores it to detect stale results.
@@ -76,10 +103,8 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     a <- isolate(defs("A")); b <- isolate(defs("B"))
     d <- rbind(a, b[!keys_of(b) %in% keys_of(a), , drop = FALSE])
     k <- keys_of(d); i <- match(keys, k)
-    # Only the name's first letter lowercased: "Spruce sawlog", "Spruce REDACTED25".
-    nm <- tr_value(d$Name[i], l)
-    nm <- paste0(tolower(substring(nm, 1, 1)), substring(nm, 2))
-    ifelse(is.na(i), keys, sprintf("%s %s", tr_value(tools::toTitleCase(d$Species[i]), l), nm))
+    # File names as written; only the base names start in lower case: "Spruce sawlog", "Spruce REDACTED25".
+    ifelse(is.na(i), keys, assortment_display_name(d$Species[i], d$Name[i], l))
   }
   # Labels in a message, taken in both languages when the message is made
   # (the assortment may be gone when it is shown): "Spruce sawlog and Pine
@@ -140,7 +165,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   asm_display <- function(d, pm) {
     p <- products_from_defs(d, pm)$pd
     data.frame(
-      name = d$Name, species = tools::toTitleCase(d$Species),
+      name = d$Name, type = type_choice(d$Type), species = tools::toTitleCase(d$Species),
       top = rng(d$MinTopDiameter_cm, d$MaxTopDiameter_cm),
       butt = dash(d$MaxButtDiameter_cm),
       length = rng(p$MinLength, p$MaxLength),
@@ -149,7 +174,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
       stringsAsFactors = FALSE)
   }
   # Field -> column title (text id).
-  ASM_COL_IDS <- c(name = "col_assortment", species = "col_species", top = "col_top_d_cm",
+  ASM_COL_IDS <- c(name = "col_assortment", type = "col_type", species = "col_species", top = "col_top_d_cm",
                    butt = "col_max_butt_d_cm", length = "col_length_cm",
                    method = "col_volume_method", pricing = "col_pricing")
   # Display values: names, species, volume methods and pricing in `l`; the
@@ -199,6 +224,11 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
       class = function(value, index) if (isTRUE(cell[index, n])) "asm-diff")), names(disp))
     # Hidden key column: a row click selects that assortment on both sides.
     disp$.key <- keys_of(all_rows)[ord]
+    # Type (R5): a dropdown per row (Sawlog / Pulpwood / Other); the reserved waste rows are text.
+    tcol <- tr("col_type", lang = l)
+    cols[[tcol]] <- reactable::colDef(
+      class = function(value, index) if (isTRUE(cell[index, tcol])) "asm-diff",
+      cell = type_select_js(tolower(side), disp$.key, l))
     cls <- paste(cls, ifelse(disp$.key == or_default(selected(), ""), "asm-selected", ""))
     cols$.key <- reactable::colDef(show = FALSE)
     apter_reactable(disp, page_size = 20L, columns = cols, sortable = FALSE,
@@ -209,6 +239,19 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   })
   output$tbl_asm_a <- render_asm("A")
   output$tbl_asm_b <- render_asm("B")
+
+  # The user's choice of an assortment's type (R5): written to that scenario's table
+  # (Type and TypeUser), prices untouched.
+  for (side in c("A", "B")) local({
+    side <- side
+    observeEvent(input[[paste0("asm_type_", low(side))]], {
+      e <- input[[paste0("asm_type_", low(side))]]
+      d <- defs(side); i <- match(e$key, keys_of(d))
+      if (is.na(i) || identical(type_choice(d$Type[i]), e$type)) return()
+      d2 <- set_assortment_type(d, e$key, e$type)
+      if (commit(side, d2, prices(side))) redraw()
+    })
+  })
 
   # The detail panel's header: the selected assortment's name, its rules in
   # one line (fields that differ from the other scenario highlighted) and
@@ -341,6 +384,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
       VolumeDiameterCategory = input$asm_method, PriceType = ptype,
       stringsAsFactors = FALSE))
     rows$HprProductKey <- if (is.null(old_row)) NA_character_ else old_row$HprProductKey   # hidden; kept on edits
+    rows$TypeUser <- if (is.null(old_row)) FALSE else old_row$TypeUser
     same_pricing <- !is.null(old_row) && identical(old_row$PriceType, ptype)
     if (same_pricing && ptype == "matrix") {   # lengths stay the matrix columns
       rows$MinLength_cm <- old_row$MinLength_cm; rows$MaxLength_cm <- old_row$MaxLength_cm
@@ -1068,18 +1112,29 @@ function(instance, td, row, col, prop, value, cellProperties) {
   })
 
   for (side in c("A", "B")) local({
-    side <- side
-    output[[paste0("grade_warn_", low(side))]] <- renderUI({
-      l <- lang(); w <- grade_warnings(side)
-      if (nrow(w) == 0L) return(NULL)
-      div(class = "pm-msg-warn", paste(grade_warning_text(w, function(k) key_label(k, l), l), collapse = "
-"))
+    side <- side; s <- low(side)
+    output[[paste0("grade_warn_", s)]] <- renderUI({
+      l <- lang(); w <- grade_warnings(side); n <- grade_notes(side)
+      dis <- grade_disabled(side)
+      tagList(
+        if (dis) div(class = "note-muted", tr("grade_disabled", lang = l)),
+        if (nrow(n)) div(class = "pm-msg-warn", paste(grade_unused_text(n, side, l), collapse = "
+")),
+        if (nrow(w)) div(class = "pm-msg-warn", paste(grade_warning_text(w, function(k) key_label(k, l), l), collapse = "
+")))
+    })
+    # The box is disabled (and unticked) when no stem file has the scenario's instruction.
+    observe({
+      dis <- grade_disabled(side)
+      session$sendCustomMessage("apter-disable", list(id = paste0("grade_use_", s), disabled = dis))
+      if (dis && isTRUE(isolate(input[[paste0("grade_use_", s)]])))
+        updateCheckboxInput(session, paste0("grade_use_", s), value = FALSE)
     })
   })
 
   list(defs_a = sc$A$defs, pm_a = sc$A$pm, defs_b = sc$B$defs, pm_b = sc$B$pm,
        differ = differ, pm_state = pm_state, key_label = key_label, grade_opts = grade_opts,
-       grade_warnings = grade_warnings,
+       grade_warnings = grade_warnings, grade_notes = grade_notes,
        replace_scenario = replace_scenario,
        open_hpr_import = open_hpr_import)  # opens the import dialog for a file (Stems tab)
 }

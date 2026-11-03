@@ -305,7 +305,7 @@ Export part of roadmap item 5 only (.pin import and export are not built). Decis
 
 ## Restructure (done 2026-10-30)
 
-Four tabs (Stems, Assortments and prices, Simulator, Price tuning); stems and scenarios independent; one upload field per scenario (.xlsx, .csv, .hpr, .pin); scenario names; a target distribution editor per assortment (also in the scenario xlsx); price tuning of several assortments at once from their own targets. Tested and approved by Lennart; merged to main. Details are in CLAUDE.md (Stems tab, Scenario names, Distribution, Price tuning tab rows). Full suite: 22 PASS. file5 check (`scripts/restructure_manual_check.R`): 140 SCA alone FG 82.9 -> 94.1, value -0.17 %; with 148 (Even target) 98.5 / 35.1, value -0.60 %. R1.9 crash: not reproduced (`scripts/repro_tuning_crash.R`).
+Four tabs (Stems, Assortments and prices, Simulator, Price tuning); stems and scenarios independent; one upload field per scenario (.xlsx, .csv, .hpr, .pin); scenario names; a target distribution editor per assortment (also in the scenario xlsx); price tuning of several assortments at once from their own targets. Tested and approved by Lennart; merged to main. Details are in CLAUDE.md (Stems tab, Scenario names, Distribution, Price tuning tab rows). Full suite: 22 PASS. file5 check (`scripts/restructure_manual_check.R`): 140 SCA alone FG 82.9 -> 94.1, value -0.17 %; with 148 (Even target) 98.4 (after whole-NOK rounding of tuned prices, R4) / 35.1, value -0.60 %. R1.9 crash: not reproduced (`scripts/repro_tuning_crash.R`).
 
 ### Decisions made
 - Single-product tuning baseline lives in `outputs/restructure/` (gitignored), not in the repository (derived from a private buyer price list); audit 33 check 14 gives REVIEW without it.
@@ -319,7 +319,7 @@ Four tabs (Stems, Assortments and prices, Simulator, Price tuning); stems and sc
 
 Open questions: none. Blocked items: none.
 
-## Polish (in progress) — Phase R4 "practitioner polish", branch `polish`
+## Polish (done and merged 2026-11-03) — Phase R4 "practitioner polish", branch `polish`
 
 Rules, design and answers copied verbatim from Lennart's task (2026-11-02). After any context compaction re-read **this whole section** and `git log -15`. Short entries such as "as in the design" always mean the verbatim text below.
 
@@ -360,6 +360,10 @@ Rules, design and answers copied verbatim from Lennart's task (2026-11-02). Afte
 - Diagnosis (REDACTED45 stems = "Test4.hpr", Gobakken assortments = "Test3.hpr"; scripts/diag_grades.R, deleted): with "Use stem grades" the sawlog share fell from 70 % to 0.5 % of the volume. Grade numbers are compared by code only (`.candidate_columns()`, `gg %in% p$grades`; names are never read), and the same number means another quality in another job's file: 91 % of REDACTED45's spruce length is grade 3 (its StartGrade, permitted by its own sawlog products 1-3), while Gobakken's 140 SCA permits grades 1-2 only. No bug; a real mismatch.
 - Warning (no change to any result): `hpr_grade_lengths()` (stem length per species and grade on the bucking's grade grid) and `grade_mismatch_check()` / `grade_warning_text()` (`R/helpers_hpr_stems.R`): with "Use stem grades" on, every sawlog product that permits the grades of under 50 % of its species' length gets one warning (dominant grade, its share, permitted grades; products without permitted grades never). Shown under the "Use stem grades" checkbox on 2 Sortiment og priser (`grade_warn_a/b`), above the Summary sentence ("A: " / "B: " in a comparison; the warnings are stored with the run), and after the "Not tuned" reason in the Price tuning hits table. Audit 30 check 11 (and audit 28 for the texts).
 - Manual check: REDACTED45 stems + Gobakken assortments: spruce 140 SCA (grade 3, 91 %, permitted 1-2) and pine REDACTED23 (grade 3, 97 %, permitted 1-2); REDACTED45 stems + REDACTED45 assortments: no warning.
+
+### Product name case (2026-11-03)
+- Display names are built by `assortment_display_name()` (`R/helpers_i18n.R`): species prefix + the name exactly as written; only the base names Sawlog, Pulpwood, Waste start in lower case ("Spruce sawlog", "Gran sagtømmer"). Before, every name's first letter was lowercased ("Gran sAG - REDACTED35"). Used by the scenario labels (`key_label()`), the results (`asm_label()`) and the Summary warnings; the Pristilpasning names and the assortment tables already showed the name as written. Exports unchanged. Audit 28 check 08; audit 17 checks 20 and 24 now expect "Spruce Poles" (a user-named assortment) instead of "Spruce poles".
+- Type today (not changed, next phase): `.hpr_type(group, name)` in `R/helpers_hpr.R`: letter tokens of the ProductGroupName, then of the product name; a token starting with a word of `HPR_SAWLOG_TOKENS` (tømmer, tommer, sag, timber, saw, kubb, stock) gives sawlog, one starting with `HPR_PULPWOOD_TOKENS` (massevirke, massa, pulp, energi, energy, bio) pulpwood, else a custom type (`custom_type(name)`, never waste).
 
 ### Known limitations
 - Apter simulates and tunes prices at whole-cm diameter-class resolution; source classes without a whole-cm row are kept unchanged in exports but not simulated separately.
@@ -461,3 +465,46 @@ Order in Stage C: D3 -> D1 -> D2 -> D4 -> D6 -> D5 -> D7, one commit per finishe
 - Import keeps only `HprProductKey`; ProductUserID/SpeciesGroupUserID are lost (pin writes `200_Massevirke`, file5 has `200_Massevirke_FURU`; species `NO1_FURU`, `NO2_Gran`, ...).
 - Export builds diameter classes from whole cm x 10 (`R/helpers_hpr_export.R:156`); `FileDiameterClass_mm` survives `pm_minimal()`.
 - Summary numbers all available (`per_m3_summary` Total, `selected_logs_all`, `assortment_summary()`, `compare_by_type()`).
+
+## R5 Kvalitetskoder og sortimenttyper (done, ready for review, not merged) — branch `grades`
+
+After any context compaction re-read **this section** and `git log -15`. Rules: one git command per call (no &&), push only `git push origin grades`, never merge; every UI text in translations.csv (EN + NO); affected audits after each step, full suite at the end; private files in C:/apter_private/hpr/ never committed (REDACTED45 = file1, Gobakken = file3, file5 = REDACTED39).
+
+### Design (from Lennart's task, 2026-11-03)
+- **Part 1** `.hpr_type()` gets pulpwood prefixes `masse`, `rmasse`, `tørr`, `torr` (order of checks unchanged). The assortment table gets a visible, editable column Type (Sagtømmer / Massevirke / Annet; waste rows read-only). The automatic type is the default, a user choice overrides it (field `Type` is the one field every use reads; hidden flag `TypeUser`). Carried by copy A/B, price edits and the scenario xlsx; not written to .pin/.hpr (re-import gives the automatic type again: known limitation).
+- **Part 2** Grades are used for a stem only when "Bruk stammekvalitet" is on AND the stem's file has the *same instruction* as the scenario for the stem's species: every scenario product of that species with a file origin matches a product of that species in the file by ProductKey AND name, and at least one exists. Otherwise the stem is bucked like a stem without grade data and "Kapp ved kvalitetsskifte" is not applied to it. Checkbox disabled (with text) when no loaded file matches for any species; note per scenario and species when grades are not used (text and share as specified).
+- **Part 3** audit 30 fixture checks, audit 28. **Part 4** manual checks a-f on the private files. **Part 5** full suite, noise restore, performance_check = main.
+
+### Decisions
+- 1.1: the new pulpwood prefixes (`masse`, `rmasse`, `tørr`, `torr`) are read from the **product name only** (`HPR_PULPWOOD_NAME_TOKENS`). Applied to the group name too, REDACTED45's BJØRK (group "MASSE") would become pulpwood, but the expected list has it as custom. Check order otherwise unchanged. REDACTED45 now: sawlog SAG - REDACTED48, EMBA - REDACTED47, SAG - REDACTED35; pulpwood ENERGI 50-90%, BIOVIRKE, MASSE - REDACTED54, MASSE FRISK, RMASSE 0-20%, RMASSE 21-49%, TØRRGRAN - Fallende; custom RMB 0-20%, RMB 21-49%, ENB 50-90%, BJØRK. Gobakken, file5, REDACTED50, Test2 unchanged (checked with `read_hpr()`).
+- 1.2: the existing `Type` field of the assortment table is the one field everything reads; the hidden `TypeUser` (logical) only records that the user chose it. Choice "Annet" stores `type_from_choice()` = slug of the name (kept apart from the reserved sawlog / pulpwood / waste). Waste rows are read-only text. The dropdown sits **in the table's Type column** (reactable cell renderer `type_select_js()`, input `asm_type_a/b`), not in the Edit form. `TypeUser` is not compared between A and B (the Type itself is). It is a column of the scenario xlsx assortments sheet (optional on import, so older files load).
+- 1.2 **uses of the type** (all read `defs$Type` / ProductData `ProductType`, so they follow the user's choice): `asm_order()` (row order); `products_from_defs()` -> `ProductType` / `derived_priority()` (waste 99); `type_group()` in `R/helpers_comparison.R` (value-by-type chart `bar_value_by_type`, `compare_by_type()`, `.per_m3_by_type()`, Total per-m3 scope); `summary_comparison()` and `assortment_summary()` sawlog share (`R/helpers_result_tables.R`); `commercial_volume` (waste excluded); `tuning_products()` / `tuning_sawlog_status()` (sawlog type, `R/helpers_price_tuning.R`); the tuning price floor (`pd$ProductType == "pulpwood"`, `R/helpers_price_tuning.R`); the MAXDeviation note (tunable assortments); `grade_mismatch_check()` (sawlog products); `hpr_export_products()` product group for Apter-made products; `.pin` export skipping waste; `app/tuning.R` saw_vol; `stem_compare` colours (`helpers_ui.R`).
+
+- 2.1 matching: a scenario product "came from a file" when it has a `HprProductKey` or a `SourceXml` (a .pin product has no ProductKey: it is matched by the ProductUserID kept in its SourceXml, or by name alone when the file product has none). ProductKey proved reliable in all five private files and the fixtures, so the fallback to name + group name was not needed. A renamed duplicate "Name (GROUP)" / "Name <key>" counts as its original.
+- 2.2 **"Kapp ved kvalitetsskifte"**: the per-file switch (`grade_files`) is set when either option is on, so with a mismatch the cut is not applied even when "Use stem grades" is off (a cut-only scenario with a matching file works as before). Found by case c: with the box disabled and the cut ticked the result differed from both-options-off until the switch also covered the cut.
+- 2.3 the box is disabled by a custom message `apter-disable` (apter.js) and set to FALSE by the server; the disabled text and the notes share the existing `grade_warn_<s>` output.
+- 2.4 the Summary shows the notes (stored as `grade_note` with the run) above the grade mismatch warning; the tuning tab shows them above its results (stored with the tuning result). Share = cells whose grade differs from the group's StartGrade (cells without a grade count as equal) over the unused files' stems of the species; pine StartGrade is the pine group's.
+- 2.5 `grade_mismatch_check()` is given only the stems whose grades are used (`grade_dist_by_grade(dist, grade_files)`). `hpr_grade_lengths()` now returns (species, file, grade, start, cells); `grade_mismatch_check()` aggregates to (species, grade) itself so older callers are unchanged.
+
+### Part 4 manual checks (scripts/grades_manual_check.R, private files in place)
+| Case | Value (NOK) | Sawlog % | Notes |
+|---|---|---|---|
+| a. REDACTED45 stems + REDACTED45 assortments, both options on | 1 010 936 | 70.1 | none, box enabled |
+| b. Gobakken + Gobakken | 532 369 | 50.5 | none |
+| c. REDACTED45 stems + Gobakken assortments | 1 119 923 (= both off) | 75.6 | box disabled; spruce 9 %, pine 3 % |
+| d. Gobakken stems + REDACTED45 assortments | 612 581 (= both off) | 66.9 | box disabled; spruce 12 %, pine 21 %; MASSE products are Massevirke |
+| e. REDACTED45 + REDACTED45, SAG - REDACTED35 fixed 400 (B) | 746 782 | 70.8 | grades used, none |
+| f. file5 tuning, 140 SCA alone | FG 82.9 -> 94.1, value -0.17 % | | n 7 598 |
+
+### Known limitations
+- The user-chosen Type is not written to .pin/.hpr exports (imported products keep their source product group; an Apter-made product is written with a group from its Type as before). A re-imported file gets the automatic type again.
+
+### Progress log
+- [x] 0. This section
+- [x] 1. Part 1.1 types (audits 25, 32 pass)
+- [x] 2. Part 1.2 editable Type column (audits 23, 24, 28, 34 pass; browser check in audit 17 at the end)
+- [x] 3. Part 2 grade rule (audit 30 checks 12a-l; browser behaviour checked by audit 17 at the end)
+- [x] 4. Part 3 audits (audit 30 checks 12-13: 44 PASS)
+- [x] 5. Part 4 manual checks (table above; a, b, f equal main; c equals both off)
+- [x] 6. Part 5 finish: full suite 23 PASS, 0 REVIEW, 0 FAIL (audit 17 re-run after updating its expectations); performance_check matches main; noise outputs restored.
+- Audit 17 expectations changed on purpose (Type is now a visible column with a dropdown): checks 08 (columns, plus a new Type dropdown test), 24, 25, 34 (column index / header text), and 41 (Scenario A first takes the stems file's assortments, because a default scenario has no file products and the box would be disabled).
