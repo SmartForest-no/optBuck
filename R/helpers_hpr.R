@@ -154,6 +154,7 @@ guess_hpr_species <- function(name, user_id = NA) {
     volume_adjustment = .hx1(cp, "./PriceDefinition/VolumeDiameterAdjustment"),
     volume_length = .hx1(cp, "./PriceDefinition/VolumeLengthCategory"),
     volume_under_bark = .hx1(cp, "./PriceDefinition/VolumeUnderBark"),
+    condition = .hx1(cp, "./ProductCondition"),   # roadmap 8: "Buck always" | "Buck butt-log only" | "Do not buck butt log"
     grades = if (inherits(xml2::xml_find_first(cp, "./PermittedGradesDefinition"), "xml_missing")) NULL
              else suppressWarnings(as.numeric(grades)),
     cells = data.frame(
@@ -369,6 +370,19 @@ read_hpr <- function(path, filename = basename(path)) {
     errors <- c(errors, sprintf("Product key(s) defined twice: %s.",
                                 paste(unique(pkeys[duplicated(pkeys)]), collapse = ", ")))
   names(products) <- pkeys
+  # Roadmap 8: the unclassified product(s) = waste logs. Found by the element, not by the number
+  # (999999 in most files, 2147483647 in one of the owner's).
+  unclassified_keys <- unique(.hall(machine, "./ProductDefinition[UnclassifiedProductDefinition]/ProductKey"))
+  # Roadmap 8: the file's own grade names per species group (GradeNumber -> GradeName).
+  grade_names <- do.call(rbind, c(list(data.frame(species_key = character(0), grade = numeric(0),
+                                                  name = character(0), stringsAsFactors = FALSE)),
+    lapply(sgs, function(s) {
+      g <- xml2::xml_find_all(s, "./Grades/Grade")
+      if (length(g) == 0L) return(NULL)
+      data.frame(species_key = .hx1(s, "./SpeciesGroupKey"),
+                 grade = suppressWarnings(as.numeric(vapply(g, .hx1, "", "./GradeNumber"))),
+                 name = vapply(g, .hx1, "", "./GradeName"), stringsAsFactors = FALSE)
+    })))
 
   if (nrow(species) > 0L)
     species$n_products <- vapply(species$key, function(k)
@@ -738,6 +752,8 @@ hpr_to_scenario <- function(hpr, species_map, keep = NULL, base_defs = NULL) {
           if (length(r)) norm_permitted_grades(paste(r, collapse = ";")) else NA_character_
         },
         HprProductKey = if (identical(hpr$kind, "pin")) NA_character_ else p$key,
+        # Roadmap 8: where on the stem the product may be cut (NA = anywhere)
+        ButtCondition = if (isTRUE(p$condition %in% BUTT_CONDITIONS)) p$condition else NA_character_,
         # Phase 7a: the product's LengthDistributionDefinition (NA = the file has none)
         DistributionAllowed = p$dist_allowed, DistributionCategory = p$dist_category,
         DistributionWithinProduct = p$dist_within, MAXDeviation = p$dist_maxdev,
