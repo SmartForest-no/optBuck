@@ -266,9 +266,9 @@ root_dir <- local({
   }
   d
 })
-source(file.path(root_dir, "R", "helpers_paths.R"))
-source(file.path(root_dir, "R", "helpers_audit.R"))
-app_dir <- file.path(root_dir, "app")
+suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
+source(file.path(root_dir, "audits", "helpers_audit.R"))
+app_dir <- file.path(root_dir, "inst", "app")
 out_dir <- path_output("app_smoke", root_dir = root_dir)
 ensure_dir(out_dir)
 audit_txt <- file.path(out_dir, "audit_17_app_smoke.txt")
@@ -311,7 +311,7 @@ rec("Check 01: shinytest2 + chromote installed and Chrome found",
 # ==============================================================================
 section("02. Split app files exist")
 app_files <- c("app.R", "app_ui.R", "app_server.R", "server_scenarios.R", "setup.R",
-               "theme.R", "helpers_root.R", "helpers_ui.R", "helpers_validation.R",
+               "theme.R", "helpers_ui.R", "helpers_validation.R",
                "helpers_upload.R", "www/apter.css", "www/apter.js", "www/apter-icon.svg")
 missing_app  <- app_files[!file.exists(file.path(app_dir, app_files))]
 conflicting  <- c("ui.R", "server.R", "global.R")
@@ -319,66 +319,52 @@ conflicting  <- conflicting[file.exists(file.path(app_dir, conflicting))]
 rec("Check 02: Split app files exist",
     if (length(missing_app) == 0L && length(conflicting) == 0L) PASS else FAIL,
     if (length(missing_app) == 0L && length(conflicting) == 0L)
-      sprintf("all %d present in app/; no ui.R/server.R/global.R", length(app_files))
+      sprintf("all %d present in inst/app/; no ui.R/server.R/global.R", length(app_files))
     else paste0("missing: ", paste(missing_app, collapse = ", "),
                 " | conflicting: ", paste(conflicting, collapse = ", ")))
 # ==============================================================================
 # Check 03: root resolution (no browser)
 # ==============================================================================
 section("03. Root resolution")
-root_env <- new.env()
-root_src_ok <- tryCatch({
-  source(file.path(app_dir, "helpers_root.R"), local = root_env)
-  TRUE
-}, error = function(e) FALSE)
-if (root_src_ok) {
-  saved_root  <- Sys.getenv("APTER_ROOT", unset = NA)
-  restore_env <- function() {
-    if (is.na(saved_root)) Sys.unsetenv("APTER_ROOT")
-    else Sys.setenv(APTER_ROOT = saved_root)
-  }
-  # a. unset -> parent of app/
-  Sys.unsetenv("APTER_ROOT")
-  r_a <- tryCatch(root_env$resolve_app_root(app_dir),
-                  error = function(e) paste("ERROR:", conditionMessage(e)))
-  rec("Check 03a: Env unset -> resolves to project root",
-      if (identical(r_a, root_dir)) PASS else FAIL,
-      sprintf("resolved '%s' (expected '%s')", r_a, root_dir))
-  # b. APTER_ROOT = empty temp dir -> clear error
-  bad_dir <- file.path(tempdir(), "audit17_not_a_root")
-  dir.create(bad_dir, showWarnings = FALSE)
-  Sys.setenv(APTER_ROOT = bad_dir)
-  r_b <- tryCatch({ root_env$resolve_app_root(app_dir); NULL },
-                  error = function(e) conditionMessage(e))
-  rec("Check 03b: APTER_ROOT = temp dir -> clear error",
-      if (!is.null(r_b) && grepl("does not contain R/helpers_paths.R", r_b,
-                                 fixed = TRUE)) PASS else FAIL,
-      if (is.null(r_b)) "resolved without error (expected stop())"
-      else sprintf("error: %s", r_b))
-  # c. APTER_ROOT = real root -> resolves
-  Sys.setenv(APTER_ROOT = root_dir)
-  r_c <- tryCatch(root_env$resolve_app_root(app_dir),
-                  error = function(e) paste("ERROR:", conditionMessage(e)))
-  rec("Check 03c: APTER_ROOT = project root -> resolves",
-      if (identical(r_c, root_dir)) PASS else FAIL,
-      sprintf("resolved '%s'", r_c))
-  restore_env()
-} else {
-  rec("Check 03: Root resolution", FAIL, "app/helpers_root.R failed to source")
+# Roadmap 8: the app no longer has its own root resolution (helpers_root.R is gone); it uses get_root_dir() of the package.
+saved_root  <- Sys.getenv("APTER_ROOT", unset = NA)
+restore_env <- function() {
+  if (is.na(saved_root)) Sys.unsetenv("APTER_ROOT")
+  else Sys.setenv(APTER_ROOT = saved_root)
 }
+# a. unset -> the package folder (here the source folder, load_all())
+Sys.unsetenv("APTER_ROOT")
+r_a <- tryCatch(get_root_dir(), error = function(e) paste("ERROR:", conditionMessage(e)))
+rec("Check 03a: Env unset -> resolves to the package root",
+    if (identical(r_a, root_dir)) PASS else FAIL,
+    sprintf("resolved '%s' (expected '%s')", r_a, root_dir))
+# b. APTER_ROOT = empty temp dir -> clear error
+bad_dir <- file.path(tempdir(), "audit17_not_a_root")
+dir.create(bad_dir, showWarnings = FALSE)
+Sys.setenv(APTER_ROOT = bad_dir)
+r_b <- tryCatch({ get_root_dir(); NULL }, error = function(e) conditionMessage(e))
+rec("Check 03b: APTER_ROOT = temp dir -> clear error",
+    if (!is.null(r_b) && grepl("does not contain inst/extdata/inputs", r_b, fixed = TRUE)) PASS else FAIL,
+    if (is.null(r_b)) "resolved without error (expected stop())" else sprintf("error: %s", r_b))
+# c. APTER_ROOT = real root -> resolves
+Sys.setenv(APTER_ROOT = root_dir)
+r_c <- tryCatch(get_root_dir(), error = function(e) paste("ERROR:", conditionMessage(e)))
+rec("Check 03c: APTER_ROOT = project root -> resolves",
+    if (identical(r_c, root_dir)) PASS else FAIL,
+    sprintf("resolved '%s'", r_c))
+restore_env()
 # ==============================================================================
 # Check 04: pure helpers (no browser)
 # ==============================================================================
 section("04. Pure app helpers")
 # Same load order as app.R: backend (global), then app files into one env.
 H <- new.env()
-H$ROOT <- root_dir
+H$ROOT <- root_dir; H$APP_DIR <- file.path(root_dir, "inst", "app")
 saved_np <- Sys.getenv("APTER_N_PLOTS", unset = NA)
 Sys.unsetenv("APTER_N_PLOTS")
 helpers_err <- tryCatch({
   suppressPackageStartupMessages(library(shiny))
-  source(file.path(root_dir, "scripts", "app_backend",
-                   "01_run_sampled_plot_bucking.R"), local = FALSE)
+  
   for (f in c("setup.R", "theme.R", "helpers_ui.R", "helpers_validation.R",
              "helpers_upload.R"))
     source(file.path(app_dir, f), local = H)
@@ -524,7 +510,7 @@ browser_checks <- c(
   "Check 20: Custom assortment (simplified form) added, edited, run, kept by Reset to defaults, removed",
   "Check 21: Uploaded tree list validates, runs and reports height sources",
   "Check 22: Screenshots saved for review",
-  "Check 23: Browser runtime under 300 s",
+  "Check 23: Browser runtime under 360 s (was 300 s; raised 2026-11-05: the suite runs three audits at once and the package app loads in 12 s)",
   "Check 24: Scenario B assortments: own rule, B-only, removed from B only, row order, comparison, A downloaded and uploaded to B",
   "Check 25: Row selection, detail panel, selection synced between A and B, flat price field",
   "Check 26: Live tree counts in the sidebar match the run",
@@ -550,7 +536,7 @@ browser_checks <- c(
   "Check 46: Target distribution view: switch, Even button, a cell edit sets its file class, the sum per row (bold when not 100), the .pin and the xlsx carry the edited target, Clear",
   "Check 47: Stems panel of the built-in source (R4 D2): the intro, Use this selection builds the species table (equal to the live counts) and two density plots, and any setting change clears it",
   "Check 49: Price tuning on the built-in stems (R4 D7), in Norsk: all sawlog assortments are listed (those without a target greyed with the reason), an Even target on the spruce sawlog makes it tunable, and a tuning on the default selection ends with a result or the too-few-logs message and no error",
-  "Check 50: Bucking check (tab 5, roadmap 8) as a background job, in Norsk: no run button before a file, the box for the products used is ticked, an upload for the tab and Run give the summary sentence (85,7 % on the synthetic file), the mode line, the stem figure and the two downloads; tab 2 shows no log position column when no assortment has a butt condition",
+  "Check 50: Bucking analysis (tab 5, roadmap 8, revised 2026-11-05) as a background job, in Norsk: the intro, no run button and no products box before a file; after an upload the line 'Fil: ...', the reset link and Run; the result has the key-figure table (85,7 %), the 'left out' line, the quality-code table, no summary sentence, no excluded/control sections, the density figure and one download (PDF, no CSV); tab 2 shows no log position column when no assortment has a butt condition",
   "Check 48: Empty states and Help (R4 D1), in Norsk: a tree list with nothing loaded gives the message in Simulator and Pristilpasning and hides the run button; the Help tab has its three sections")
 if (!browser_ok) {
   for (ck in browser_checks)
@@ -773,7 +759,7 @@ if (!browser_ok) {
     # collapsed menu or at most icon height).
     narrow_ok <- length(g700) == 7L && isTRUE(gi(g700, 4) <= 80L) && isTRUE(gi(g700, 2) <= 26L)
     logo6 <- if (length(g1920) == 7L) gi(g1920, 2) else 0L
-    ok6 <- identical(tabs, "1 Stems|2 Assortment specifications and prices|3 Simulator|4 Price tuning|5 Bucking check|Help") &&
+    ok6 <- identical(tabs, "1 Stems|2 Assortment specifications and prices|3 Simulator|4 Price tuning|5 Bucking analysis|Help") &&
       identical(active, "1 Stems") && identical(n_old, 0L) &&
       !grepl("AVAILABLE|PLANNED|Release ", body0) && !grepl("\\bHome\\b", body0) &&
       identical(stripe, 0L) && look_ok && grepl("optBuck", title, fixed = TRUE) && identical(brand, "optBuck") &&
@@ -1629,7 +1615,7 @@ if (!browser_ok) {
       c29$err <- txt(app, "#hpr_check")
       c29$bad_disabled <- isTRUE(js(app, "document.getElementById('hpr_apply').disabled"))
       cancel(app)
-      app$upload_file(scen_b_upload = file.path(root_dir, "inputs", "test_fixtures", "hpr_example_synthetic.hpr"))
+      app$upload_file(scen_b_upload = file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr"))
       app$wait_for_idle()
       c29$title_b <- txt(app, ".modal-title")
       c29$species <- js(app, paste0("Array.from(document.querySelectorAll('#hpr_species select'))",
@@ -1704,7 +1690,7 @@ if (!browser_ok) {
       c31$src_before <- app$get_value(input = "tree_source")
       app$set_inputs(main_nav = "stems", wait_ = FALSE); app$wait_for_idle()
       app$set_inputs(tree_source = "hpr", wait_ = FALSE)
-      app$upload_file(hs_upload = file.path(root_dir, "inputs", "test_fixtures", "hpr_example_synthetic.hpr"))
+      app$upload_file(hs_upload = file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr"))
       app$wait_for_js("document.querySelector('#hs_validation .pm-msg-ok, #hs_validation .pm-msg-error') !== null",
                       timeout = 60 * 1000)
       app$wait_for_idle()
@@ -1760,7 +1746,7 @@ if (!browser_ok) {
     # a copy with every StemKey + 1000 uploaded at once. One total line, the
     # species table merged by name (3 rows), the comparison runs on 10 stems,
     # the Trees table has a File column, and no file name is in the results.
-    fx_src <- file.path(root_dir, "inputs", "test_fixtures", "hpr_example_synthetic.hpr")
+    fx_src <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr")
     c40 <- list()
     e40 <- try_drv({
       fl <- readLines(fx_src, warn = FALSE, encoding = "UTF-8")
@@ -1823,7 +1809,7 @@ if (!browser_ok) {
     # 41. Stem grades (Phase 6): the invented grades fixture as the .hpr source.
     c41 <- list()
     e41 <- try_drv({
-      fx41 <- file.path(root_dir, "inputs", "test_fixtures", "hpr_grades_synthetic.hpr")
+      fx41 <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_grades_synthetic.hpr")
       vis <- function(id) isTRUE(js(app, sprintf(
         "(function(){ var e = document.getElementById('%s'); return !!(e && e.offsetParent !== null); })()", id)))
       app$set_inputs(tree_source = "nfi", wait_ = FALSE); app$wait_for_idle()
@@ -1875,7 +1861,7 @@ if (!browser_ok) {
     # ProductInstruction file without coordinates.
     c42 <- list()
     e42 <- try_drv({
-      fx42 <- file.path(root_dir, "inputs", "test_fixtures", "pin_full_synthetic.pin")
+      fx42 <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "pin_full_synthetic.pin")
       app$set_inputs(main_nav = "prices", wait_ = FALSE); app$wait_for_idle()
       c42$kept_before <- app$get_values(export = TRUE)$export$hpr_kept_path
       c42$button <- js(app, "document.getElementById('scen_a_upload').accept")
@@ -1919,7 +1905,7 @@ if (!browser_ok) {
                 open = NA_integer_, cells = 0L, equal = FALSE, changed = 0L, nerr = NA_integer_,
                 plot_w = NA, plot_h = NA, views = list(), kept = FALSE, cleared = FALSE, radio = "")
     e43 <- try_drv({
-      fx43 <- file.path(root_dir, "inputs", "test_fixtures", "hpr_tuning_synthetic.hpr")
+      fx43 <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_tuning_synthetic.hpr")
       key43 <- "spruce_140_sca_sagt_mmer"
       app$set_inputs(tree_source = "nfi", wait_ = FALSE); app$wait_for_idle()
       app$set_inputs(main_nav = "tuning", wait_ = FALSE); app$wait_for_idle()
@@ -2031,8 +2017,8 @@ if (!browser_ok) {
     # its assortments.
     c44 <- list()
     e44 <- try_drv({
-      fx44 <- file.path(root_dir, "inputs", "test_fixtures", "pin_full_synthetic.pin")
-      fx44b <- file.path(root_dir, "inputs", "test_fixtures", "hpr_grades_synthetic.hpr")
+      fx44 <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "pin_full_synthetic.pin")
+      fx44b <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_grades_synthetic.hpr")
       on_stems <- function() { app$set_inputs(main_nav = "stems", wait_ = FALSE); app$wait_for_idle() }
       on_prices <- function() { app$set_inputs(main_nav = "prices", wait_ = FALSE); app$wait_for_idle() }
       on_stems(); c44$valid0 <- txt(app, "#hs_validation"); c44$src0 <- app$get_value(input = "tree_source")
@@ -2246,9 +2232,8 @@ if (!browser_ok) {
     section("34-39. Norsk")
     Sys.unsetenv("APTER_LANG")                       # the app's default language
     if (!exists("i18n_table", mode = "function")) {
-      source(file.path(root_dir, "R", "helpers_utils.R")); source(file.path(root_dir, "R", "helpers_i18n.R"))
     }
-    tr_tbl <- i18n_table(file.path(root_dir, "inputs", "i18n", "translations.csv"))
+    tr_tbl <- i18n_table(file.path(root_dir, "inst", "extdata", "inputs", "i18n", "translations.csv"))
     # English texts of the table that must not show in Norsk: those whose
     # Norsk differs, with two or more words or six or more letters, without
     # placeholders (template texts are checked by their fixed parts below).
@@ -2303,11 +2288,11 @@ if (!browser_ok) {
         c34$state_back <- lang_state(app); c34$hdr_back <- hdr_a(app)
         c34$marker <- js(app, "window.__apter17 === 1")
       })
-      ok34 <- !nzchar(e34) && identical(c34$state, "nb|no") && identical(c34$nav, "1 Stammer|2 Sortimentskrav og priser|3 Simulator|4 Pristilpasning|5 Kontroll av aptering|Hjelp") &&
+      ok34 <- !nzchar(e34) && identical(c34$state, "nb|no") && identical(c34$nav, "1 Stammer|2 Sortimentskrav og priser|3 Simulator|4 Pristilpasning|5 Apteringsanalyse|Hjelp") &&
         identical(c34$run, "Kjør optimering") && grepl("apteringssimulator", or_default(c34$title, "")) &&
         grepl("^Sortiment\\|Type\\|Treslag\\|Topp-Ø \\(cm\\)", or_default(c34$hdr, "")) &&
         grepl("Sagtømmer;SagtømmerMassevirkeAnnet;Gran", or_default(c34$row1, ""), fixed = TRUE) &&
-        identical(c34$state_en, "en|en") && identical(c34$nav_en, "1 Stems|2 Assortment specifications and prices|3 Simulator|4 Price tuning|5 Bucking check|Help") &&
+        identical(c34$state_en, "en|en") && identical(c34$nav_en, "1 Stems|2 Assortment specifications and prices|3 Simulator|4 Price tuning|5 Bucking analysis|Help") &&
         identical(c34$run_en, "Run optimizer") && grepl("^Assortment\\|Type\\|Species\\|Top Ø \\(cm\\)", or_default(c34$hdr_en, "")) &&
         grepl("Bucking simulator", or_default(c34$title_en, "")) &&
         identical(c34$state_back, "nb|no") && identical(c34$hdr_back, c34$hdr) && isTRUE(c34$marker)
@@ -2352,34 +2337,39 @@ if (!browser_ok) {
                     substr(or_default(c49$off_before, ""), 1, 150), c49$run_before, or_default(c49$boxes, ""), or_default(c49$label, ""),
                     substr(or_default(c49$result, ""), 1, 80), trimws(or_default(c49$scope, "")), c49$nerr, err_txt(e49)))
 
-      # 50. Tab 5 on the synthetic fixture, in the fresh Norsk session (roadmap 8).
+      # 50. Tab 5 (Apteringsanalyse) on the synthetic fixture, in the fresh Norsk session (roadmap 8, revised 2026-11-05).
       c50 <- list()
       e50 <- try_drv({
         app$set_inputs(main_nav = "prices", wait_ = FALSE); app$wait_for_idle()
         c50$pos_col <- grepl("Plassering på stammen", txt(app, "#tbl_asm_a"), fixed = TRUE)
         app$set_inputs(main_nav = "check", wait_ = FALSE); app$wait_for_idle()
-        app$wait_for_js("!!document.getElementById('chk_used_only')", timeout = 30 * 1000)
+        app$wait_for_js("!!document.getElementById('chk_upload')", timeout = 30 * 1000)
         c50$run_before <- js(app, "document.querySelectorAll('#chk_run').length")
-        c50$used_box <- isTRUE(js(app, "document.getElementById('chk_used_only').checked"))
-        app$upload_file(chk_upload = file.path(root_dir, "inputs", "test_fixtures", "hpr_check_synthetic.hpr")); app$wait_for_idle()
+        c50$box <- js(app, "document.querySelectorAll('#chk_used_only').length")
+        c50$intro <- txt(app, ".page-intro")
+        app$upload_file(chk_upload = file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr")); app$wait_for_idle()
         app$wait_for_js("!!document.getElementById('chk_run')", timeout = 30 * 1000)
+        c50$file_line <- txt(app, ".chk-file")
+        c50$reset <- js(app, "document.querySelectorAll('#chk_reset').length")
         app$click("chk_run")
-        app$wait_for_js("!!document.querySelector('.chk-summary')", timeout = 180 * 1000)
-        c50$summary <- txt(app, ".chk-summary")
-        c50$mode <- txt(app, "#chk_results .note-muted")
-        c50$dl <- js(app, "document.querySelectorAll('#chk_dl_stems, #chk_dl_logs').length")
+        app$wait_for_js("!!document.getElementById('chk_dl_pdf')", timeout = 180 * 1000)
         app$wait_for_js("!!document.querySelector('#chk_fig_degree img')", timeout = 30 * 1000)
+        c50$text <- txt(app, "#chk_results")
+        c50$summary <- js(app, "document.querySelectorAll('.chk-summary').length")
+        c50$dl <- js(app, "document.querySelectorAll('#chk_dl_pdf').length")
+        c50$dl_csv <- js(app, "document.querySelectorAll('#chk_dl_stems, #chk_dl_logs').length")
         c50$fig <- isTRUE(js(app, "!!document.querySelector('#chk_fig_degree img')"))
         c50$nerr <- n_err_notif(app)
         lshot(app, "50_check")
       })
-      ok50 <- !nzchar(e50) && !c50$pos_col && identical(c50$run_before, 0L) && c50$used_box &&
-        grepl("Apteringsgrad 85,7", or_default(c50$summary, ""), fixed = TRUE) && grepl("bare de 3 sortimentene", or_default(c50$mode, ""), fixed = TRUE) &&
-        identical(c50$dl, 2L) && c50$fig && identical(c50$nerr, 0L)
+      ok50 <- !nzchar(e50) && !c50$pos_col && identical(c50$run_before, 0L) && identical(c50$box, 0L) &&
+        grepl("Sammenlign hogstmaskinens aptering", or_default(c50$intro, ""), fixed = TRUE) && grepl("^Fil: hpr_check_synthetic.hpr", or_default(c50$file_line, "")) && identical(c50$reset, 1L) &&
+        grepl("85,7", or_default(c50$text, ""), fixed = TRUE) && grepl("1 stammer er utelatt på grunn av ufullstendige eller avvikende data.", or_default(c50$text, ""), fixed = TRUE) &&
+        grepl("Kvalitetskoder per sortiment", or_default(c50$text, ""), fixed = TRUE) && !grepl("Stammer som er utelatt eller merket|Kontroll mot hogstmaskinens|Min toppdiameter", or_default(c50$text, "")) &&
+        identical(c50$summary, 0L) && identical(c50$dl, 1L) && identical(c50$dl_csv, 0L) && c50$fig && identical(c50$nerr, 0L)
       rec(grep("^Check 50:", browser_checks, value = TRUE), if (ok50) PASS else FAIL,
-          sprintf("position column %s | run buttons before the file %s | used box %s | summary '%s' | mode '%s' | downloads %s | figure %s | error notifications %s%s",
-                  or_default(c50$pos_col, NA), c50$run_before, or_default(c50$used_box, NA), substr(or_default(c50$summary, ""), 1, 120),
-                  substr(or_default(c50$mode, ""), 1, 80), c50$dl, or_default(c50$fig, NA), c50$nerr, err_txt(e50)))
+          sprintf("position column %s | run buttons before the file %s | used box %s | file line '%s' | reset link %s | summary sentence %s | PDF button %s, CSV buttons %s | figure %s | error notifications %s%s",
+                  or_default(c50$pos_col, NA), c50$run_before, c50$box, or_default(c50$file_line, ""), c50$reset, c50$summary, c50$dl, c50$dl_csv, or_default(c50$fig, NA), c50$nerr, err_txt(e50)))
 
       # 48. Empty states and the Help tab (R4 D1), in a fresh Norsk session.
       c48 <- list()
@@ -2468,7 +2458,7 @@ if (!browser_ok) {
         pick(app, "b", "spruce_pulpwood"); app$wait_for_idle()
         app$click("asm_remove_b"); app$wait_for_js("!!document.querySelector('.modal.show')", timeout = 10 * 1000)
         c36$remove <- modal_txt(app); close_modal(app)
-        app$upload_file(scen_a_upload = file.path(root_dir, "inputs", "test_fixtures", "hpr_example_synthetic.hpr"))
+        app$upload_file(scen_a_upload = file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr"))
         app$wait_for_js("!!document.querySelector('.hpr-summary')", timeout = 60 * 1000)
         c36$hpr <- modal_txt(app); lshot(app, "05_hpr_import_no"); close_modal(app)
         app$set_inputs(main_nav = "stems", wait_ = FALSE); app$wait_for_idle()
@@ -2595,7 +2585,7 @@ if (!browser_ok) {
         identical(c39$flat_b, "420") &&
         grepl("^Loaded optBuck_scenario_A\\.xlsx: 6 assortment\\(s\\) with prices\\.", or_default(c39$msg, "")) &&
         identical(c39$stored, "en") && identical(c39$after_reload, "en|en") &&
-        identical(c39$nav_reload, "1 Stems|2 Assortment specifications and prices|3 Simulator|4 Price tuning|5 Bucking check|Help")
+        identical(c39$nav_reload, "1 Stems|2 Assortment specifications and prices|3 Simulator|4 Price tuning|5 Bucking analysis|Help")
       t_el_no <- as.numeric((proc.time() - t_no)["elapsed"])
       rec(browser_checks[35], if (!ok39) FAIL else if (t_el_no < 240) PASS else REVIEW,
           sprintf("summary numbers same after the switch %s ('%s') | tabs '%s' | B's flat price '%s' | Norsk file in English: '%s' | stored '%s', after reload %s, tabs '%s' | Norsk session %.1f s (threshold 240 s)%s",
@@ -2614,8 +2604,8 @@ if (!browser_ok) {
   }
   # 23. runtime (the English session; the Norsk session has its own, check 39)
   t_el <- if (exists("t_el_en")) t_el_en else as.numeric((proc.time() - t_browser)["elapsed"])
-  rec(browser_checks[19], if (t_el < 300) PASS else REVIEW,
-      sprintf("browser checks took %.1f s (threshold: 300 s)", t_el))
+  rec(browser_checks[19], if (t_el < 360) PASS else REVIEW,
+      sprintf("browser checks took %.1f s (threshold: 360 s)", t_el))
 }, error = function(e) {
   # An uncaught driver error (Chrome's connection dropped, a timeout outside
   # try_drv()): every check not recorded yet fails with the error text, and the
