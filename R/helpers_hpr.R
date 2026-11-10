@@ -46,6 +46,13 @@ HPR_UNAVAILABLE <- c(HPR_FORBIDDEN, HPR_MANUAL)
 # StanForD volume categories optBuck computes (others become solid volume).
 HPR_VOLUME_METHODS <- c("Top", "Calculated Norwegian mid", "Mid", "All diameters (solid volume)")
 
+# The price volume method an imported product gets (0.3.1): the file's own method, per product.
+# StanForD "Top" is the cylinder at the top diameter (optBuck's "Top cylinder"); the other three
+# keep their names. A method that is not listed gets the frustum (optBuck's "Top") and one warning.
+HPR_VOLUME_METHOD_MAP <- c("Top" = "Top cylinder", "Calculated Norwegian mid" = "Calculated Norwegian mid",
+                           "Mid" = "Mid", "All diameters (solid volume)" = "All diameters (solid volume)")
+HPR_VOLUME_FALLBACK <- "Top"
+
 # Volume method of a .pin product without a PriceDefinition: the default of a
 # new assortment in the app (Phase 5b). Never read from a file, so it is not
 # in HPR_VOLUME_METHODS; hpr_to_scenario() accepts it without a warning.
@@ -197,6 +204,46 @@ source_cells_parse <- function(x) {
              criteria = vapply(g(6), utils::URLdecode, "", USE.NAMES = FALSE), stringsAsFactors = FALSE)
 }
 
+# ---- header repair ---------------------------------------------------------------------
+
+# Some files need repair before an XML parser accepts them: (1) a few John
+# Deere TimbermaticH files start with the literal ASCII text "<U+FEFF>" (a
+# byte order mark written as text) before the XML declaration, and (2) some
+# files declare UTF-8 but hold windows-1252 bytes (for example in the header's
+# names). The marker is removed; lines that are not valid UTF-8 are converted
+# from windows-1252, other lines are left as they are. Valid UTF-8 and real
+# byte order marks are not touched (the same bytes come back).
+.hpr_clean_bytes <- function(bytes) {
+  bytes <- bytes[bytes != as.raw(0L)]
+  if (!length(bytes)) return(bytes)
+  head <- rawToChar(bytes[seq_len(min(64L, length(bytes)))])
+  m <- regexpr("^[[:space:]]*<U[+]FEFF>", head, useBytes = TRUE)
+  if (m > 0L) bytes <- bytes[-seq_len(attr(m, "match.length"))]
+  if (validUTF8(rawToChar(bytes))) return(bytes)
+  nl <- which(bytes == as.raw(10L))
+  starts <- c(1L, nl + 1L); ends <- c(nl, length(bytes))
+  keep <- starts <= ends
+  starts <- starts[keep]; ends <- ends[keep]
+  out <- lapply(seq_along(starts), function(i) {
+    ln <- bytes[starts[i]:ends[i]]
+    if (validUTF8(rawToChar(ln))) ln
+    else charToRaw(enc2utf8(iconv(rawToChar(ln), "windows-1252", "UTF-8", sub = "?")))
+  })
+  unlist(out, use.names = FALSE)
+}
+
+# All bytes of a (possibly gzipped) file, repaired by .hpr_clean_bytes().
+.hpr_read_clean <- function(path) {
+  con <- gzfile(path, "rb"); on.exit(close(con))
+  parts <- list()
+  repeat {
+    b <- readBin(con, "raw", HPR_CHUNK_BYTES)
+    if (!length(b)) break
+    parts[[length(parts) + 1L]] <- b
+  }
+  .hpr_clean_bytes(unlist(parts, use.names = FALSE))
+}
+
 # ---- reading -------------------------------------------------------------------------
 
 # Bytes read per step when looking for the first stem.
@@ -301,9 +348,10 @@ read_hpr <- function(path, filename = basename(path)) {
   path <- src$path
   pre <- tryCatch(.hpr_prefix(path, src$entry), error = function(e) NULL)
   if (is.null(pre)) return(fail(sprintf("%s cannot be read.", filename)))
-  parse <- function(x) tryCatch(xml2::read_xml(x, options = c("NOBLANKS", "HUGE")),
+  parse <- function(x) tryCatch(xml2::read_xml(if (is.character(x)) .hpr_read_clean(x) else x,
+                                               options = c("NOBLANKS", "HUGE")),
                                 error = function(e) NULL)
-  x <- parse(if (pre$found) .hpr_close_tags(pre$bytes) else pre$bytes)
+  x <- parse(.hpr_clean_bytes(if (pre$found) .hpr_close_tags(pre$bytes) else pre$bytes))
   how <- if (pre$found) "prefix" else "whole"
   # Both kinds of definitions must be in the part read; otherwise (e.g. a
   # stem before the products) the whole file is parsed.
@@ -412,7 +460,8 @@ read_hpr <- function(path, filename = basename(path)) {
 # ("Top cylinder"); missing optional elements are not reported.
 read_pin <- function(path, filename = basename(path)) {
   fail <- function(msg) list(ok = FALSE, errors = msg, warnings = character(0))
-  x <- tryCatch(xml2::read_xml(path, options = c("NOBLANKS", "HUGE")), error = function(e) NULL)
+  x <- tryCatch(xml2::read_xml(.hpr_read_clean(path), options = c("NOBLANKS", "HUGE")),
+                error = function(e) NULL)
   if (is.null(x)) return(fail(sprintf("%s is not a readable XML file.", filename)))
   xml2::xml_ns_strip(x)
   if (xml2::xml_name(x) != "ProductInstruction")
@@ -680,7 +729,7 @@ hpr_to_scenario <- function(hpr, species_map, keep = NULL, base_defs = NULL, man
   }
   base <- if (is.null(base_defs)) defs_from_products(load_products()) else base_defs   # Waste rows
   ref <- hpr_reference_grades(hpr)      # per group: stored with each product (ReferenceGrades)
-  rows <- list(); pms <- list(); used_keys <- character(0)
+  rows <- list(); pms <- list(); used_keys <- character(0); warned_methods <- character(0)
   for (k in keep) {
     p <- hpr$products[[k]]
     if (is.null(p)) next
@@ -700,9 +749,15 @@ hpr_to_scenario <- function(hpr, species_map, keep = NULL, base_defs = NULL, man
       }
       pw <- grid$warnings; pinfo <- grid$info
       method <- p$volume_method
-      if (is.na(method) || !method %in% c(HPR_VOLUME_METHODS, PIN_DEFAULT_VOLUME_METHOD)) {
-        pw <- c(pw, sprintf("Volume method '%s' is not available; solid volume used.", method))
-        method <- "All diameters (solid volume)"
+      if (!is.na(method) && method %in% names(HPR_VOLUME_METHOD_MAP)) {
+        method <- unname(HPR_VOLUME_METHOD_MAP[method])
+      } else if (!identical(method, PIN_DEFAULT_VOLUME_METHOD)) {
+        shown <- if (is.na(method)) "(none)" else method
+        if (!shown %in% warned_methods) {                      # once per method, not per product
+          w <- c(w, sprintf("Volume method '%s' is not available; the frustum (Top, 1 cm/m taper) is used.", shown))
+          warned_methods <- c(warned_methods, shown)
+        }
+        method <- HPR_VOLUME_FALLBACK
       }
       if (method != "All diameters (solid volume)" && !is.na(p$volume_adjustment) &&
           !identical(p$volume_adjustment, VOLUME_ROUND_DOWN_CM))
