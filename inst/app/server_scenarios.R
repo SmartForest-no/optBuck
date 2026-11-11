@@ -23,7 +23,7 @@
 #           display (base names, species, volume methods).
 
 scenario_server <- function(input, output, session, lang = reactive("en"), grade_dist = reactive(NULL),
-                            hpr_file = function() NULL) {
+                            hpr_file = function() NULL, hpr_ctx = function() NULL) {
   L <- function(id, ...) tr(id, ..., lang = lang())
   keys_of <- assortment_table_keys
   sc <- list(A = list(defs = reactiveVal(APP_DEFS), pm = reactiveVal(APP_PM_DEFAULT)),
@@ -192,7 +192,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     disp
   }
   ASM_FORM_ONLY_COLS <- c("butt", "method", "position")   # shown in the edit dialog, not in the table
-  HIDDEN_ASM_COLS <- c("MinButtDiameter_cm", "DiameterTopPosition_cm", "PriceLengths_cm", "PermittedGrades", "ReferenceGrades", "HprProductKey")
+  HIDDEN_ASM_COLS <- c("MinButtDiameter_cm", "DiameterTopPosition_cm", "PriceLengths_cm", "PermittedGrades", "ReferenceGrades", "VolumeDiameterAdjustment", "HprProductKey")
 
   # Fixed row order, the same in both tables so rows line up: by species
   # (spruce, pine), then sawlog, pulpwood, waste, then custom assortments (by
@@ -413,6 +413,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     }
     rows$PermittedGrades <- if (!is.null(old_row)) old_row$PermittedGrades else NA_character_   # hidden; kept on edits
     rows$ReferenceGrades <- if (!is.null(old_row)) old_row$ReferenceGrades else NA_character_
+    rows$VolumeDiameterAdjustment <- if (!is.null(old_row)) old_row$VolumeDiameterAdjustment else NA_character_   # hidden; kept on edits
     rows$ButtCondition <- if (!is.null(old_row)) old_row$ButtCondition else NA_character_   # read-only
     for (n in c(DISTRIBUTION_DEF_COLS, SOURCE_DEF_COLS))   # hidden fields (Phase 7a, R4 D6); kept on edits
       rows[[n]] <- if (!is.null(old_row)) old_row[[n]] else rows[[n]][NA_integer_]
@@ -581,6 +582,45 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
                            type = "error", duration = NULL)
           stop("pin_export_failed")
         }
+        if (length(x$warnings))
+          showNotification(paste(tr_msg(x$warnings, lang()), collapse = " "), type = "warning", duration = 15)
+      })
+  })
+
+  # The scenario as an .hpr (2026-11-11): the stems of tab 1 bucked with this scenario, copied from their
+  # source file(s) with the simulated logs (R/helpers_hpr_export.R). Greyed out when tab 1 has no .hpr stems.
+  for (side in c("A", "B")) local({
+    side <- side; s <- low(side)
+    observe(session$sendCustomMessage("optbuck-disable",
+                                      list(id = paste0("dl_hpr_", s), disabled = is.null(hpr_ctx()))))
+    output[[paste0("dl_hpr_", s)]] <- downloadHandler(
+      filename = function() L("file_hpr", side),
+      content  = function(file) {
+        l <- lang(); ctx <- hpr_ctx()
+        fail <- function(msg) {
+          showNotification(L("hpr_export_failed", paste(tr_msg(msg, l), collapse = " ")), type = "error", duration = NULL)
+          stop("hpr_export_failed")
+        }
+        if (is.null(ctx)) fail(L("hpr_export_no_stems"))
+        d <- defs(side); pm <- prices(side)
+        x <- withProgress(message = L("hpr_export_bucking", side), value = 0.3, tryCatch({
+          pr <- products_from_defs(d, pm)
+          pf <- write_price_file(pm); on.exit(unlink(pf), add = TRUE)
+          workers <- optbuck_workers(); .ensure_plan(workers)
+          job <- prepare_hpr_stems_job(ctx$stems, ctx$species_map, price_matrix_path = pf, root = ROOT,
+                                       products = pr$pd, length_classes = pr$lc, grade_opts = grade_opts(side))
+          res <- finish_job(job, buck_job(job, workers))
+          setProgress(0.8, message = L("hpr_export_writing"))
+          hpr_export_result(file, ctx$sources, ctx$species_by_name, res, d, pm)
+        }, error = function(e) list(ok = FALSE, errors = conditionMessage(e))))
+        if (!isTRUE(x$ok)) fail(x$errors)
+        if (length(x$warnings))
+          showNotification(paste(tr_msg(x$warnings, l), collapse = " "), type = "warning", duration = 15)
+        parts <- if (length(x$per_file) > 1L)
+          paste(vapply(seq_along(x$per_file), function(i)
+            L("hpr_export_file_part", fmt_int(i), fmt_int(x$per_file[i])), ""), collapse = ", ")
+        showNotification(if (is.null(parts)) L("hpr_export_done", fmt_int(x$n_stems))
+                         else L("hpr_export_done_files", fmt_int(x$n_stems), parts), duration = 10)
       })
   })
 
@@ -964,8 +1004,16 @@ function(instance, td, row, col, prop, value, cellProperties) {
   render_target <- function(side) renderRHandsontable({
     pm_tick(); id <- selected(); lang()
     req(id, sel_state(side) == "matrix")
+    req(dist_has_target(isolate(prices(side)), id))     # no demand matrix: a note instead of a table of zeros
     dt_widget(isolate(prices(side)), id)
   })
+  render_no_target <- function(side) renderUI({
+    pm_tick(); id <- selected(); lang()
+    req(id, sel_state(side) == "matrix")
+    if (!dist_has_target(isolate(prices(side)), id)) div(class = "note-muted", L("dt_none"))
+  })
+  output$dt_a_none <- render_no_target("A")
+  output$dt_b_none <- render_no_target("B")
   output$dt_a <- render_target("A")
   output$dt_b <- render_target("B")
 
