@@ -39,6 +39,9 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   pm_tick <- reactiveVal(0L)                      # re-render the grids
   redraw  <- function() pm_tick(isolate(pm_tick()) + 1L)
   msgs    <- list(A = reactiveVal(NULL), B = reactiveVal(NULL))
+  # Where each scenario's assortments came from (0.3.2): list(type = "default" | "tab1" | "file",
+  # name). "tab1" = the .hpr loaded in tab 1 (taken over automatically), "file" = an uploaded file.
+  src     <- list(A = reactiveVal(list(type = "default")), B = reactiveVal(list(type = "default")))
   # text: i18n_text() or English backend text (a vector: one line each);
   # warnings: English backend text.
   say     <- function(side, type, text, warnings = NULL)
@@ -342,7 +345,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
       # Lengths: a flat price uses min..max in 10 cm steps; a matrix's
       # lengths are its columns (set here only for a new matrix: every 30 cm).
       conditionalPanel(
-        if (new || !identical(d$PriceType, "matrix")) "true" else "input.asm_price_type == 'flat'",
+        if (new || !identical(d$PriceType, "matrix")) "true" else "false",
         layout_columns(col_widths = c(4, 4, 4),
           numericInput("asm_min_len", M("lbl_min_len"), v("MinLength_cm", 310), min = 10, step = 10),
           numericInput("asm_max_len", M("lbl_max_len"), v("MaxLength_cm", 550), min = 10, step = 10),
@@ -397,6 +400,12 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
       stringsAsFactors = FALSE))
     rows$HprProductKey <- if (is.null(old_row)) NA_character_ else old_row$HprProductKey   # hidden; kept on edits
     rows$TypeUser <- if (is.null(old_row)) FALSE else old_row$TypeUser
+    # A flat price on a matrix assortment keeps its structure (lengths, diameter
+    # classes, demand matrix) and puts the price in every cell (2026-11-11).
+    fill_price <- NULL
+    if (!is.null(old_row) && identical(old_row$PriceType, "matrix") && identical(ptype, "flat")) {
+      fill_price <- num(input$asm_price); ptype <- "matrix"; rows$PriceType <- "matrix"
+    }
     same_pricing <- !is.null(old_row) && identical(old_row$PriceType, ptype)
     if (same_pricing && ptype == "matrix") {   # lengths stay the matrix columns
       rows$MinLength_cm <- old_row$MinLength_cm; rows$MaxLength_cm <- old_row$MaxLength_cm
@@ -408,6 +417,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     for (n in c(DISTRIBUTION_DEF_COLS, SOURCE_DEF_COLS))   # hidden fields (Phase 7a, R4 D6); kept on edits
       rows[[n]] <- if (!is.null(old_row)) old_row[[n]] else rows[[n]][NA_integer_]
     errs <- list(); start <- NULL
+    if (!is.null(fill_price) && (is.na(fill_price) || fill_price < 0)) errs <- c(errs, list(T_("err_start_price")))
     if (!same_pricing) {
       price <- num(input$asm_price)
       if (is.na(price) || price < 0) errs <- c(errs, list(T_("err_start_price")))
@@ -420,7 +430,8 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
           pm_start_prices(k, ptype, price, max(1, floor(rows$MinTopDiameter_cm[1])), hi, lens))),
           error = function(e) { errs <<- c(errs, list(conditionMessage(e))); NULL })
     }
-    list(rows = rows, ptype = ptype, same_pricing = same_pricing, start = start, errors = errs)
+    list(rows = rows, ptype = ptype, same_pricing = same_pricing, start = start, errors = errs,
+         fill_price = fill_price)
   }
 
   observeEvent(input$asm_save, {
@@ -442,6 +453,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
       i <- match(old, k); d2 <- d; d2[i, ] <- f$rows
       pm2 <- if (f$same_pricing) pm_rename_key(swap_prices(pm, setdiff(new_keys, old)), old, new_keys)
              else swap_prices(pm, c(old, new_keys), f$start)
+      if (!is.null(f$fill_price)) pm2 <- pm_fill_price(pm2, new_keys, f$fill_price)
     }
     err <- function(e) asm_form_err(e)
     v <- check_price_set(d2, pm2)
@@ -535,6 +547,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   # assortments and prices (Copy from A/B, and the Price tuning tab).
   replace_scenario <- function(side, from, d, pm) {
     if (commit(side, d, pm)) {
+      src[[side]](isolate(src[[from]]()))
       # The stem-grade checkboxes come along (they are part of the scenario).
       for (n in c("grade_use_", "grade_cut_"))
         updateCheckboxInput(session, paste0(n, low(side)), value = isTRUE(input[[paste0(n, low(from))]]))
@@ -569,28 +582,106 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
           stop("pin_export_failed")
         }
       })
-    # A scenario xlsx (with an "assortments" sheet) replaces the scenario;
-    # any other xlsx or CSV is a price file for all its assortments; an
-    # .hpr, .pin (or .hpr.gz / .zip) opens the import dialog (R1.6).
-    observeEvent(input[[paste0("scen_", s, "_upload")]], {
-      f <- input[[paste0("scen_", s, "_upload")]]; req(f)
-      if (grepl("\\.(hpr|pin|gz|zip)$", f$name, ignore.case = TRUE))
-        return(open_hpr_import(side, f$datapath, f$name, uploaded = TRUE))
-      sheets <- if (grepl("\\.xlsx$", f$name, ignore.case = TRUE))
-        tryCatch(readxl::excel_sheets(f$datapath), error = function(e) character(0))
-      if (!"assortments" %in% sheets) {
-        res <- upload_price_set(f$datapath, f$name, defs(side), prices(side))
-        if (!isTRUE(res$ok))
-          return(say(side, "error", c(list(T_("err_not_loaded", f$name)), as.list(res$errors))))
-        sc[[side]]$pm(res$pm); redraw()
-        return(say(side, "ok", T_("msg_loaded_prices", f$name, price_file_text(res$ids)), res$warnings))
-      }
-      res <- scenario_import(f$datapath)
+  })
+
+  # A file for a scenario (the upload in the "change source" dialog): a scenario xlsx (with an
+  # "assortments" sheet) replaces the scenario; any other xlsx or CSV is a price file for all its
+  # assortments; an .hpr, .pin (or .hpr.gz / .zip) opens the import dialog (R1.6).
+  handle_upload <- function(side, f) {
+    if (grepl("\\.(hpr|pin|gz|zip)$", f$name, ignore.case = TRUE))
+      return(open_hpr_import(side, f$datapath, f$name, uploaded = TRUE))
+    sheets <- if (grepl("\\.xlsx$", f$name, ignore.case = TRUE))
+      tryCatch(readxl::excel_sheets(f$datapath), error = function(e) character(0))
+    if (!"assortments" %in% sheets) {
+      res <- upload_price_set(f$datapath, f$name, defs(side), prices(side))
       if (!isTRUE(res$ok))
         return(say(side, "error", c(list(T_("err_not_loaded", f$name)), as.list(res$errors))))
-      sc[[side]]$defs(res$defs); sc[[side]]$pm(res$pm); redraw()
-      say(side, "ok", T_("msg_loaded_scenario", f$name, nrow(res$defs)), res$warnings)
+      sc[[side]]$pm(res$pm); redraw()
+      return(say(side, "ok", T_("msg_loaded_prices", f$name, price_file_text(res$ids)), res$warnings))
+    }
+    res <- scenario_import(f$datapath)
+    if (!isTRUE(res$ok))
+      return(say(side, "error", c(list(T_("err_not_loaded", f$name)), as.list(res$errors))))
+    sc[[side]]$defs(res$defs); sc[[side]]$pm(res$pm); redraw()
+    src[[side]](list(type = "file", name = f$name))
+    say(side, "ok", T_("msg_loaded_scenario", f$name, nrow(res$defs)), res$warnings)
+  }
+
+  # ---- assortment source (0.3.2) ----------------------------------------------------
+  # Each scenario shows where its assortments came from ("Sortimenter fra: ...") with a "change
+  # source" button. A .hpr loaded in tab 1 is taken over by A and B automatically (the products the
+  # harvester used, >= 1 % of a species' recorded logs); without it the default assortments stay.
+  # The dialog offers the tab-1 file (with the product selection of the import dialog), an upload
+  # (scenario xlsx, price file, .hpr or .pin) or the default assortments.
+  apply_default <- function(side, say_it = TRUE) {
+    if (!commit(side, APP_DEFS, APP_PM_DEFAULT)) return(FALSE)
+    src[[side]](list(type = "default")); redraw()
+    if (say_it) say(side, "ok", T_("msg_source_default", side))
+    TRUE
+  }
+  used_cache <- NULL              # list(path, keep): the >= 1 % selection of the file last read
+  auto_tab1 <- function(f) {
+    data <- withProgress(message = L("prog_reading", f$name), value = 0.5, read_product_file(f$path, f$name))
+    fail <- function(e) for (x in c("A", "B")) say(x, "error", e)
+    if (!isTRUE(data$ok)) return(fail(c(list(T_("hpr_not_imported", f$name)), as.list(data$errors))))
+    map <- setNames(guess_hpr_species(data$species$name, data$species$user_id), data$species$key)
+    k <- withProgress(message = L("prog_reading", f$name), value = 0.5,
+                      hpr_default_keep(f$path, f$name, data, map))
+    used_cache <<- list(path = f$path, keep = if (k$used) k$keep else NULL)
+    res <- hpr_to_scenario(data, map, k$keep, base_defs = APP_DEFS)
+    if (!isTRUE(res$ok)) return(fail(c(list(T_("hpr_not_imported", f$name)), as.list(res$errors))))
+    n <- sum(res$defs$Type != "waste")
+    for (x in c("A", "B")) if (commit(x, res$defs, res$pm)) {
+      src[[x]](list(type = "tab1", name = f$name))
+      say(x, "ok", T_(if (n == 1L) "msg_imported_1" else "msg_imported", n, f$name, x), res$warnings)
+    }
+    redraw()
+  }
+  tab1_key <- NULL
+  observe({
+    f <- hpr_file()
+    key <- if (is.null(f)) NULL else paste(f$path, f$name, sep = "|")
+    if (identical(key, isolate(tab1_key))) return()
+    tab1_key <<- key
+    isolate({
+      if (is.null(f)) {                       # tab 1 no longer uses .hpr: back to the defaults
+        for (x in c("A", "B")) if (identical(src[[x]]()$type, "tab1")) apply_default(x)
+      } else auto_tab1(f)
     })
+  })
+
+  src_side <- reactiveVal("A")
+  source_modal <- function(side) {
+    l <- isolate(lang()); f <- hpr_file(); has <- !is.null(f)
+    cur <- isolate(src[[side]]()$type)
+    rb <- radioButtons("src_choice", NULL,
+                       choiceNames = list(if (has) tr("src_opt_tab1_x", f$name, lang = l) else tr("src_opt_tab1", lang = l),
+                                          tr("src_opt_upload", lang = l), tr("src_opt_default", lang = l)),
+                       choiceValues = c("tab1", "upload", "default"),
+                       selected = if (cur == "tab1" && has) "tab1" else if (has) "tab1" else "default")
+    if (!has) rb <- htmltools::tagQuery(rb)$find("input")$filter(function(x, i) identical(htmltools::tagGetAttribute(x, "value"), "tab1"))$addAttrs(disabled = "disabled")$allTags()
+    modalDialog(
+      title = tr("src_title", side, lang = l), size = "m", easyClose = TRUE, fade = FALSE,
+      rb,
+      conditionalPanel("input.src_choice == 'upload'",
+        file_input_lang("src_upload", tr("lbl_upload_scenario", lang = l),
+                        c(".xlsx", ".csv", ".hpr", ".pin", ".gz", ".zip"), l)),
+      footer = tagList(modalButton(tr("btn_cancel", lang = l)),
+                       conditionalPanel("input.src_choice != 'upload'",
+                                        actionButton("src_ok", tr("btn_src_ok", lang = l), class = "btn-primary"))))
+  }
+  observeEvent(input$src_ok, {
+    side <- src_side(); ch <- input$src_choice
+    if (identical(ch, "tab1")) {
+      f <- hpr_file(); req(f)
+      open_hpr_import(side, f$path, f$name, origin = "tab1")
+    } else if (identical(ch, "default")) {
+      removeModal(); apply_default(side)
+    }
+  })
+  observeEvent(input$src_upload, {
+    f <- input$src_upload; req(f); side <- src_side()
+    removeModal(); handle_upload(side, f)
   })
 
   # ---- import from .hpr (R/helpers_hpr.R; hpr Phase A) ---------------------------
@@ -622,12 +713,12 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   hpr_uploads <- character(0)     # Shiny's upload folders of this session
   session$onSessionEnded(function() unlink(hpr_uploads, recursive = TRUE))
   hpr_kept <- reactiveVal(NULL)   # list(name, path): the file the dialog shows (test value)
-  open_hpr_import <- function(side, path, name, uploaded = FALSE) {
+  open_hpr_import <- function(side, path, name, uploaded = FALSE, origin = "file") {
     if (uploaded) hpr_uploads <<- unique(c(hpr_uploads, dirname(path)))
     data <- withProgress(message = L("prog_reading", name), value = 0.5,
                          read_product_file(path, name))
     if (!identical(data$kind, "pin")) hpr_kept(list(name = name, path = path))   # a .pin has no stems and is not kept
-    hpr(list(side = side, data = data, file = name)); hpr_err(NULL)
+    hpr(list(side = side, data = data, file = name, path = path, origin = origin)); hpr_err(NULL)
     showModal(hpr_modal(side))
   }
   hpr_data <- reactive({ h <- hpr(); if (!is.null(h$data)) h$data })
@@ -683,6 +774,9 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   output$hpr_products <- renderUI({
     d <- hpr_data(); req(isTRUE(d$ok)); l <- lang()
     tab <- hpr_product_table(d, hpr_map())
+    # The products the harvester used (>= 1 % of a species' logs) are ticked when the file is the one of tab 1.
+    u <- if (identical(hpr()$origin, "tab1") && identical(used_cache$path, hpr()$path)) used_cache$keep
+    tab$default <- tab$default & (is.null(u) | as.character(tab$key) %in% u)
     species_txt <- function(x) if (x == "none") L("sp_not_used")
       else paste(tr_value(tools::toTitleCase(strsplit(x, ", ", fixed = TRUE)[[1L]]), l), collapse = ", ")
     tagList(
@@ -718,6 +812,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     if (!isTRUE(res$ok)) return(hpr_err(c(list(T_("hpr_not_imported", h$file)), as.list(res$errors))))
     if (!commit(side, res$defs, res$pm, err = function(e) hpr_err(e))) return()
     selected(keys_of(res$defs)[asm_order(res$defs)][1L])
+    src[[side]](list(type = if (identical(h$origin, "tab1")) "tab1" else "file", name = h$file))
     redraw(); removeModal()
     n <- sum(res$defs$Type != "waste")
     say(side, "ok", T_(if (n == 1L) "msg_imported_1" else "msg_imported", n, h$file, side), res$warnings)
@@ -954,8 +1049,6 @@ function(instance, td, row, col, prop, value, cellProperties) {
 
   # Rows (diameter classes, ends only) and columns (lengths) of a matrix.
   axes_ui <- function(s, id, pm) {
-    # The bulk-edit field and mode keep their values when the controls are redrawn.
-    kept <- function(n, d) isolate(or_default(input[[paste0(s, n)]], d))
     lens <- sort(unique(pm$LengthClass_dm[pm$ProductKey == id & !is.na(pm$LengthClass_dm)]))
     b <- function(n, l) actionButton(paste0(s, n), l, class = "btn-secondary btn-sm")
     div(class = "pm-axes",
@@ -968,14 +1061,7 @@ function(instance, td, row, col, prop, value, cellProperties) {
           numericInput(paste0(s, "_len_new"), NULL, NA, min = 1, step = 1, width = "90px"),
           b("_len_add", L("btn_add")),
           selectInput(paste0(s, "_len_pick"), NULL, lens, width = "90px"),
-          b("_len_rm", L("btn_remove"))),
-      div(class = "pm-axes-row",
-          span(class = "pm-axes-lbl", L("lbl_bulk_edit")),
-          numericInput(paste0(s, "_bulk_value"), NULL, kept("_bulk_value", NA), step = 1, width = "90px"),
-          radioButtons(paste0(s, "_bulk_mode"), NULL, inline = TRUE, selected = kept("_bulk_mode", "amount"),
-                       choices = setNames(c("amount", "percent"), c(L("bulk_nok"), L("bulk_pct")))),
-          b("_bulk_apply", L("btn_apply")),
-          b("_fill_open", L("btn_fill_rows"))))
+          b("_len_rm", L("btn_remove"))))
   }
 
   # Reset prices: a base assortment priced as by default gets its default
@@ -1020,49 +1106,6 @@ function(instance, td, row, col, prop, value, cellProperties) {
                  edit(function(pm, id) pm_add_length(pm, id, input[[paste0(p, "_len_new")]])))
     observeEvent(input[[paste0(p, "_len_rm")]],
                  edit(function(pm, id) pm_remove_length(pm, id, input[[paste0(p, "_len_pick")]])))
-
-    # Bulk edit of the cells selected in the grid (rhandsontable's
-    # input$pm_<s>_select: 1-based r, c, r2, c2, any corner order).
-    observeEvent(input[[paste0(p, "_bulk_apply")]], {
-      sel <- input[[paste0(p, "_select")]]$select
-      v <- suppressWarnings(as.numeric(input[[paste0(p, "_bulk_value")]]))
-      if (is.null(sel) || length(v) != 1L || !is.finite(v)) return()
-      mode <- or_default(input[[paste0(p, "_bulk_mode")]], "amount")
-      edit(function(pm, id) pm_bulk_adjust(pm, id, seq(min(sel$r, sel$r2), max(sel$r, sel$r2)),
-                                           seq(min(sel$c, sel$c2), max(sel$c, sel$c2)), mode, v))
-    })
-
-    # Fill from a price per diameter class + a correction per length.
-    observeEvent(input[[paste0(p, "_fill_open")]], {
-      id <- selected(); req(id, sel_state(side) == "matrix")
-      pm <- prices(side); first <- pm_row_first_prices(pm, id)
-      lens <- sort(unique(pm$LengthClass_dm[pm$ProductKey == id & !is.na(pm$LengthClass_dm)]))
-      field <- function(prefix, k, v) numericInput(sprintf("%s_fill_%s_%s", p, prefix, k), NULL,
-                                                   if (is.na(v)) NA else v, step = 1, width = "110px")
-      showModal(modalDialog(
-        title = L("fill_title"), size = "m", easyClose = TRUE,
-        div(style = "display: flex; gap: 24px; flex-wrap: wrap;",
-          tags$table(class = "hpr-table",
-            tags$thead(tags$tr(tags$th(L("fill_col_class")), tags$th(L("fill_col_price")))),
-            tags$tbody(lapply(names(first), function(k)
-              tags$tr(tags$td(k), tags$td(field("row", k, first[[k]])))))),
-          tags$table(class = "hpr-table",
-            tags$thead(tags$tr(tags$th(L("fill_col_len")), tags$th(L("fill_col_corr")))),
-            tags$tbody(lapply(lens, function(k) tags$tr(tags$td(k), tags$td(field("len", k, 0))))))),
-        footer = tagList(modalButton(L("btn_cancel")),
-                         actionButton(paste0(p, "_fill_apply"), L("btn_apply"), class = "btn-primary"))))
-    })
-    observeEvent(input[[paste0(p, "_fill_apply")]], {
-      id <- selected(); req(id, sel_state(side) == "matrix")
-      pm <- prices(side); g <- pm_to_grid(pm, id)
-      get <- function(prefix, k) input[[sprintf("%s_fill_%s_%s", p, prefix, k)]]
-      num <- function(x, d) { v <- suppressWarnings(as.numeric(x)); if (length(v) != 1L || is.na(v)) d else v }
-      rp <- vapply(rownames(g), function(k) num(get("row", k), NA_real_), 0)
-      lc <- vapply(colnames(g), function(k) num(get("len", k), 0), 0)
-      removeModal()
-      if (any(is.na(rp) & rowSums(!is.na(as.matrix(g))) > 0L)) return(say(side, "error", T_("err_fill_price")))
-      edit(function(pm, id) pm_bulk_fill(pm, id, rp, lc))
-    })
 
     # The flat price field, rendered per assortment (data-key: the key its
     # edits are written to). Re-rendered on selection, resets and a language
@@ -1140,14 +1183,13 @@ function(instance, td, row, col, prop, value, cellProperties) {
             tags$details(class = "pm-msg-warn grade-warn", tags$summary(ln$short[i]), p(ln$detail[i])))
         })
     })
-    # "Use the same .hpr as in tab 1": opens the import dialog for the file of tab 1 (greyed out
-    # when tab 1 does not use .hpr stems).
-    observe(session$sendCustomMessage("optbuck-disable",
-                                      list(id = paste0("scen_", s, "_use_tab1"), disabled = is.null(hpr_file()))))
-    observeEvent(input[[paste0("scen_", s, "_use_tab1")]], {
-      f <- hpr_file(); req(f)
-      open_hpr_import(side, f$path, f$name)
+    # Where the assortments came from, and the button that opens the source dialog.
+    output[[paste0("src_line_", s)]] <- renderUI({
+      x <- src[[side]](); l <- lang()
+      span(class = "src-text", switch(x$type, tab1 = tr("src_tab1", x$name, lang = l),
+                                      file = tr("src_file", x$name, lang = l), tr("src_default", lang = l)))
     })
+    observeEvent(input[[paste0("scen_", s, "_source")]], { src_side(side); showModal(source_modal(side)) })
     # The box is disabled (and unticked) when no stem file has the scenario's instruction.
     observe({
       dis <- grade_disabled(side)
@@ -1162,4 +1204,4 @@ function(instance, td, row, col, prop, value, cellProperties) {
        grade_warnings = grade_warnings, grade_notes = grade_notes,
        replace_scenario = replace_scenario,
        open_hpr_import = open_hpr_import)  # opens the import dialog for a file (Stems tab)
-}
+}
