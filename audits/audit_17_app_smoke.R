@@ -1101,9 +1101,9 @@ if (!browser_ok) {
       !is.null(csv14) && identical(nrow(csv14), n_logs) && identical(unique(csv14$Scenario), "A") &&
       all(c("Scenario", "Plot", "StartPos", "StopPos") %in% names(csv14))
     rec(browser_checks[10], if (ok14) PASS else FAIL,
-        sprintf("label: '%s' | preview rows: %s | sorting/paging controls: %s | logs in run: %s | CSV rows %s, scenarios %s | headers: %s%s",
+        sprintf("label: '%s' | preview rows: %s | sorting/paging controls: %s | logs in run: %s | CSV rows %s, scenarios %s | headers: %s | note: %s | hpr btn: %s%s",
                 trimws(note14), n_rows14, ctrl14, n_logs, if (is.null(csv14)) NA else nrow(csv14),
-                if (is.null(csv14)) "" else paste(unique(csv14$Scenario), collapse = "/"), hdr14, err_txt(e14)))
+                if (is.null(csv14)) "" else paste(unique(csv14$Scenario), collapse = "/"), hdr14, trimws(txt(app, "#same_ab_note")), js(app, "(document.getElementById('dl_hpr_a')||{className:'none'}).className"), err_txt(e14)))
     # 15. Trees and Products tabs after a single run (results restructure,
     # 2026-10-23): figures, the paged trees table (all trees), a row click
     # draws the cutting pattern (A only), the CSVs; Products: the merged
@@ -1701,7 +1701,7 @@ if (!browser_ok) {
                                  ".map(function(r){ return r.querySelector('.rt-td').textContent.trim(); }).join('|')"))
       shoot(app, "20_hpr_B_products")
       app$set_inputs(result_tabs = "logs", wait_ = FALSE); app$wait_for_idle()
-      app$set_inputs(tally_key = "spruce_140_sagt_mmer_gran", wait_ = FALSE); app$wait_for_idle()
+      app$set_inputs(tally_key = "spruce_140_sagtommer_gran", wait_ = FALSE); app$wait_for_idle()
       c33$radio <- js(app, "Array.from(document.querySelectorAll('#tally_scenario input')).map(function(i){ return i.value; }).join(',')")
       shoot(app, "21_hpr_B_tally_B_only")
       app$set_inputs(result_tabs = "summary", wait_ = FALSE); app$wait_for_idle()
@@ -1775,7 +1775,7 @@ if (!browser_ok) {
       !grepl("imported into", c31$file, fixed = TRUE) &&
       identical(c31$species, "pine,spruce,none") &&
       grepl("hpr_example_synthetic.hpr: 13 stems read, 5 used.", c31$valid, fixed = TRUE) &&
-      identical(as.integer(c31$n_warn), 4L) && !grepl("Not used", c31$valid, fixed = TRUE) &&
+      identical(as.integer(c31$n_warn), 5L) && !grepl("Not used", c31$valid, fixed = TRUE) &&   # 4 + the barkNOR fallback line (the fixture has no BarkFunction)
       !grepl("multi-tree", c31$valid, fixed = TRUE) && grepl("4 spruce · 1 pine stems", c31$counts, fixed = TRUE) &&
       isTRUE(c31$tab3_btn) && identical(c31$hpr_btn, "Download as .hpr|Download as .hpr") && isTRUE(c31$hpr_ok) &&
       grepl("Stems", c31$summary, fixed = TRUE) && !grepl("Plots", c31$summary, fixed = TRUE) &&
@@ -1955,7 +1955,7 @@ if (!browser_ok) {
                 plot_w = NA, plot_h = NA, views = list(), kept = FALSE, cleared = FALSE, radio = "")
     e43 <- try_drv({
       fx43 <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_tuning_synthetic.hpr")
-      key43 <- "spruce_140_sagt_mmer_gran"
+      key43 <- "spruce_140_sagtommer_gran"
       app$set_inputs(tree_source = "nfi", wait_ = FALSE); app$wait_for_idle()
       app$set_inputs(main_nav = "tuning", wait_ = FALSE); app$wait_for_idle()
       c43$msg <- txt(app, "#tn_main")
@@ -2142,7 +2142,7 @@ if (!browser_ok) {
     # spruce 140 Sagtømmer gran in Scenario A (check 43).
     c46 <- list()
     e46 <- try_drv({
-      key46 <- "spruce_140_sagt_mmer_gran"
+      key46 <- "spruce_140_sagtommer_gran"
       cell <- function(r, c) js(app, sprintf("(function(){ var t = document.querySelectorAll('#dt_a .ht_master tbody tr')[%d]; return t ? t.querySelectorAll('td')[%d].innerText.trim() : ''; })()", r, c))
       bold <- function(r, c) isTRUE(js(app, sprintf("(function(){ var t = document.querySelectorAll('#dt_a .ht_master tbody tr')[%d]; return !!t && t.querySelectorAll('td')[%d].style.fontWeight === 'bold'; })()", r, c)))
       ncol_hot <- function() js(app, "HTMLWidgets.find('#dt_a').hot.countCols()")
@@ -2186,7 +2186,7 @@ if (!browser_ok) {
       c46$allowed <- x46$defs$DistributionAllowed[match(key46, assortment_table_keys(x46$defs))]
       c46$prices_same <- identical(pm_prices(pmx), pm_prices(pm_minimal(scen_of(app, "a")$pm)))
       app$click("dt_a_clear"); app$wait_for_idle(); Sys.sleep(1)
-      c46$cleared <- cell(0, nc - 1L)
+      c46$cleared <- trimws(txt(app, "#dt_a_none"))   # 2026-11-11: no table of zeros, a note
       c46$nerr <- n_err_notif(app)
       app$set_inputs(pm_a_view = "prices", wait_ = FALSE); app$wait_for_idle()
     })
@@ -2199,7 +2199,7 @@ if (!browser_ok) {
       isTRUE(c46$ck_on) && isTRUE(c46$dev_vis_on) && !isTRUE(c46$dev_vis_off) && identical(c46$allowed_off, FALSE) &&
       isTRUE(c46$dev_vis_back) && isTRUE(c46$allowed) && isTRUE(c46$maxdev == 7.5) &&
       grepl("<MAXDeviation>7\\.5</MAXDeviation>", c46$pin) &&
-      grepl("^0(\\.00)?$", c46$cleared) && identical(c46$nerr, 0L)
+      identical(c46$cleared, "No demand matrix") && identical(c46$nerr, 0L)
     rec(grep("^Check 46:", browser_checks, value = TRUE), if (ok46) PASS else FAIL,
         sprintf("buttons '%s', price controls hidden %s | Even: sum '%s' (bold %s) | after editing a cell to 20: '%s', rows with 20 in that column %s, sum '%s' (bold %s) | .pin has <Distribution>20 %s | xlsx: %s cells = 20, category '%s' | after Clear: sum '%s' | apportionment checkbox ticked %s, loss field visible %s / hidden when unticked %s / back %s, allowed after unticking %s, xlsx allowed %s maxdev %s | error notifications %s%s",
                 c46$buttons, c46$bulk_hidden, c46$sum_even, c46$bold_even, c46$edited, c46$n_same, c46$sum_after, c46$bold_after,
@@ -2364,8 +2364,8 @@ if (!browser_ok) {
         app$set_inputs(main_nav = "prices", wait_ = FALSE); app$wait_for_idle()
         pick(app, "a", "spruce_sawlog"); app$wait_for_idle()
         app$set_inputs(pm_a_view = "target", wait_ = FALSE); app$wait_for_idle()
+        app$click("dt_a_even"); app$wait_for_idle()      # 2026-11-11: without a demand matrix the view shows a note, no table, until Even
         app$wait_for_js("!!document.querySelector('#dt_a .ht_master td')", timeout = 30 * 1000)
-        app$click("dt_a_even"); app$wait_for_idle()
         app$set_inputs(pm_a_view = "prices", wait_ = FALSE); app$wait_for_idle()
         app$set_inputs(main_nav = "tuning", wait_ = FALSE); app$wait_for_idle()
         app$wait_for_js("!!document.getElementById('tn_run')", timeout = 30 * 1000)
@@ -2533,9 +2533,9 @@ if (!browser_ok) {
         grepl("prøveflater .* graner", or_default(c35$counts, "")) && grepl("Beregnet kjøretid", or_default(c35$counts, ""))
       rec(browser_checks[31], if (ok35) PASS else FAIL,
           sprintf("grid cell '%s', '430,5' typed -> %s, slider '%s' | English left: prices tab %s, simulator %s | species '%s', county '%s' | counts '%s'%s",
-                  c35$cell, paste(c35$typed, collapse = ","), c35$slider,
-                  shorten_txt(c35$left_prices), shorten_txt(c35$left_sim), c35$species, c35$county,
-                  substr(gsub("\\s+", " ", or_default(c35$counts, "")), 1, 90), err_txt(e35)))
+                  or_default(c35$cell, "NULL"), paste(c35$typed, collapse = ","), or_default(c35$slider, "NULL"),
+                  paste(shorten_txt(c35$left_prices), collapse = ""), paste(shorten_txt(c35$left_sim), collapse = ""), or_default(c35$species, "NULL"), or_default(c35$county, "NULL"),
+                  paste(substr(gsub("\\s+", " ", or_default(c35$counts, "")), 1, 90), collapse = ""), err_txt(e35)))
 
       # 36. Dialogs and messages in Norsk.
       c36 <- list()
