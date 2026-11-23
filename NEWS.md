@@ -1,4 +1,18 @@
-# optBuck (development)
+# optBuck 0.4.0
+
+Release summary: estimated stem profiles for logs-only .hpr files (validation on 14 files with real profiles: profile RMSE 6.7 mm, spruce 6.4 and pine 9.7; yield index about 0.010 lower than with measured profiles); grade position unit fix for TimbermaticH 1.27.17 (dm instead of cm); re-estimation when a group's species changes; "DBH" wording; shorter tab 1 and tab 5 messages; stems with unpriced recorded logs or logs in non-imported products left out of the yield index; ORCID of the author in DESCRIPTION, CITATION.cff and inst/CITATION.
+
+* **"DBH" instead of "BHD"** in every user-facing text (Norwegian UI, help, downloads, PDF): table and figure labels, stem titles, the
+  help text and the file name of the value-by-DBH-class download (`optBuck_verdi_etter_dbh_klasse.csv`).
+* **Shorter tab 1 message for estimated profiles** («Stammeprofilene er estimert fra stokkdiametre og DBH, fordi filen ikke har målte
+  stammeprofiler.»); the yield-index and uncertain-top remarks moved to a help term («Estimerte stammeprofiler»).
+* **Tab 5 notes are a short list** (profiles estimated N of M; N products without priced cells not included, names under "Details"; N stems
+  left out of the yield index; no quality codes), the same list in the PDF. The other messages (e.g. volume top position) are no longer on
+  the screen; the PDF has them as a small technical appendix.
+* **Stems with a recorded log without a price are left out of the yield index** (the log's product was not imported, or its product has no
+  price for the log's length or diameter class). Before, such a log was valued 0, so a stem could get a yield index of 0 % although its
+  recorded and best bucking were nearly the same (for example a 44 dm pulpwood log recorded where the best bucking has 43 dm). The stems
+  are counted in the «left out» line and their logs stay in the control table (`CHECK_UNPRICED_REASON`).
 
 * **Stem grade positions in dm are read correctly.** Eight older John Deere files (TimbermaticH 1.27.17) write `gradeStartPosition` in dm, not cm as the standard says; `read_hpr_stems()` now decides the unit per file (known control-system version, else grade changes against recorded log ends, else cm with a note in tab 1). Tab 5's best possible sawlog share and yield index, and the simulator's grade options, were wrong for such files.
 * Estimated stem profiles follow the species chosen for a group in tab 1: a change re-estimates that group's stems (`hpr_reestimate_profiles()`).
