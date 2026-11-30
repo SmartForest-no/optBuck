@@ -21,12 +21,12 @@ res <- tryCatch({
   # Screenshot of the box spanned by two elements' tops/bottoms (CSS px, whole page).
   # Selectors starting with "js:" are JavaScript expressions that return an element.
   el_js <- function(sel) if (startsWith(sel, "js:")) substring(sel, 4) else sprintf("document.querySelector(%s)", jsonlite::toJSON(sel, auto_unbox = TRUE))
-  shot <- function(name, top_sel, bottom_sel, bottom_extra = 0, pad = 12, top_extra = 0, max_h = Inf) {
+  shot <- function(name, top_sel, bottom_sel, bottom_extra = 0, pad = 12, top_extra = 0, max_h = Inf, clip_x = FALSE) {
     r <- app$get_js(sprintf("(function(){var a=(%s).getBoundingClientRect(),b=(%s).getBoundingClientRect();
-      return [a.top+window.scrollY, b.bottom+window.scrollY];})()", el_js(top_sel), el_js(bottom_sel)))
+      return [a.top+window.scrollY, b.bottom+window.scrollY, a.left, a.width];})()", el_js(top_sel), el_js(bottom_sel)))
     y1 <- max(0, r[[1]] - pad - top_extra); y2 <- min(r[[2]] + pad + bottom_extra, y1 + max_h)
     d <- cs$Page$captureScreenshot(format = "png", captureBeyondViewport = TRUE,
-           clip = list(x = 0, y = y1, width = 1400, height = y2 - y1, scale = 1))
+           clip = list(x = if (clip_x) r[[3]] else 0, y = y1, width = if (clip_x) r[[4]] else 1400, height = y2 - y1, scale = 1))
     f <- file.path(dir, name); writeBin(jsonlite::base64_dec(d$data), f); cat("saved", name, "
 ")
   }
@@ -50,7 +50,7 @@ res <- tryCatch({
   nav("simulator"); app$click("run_btn")
   app$wait_for_js("!document.getElementById('run_btn').disabled && !!document.querySelector('#summary_cards .ro-value')", timeout = 240000)
   app$wait_for_idle(); Sys.sleep(3)
-  shot("app-simulator.png", "js:document.querySelector('#summary_cards').closest('.card')", "js:document.querySelector('#summary_cards').closest('.card')", pad = 0, max_h = 1300)
+  shot("app-simulator.png", "js:document.querySelector('#summary_cards').closest('.card')", "js:document.querySelector('#summary_cards').closest('.card')", pad = 0, max_h = 1300, clip_x = TRUE)
   nav("check"); app$wait_for_js("!!document.getElementById('chk_run')", timeout = 30000)
   app$click("chk_run")
   app$wait_for_js("!!document.querySelector('#chk_fig_degree img')", timeout = 240000)

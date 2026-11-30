@@ -5,10 +5,9 @@ given set of assortments and prices. It reads and writes StanForD 2010 files (`.
 It works for Norway spruce and Scots pine. It does three things:
 
 * **Simulate** how prices, assortments and their requirements change bucking and value. Compare two scenarios
-  on stems from the national forest inventory, a tree list or an `.hpr` file (tab 3).
-* **Tune** a price matrix so that bucking follows a buyer's demand matrix at the lowest loss of value (tab 4).
-* **Evaluate** a harvester's production file: compare the recorded bucking with the best possible bucking
-  (tab 5).
+  on stems from the national forest inventory, a tree list or an `.hpr` file.
+* **Tune** a price matrix so that bucking follows a buyer's demand matrix at the lowest loss of value.
+* **Evaluate** a harvester's production file: compare the recorded bucking with the best possible bucking.
 
 ## Quick start
 
@@ -19,8 +18,7 @@ remotes::install_github("SmartForest-no/optBuck", upgrade = "never")
 optBuck::run_app()
 ```
 
-The app opens in Norwegian; the switch at the top right changes to English. Everything runs on your own
-computer, and no data leaves it. To try it, use `example.hpr`, an anonymised extract of a real harvester file
+To try it, use `example.hpr`, an anonymised extract of a real harvester file
 (376 stems) that comes with the package:
 
 ```r
@@ -31,9 +29,11 @@ system.file("extdata", "example.hpr", package = "optBuck")
 
 ### 1 Stems
 
-Choose the stems: a selection from the Norwegian national forest inventory (NFI), your own tree list, or the
-measured stems of one or more `.hpr` files. For `.hpr` files, confirm which species group is spruce or pine. The
-tab shows stems per species, DBH and height distributions, and why any stem was left out.
+Choose the stems from one of three sources: the Norwegian national forest inventory (NFI; plots and trees,
+CC BY 4.0, cite *Landsskogtakseringen, NIBIO*), your own tree list (CSV or xlsx with `tree_id`, `species`,
+`dbh` in cm and optionally `height` and `plot_id`; missing heights are estimated; an example is in
+`inst/extdata/demo/`), or the measured stems of one or more StanForD 2010 `.hpr` files. For `.hpr` files you
+confirm which species group is spruce or pine, and the tab says why any stem was left out.
 
 ### 2 Assortment specifications and prices
 
@@ -67,27 +67,6 @@ Choose an `.hpr` file and press *Run the check*. The harvester's recorded buckin
 possible bucking under the file's own products, prices and quality codes. You get the bucking yield index per
 species and per stem, the effect of manual cuts, quality defects, top diameter and length distribution, and a
 PDF report.
-
-## Input data
-
-* **NFI.** Plots and trees from the Norwegian national forest inventory (Landsskogtakseringen, NIBIO),
-  licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Please cite *Landsskogtakseringen, NIBIO*.
-  Tree and plot numbers are random and there are no coordinates. Stem profiles are built on first use of the
-  NFI source (about 3 minutes, once).
-* **`.hpr` and `.pin` (StanForD 2010).** Production files (`.hpr`, also `.hpr.gz` or in a `.zip`, up to 200 MB
-  each, several files at once) and product instructions (`.pin`). Names, coordinates and dates are never read
-  for the analysis; coordinates are never written.
-* **Tree list.** A CSV or xlsx file, one row per tree:
-
-  | Column | Content |
-  |--------|---------|
-  | `tree_id` | required, unique within its plot |
-  | `species` | required: `spruce` or `pine` |
-  | `dbh` | required, cm over bark at 1.3 m |
-  | `height` | optional, m; missing heights are estimated |
-  | `plot_id` | optional, groups trees for the height model |
-
-  A template is in the app, and an example in `inst/extdata/demo/tree_list_example.csv`.
 
 ## Using optBuck from R
 
