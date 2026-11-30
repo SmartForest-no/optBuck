@@ -1,19 +1,14 @@
 # optBuck
 
-**optBuck shows what a price list does to bucking, and how much value a harvester leaves in the stem.**
-Given a stem's diameter profile and a set of assortments with prices, it finds the cutting pattern with the
-highest total value for every stem. That makes it possible to answer questions such as:
+optBuck simulates bucking: for each stem it finds the cutting pattern that gives the highest total value under a
+given set of assortments and prices. It reads and writes StanForD 2010 files (`.hpr`, `.pin`) and has a Shiny app.
+It works for Norway spruce and Scots pine. It does three things:
 
-* How much value did the harvester lose against the best possible bucking, on the stems of a real `.hpr` file?
-* How does a change in the price list (a new length premium, a higher pulpwood price) steer the cutting pattern?
-* How will a price list work on a given forest type, before it is used in the field?
-* Which prices bring the harvester's log output closer to a buyer's demand matrix?
-* Can the tuned prices go back to the harvester as a StanForD 2010 `.pin` or `.hpr` instruction?
-
-optBuck is an R package with a Shiny app. It reads and writes StanForD 2010 files, and works for Norway spruce
-and Scots pine.
-
-<p align="center"><img src="man/figures/app-bucking-analysis.png" width="760" alt="Bucking analysis: yield index per species and per stem"></p>
+* **Simulate** how prices, assortments and their requirements change bucking and value. Compare two scenarios
+  on stems from the national forest inventory, a tree list or an `.hpr` file (tab 3).
+* **Tune** a price matrix so that bucking follows a buyer's demand matrix at the lowest loss of value (tab 4).
+* **Evaluate** a harvester's production file: compare the recorded bucking with the best possible bucking
+  (tab 5).
 
 ## Quick start
 
@@ -34,58 +29,48 @@ system.file("extdata", "example.hpr", package = "optBuck")
 
 ## The five tabs
 
-### 1 Stems: choose the stems
+### 1 Stems
 
-<img src="man/figures/app-stems.png" width="720" alt="Tab 1: stems read from an .hpr file">
+Choose the stems: a selection from the Norwegian national forest inventory (NFI), your own tree list, or the
+measured stems of one or more `.hpr` files. For `.hpr` files, confirm which species group is spruce or pine. The
+tab shows stems per species, DBH and height distributions, and why any stem was left out.
 
-* **You do:** pick the stems: a selection from the Norwegian national forest inventory (NFI), your own tree
-  list, or the measured stems of one or more `.hpr` files. For `.hpr` files you confirm which species group is
-  spruce or pine.
-* **You get:** stems per species, DBH and height distributions, and a note on every stem that was left out and why.
-* **Typical use:** load a harvester file and check what was read before anything else.
+### 2 Assortment specifications and prices
 
-### 2 Assortment specifications and prices: two scenarios, A and B
+<img src="man/figures/app-assortments.png" width="100%" alt="Tab 2: scenarios A and B with assortments and price matrices">
 
-<img src="man/figures/app-assortments.png" width="720" alt="Tab 2: scenarios A and B with assortments and price matrices">
+Two scenarios, A and B, each with its own assortments (limits, lengths, volume rule, flat or matrix price) and
+price matrices. Load them from an `.hpr` or `.pin` file or a spreadsheet, or edit them by hand. B starts as a
+copy of A, and differences between the two are highlighted. Each scenario can be downloaded as a spreadsheet or
+a `.pin` instruction, and for `.hpr` stems as an `.hpr` file with the simulated logs.
 
-* **You do:** each scenario has its own assortments (limits, lengths, volume rule, flat or matrix price) and price
-  matrices (top diameter by length). Load them from an `.hpr` or `.pin` file, from a spreadsheet, or edit them by
-  hand. Scenario B starts as a copy of A.
-* **You get:** two complete price lists to compare. Differences are highlighted. Each scenario can be downloaded
-  as a spreadsheet, as a `.pin` product instruction, or (for `.hpr` stems) as an `.hpr` file with the simulated logs.
-* **Typical use:** A is the current price list, B the proposed one.
+### 3 Simulator
 
-### 3 Simulator: best bucking under A and B
+<img src="man/figures/app-simulator.png" width="100%" alt="Tab 3: comparison of scenario A and B">
 
-<img src="man/figures/app-simulator.png" width="720" alt="Tab 3: simulator summary">
+Press *Run optimizer* to get the best cutting pattern of every stem under A and under B. The result shows value,
+kr per m³, volumes, log counts and length distributions per assortment, and which stems changed pattern. Use it
+to test a price list on a forest type (species, maturity class, site class, county, altitude) before it is used.
+The results describe the selected trees, not a per-hectare estimate.
 
-* **You do:** press *Run optimizer*.
-* **You get:** the best cutting pattern of every stem under A and under B, with value, volume, kr per m³, log
-  counts and length distributions per assortment, and the stems whose pattern changed between A and B.
-  Results can be downloaded as tables.
-* **Typical use:** test a price list on spruce or pine of a given maturity class, site class, county and altitude
-  before it is used. Results describe the selected trees, not a per-hectare estimate.
+### 4 Price tuning
 
-### 4 Price tuning: prices towards a demand matrix
+Pick sawlog assortments that have a demand matrix (a target distribution over lengths and diameter classes), for
+example from the buyer's `.hpr` or `.pin` file. optBuck adjusts the prices and shows the degree of fit before and
+after, the cost in total value and the new price matrices. *Use tuned prices in scenario B* carries them over.
 
-* **You do:** choose sawlog assortments that have a target (demand) distribution of lengths and diameter classes,
-  for instance from the buyer's `.hpr` or `.pin` file.
-* **You get:** adjusted prices, found by iterating bucking runs on a sample of your stems. The tab shows how
-  close the logs come to the target before and after (degree of fit), the cost in total value, and the
-  price matrices. *Use tuned prices in scenario B* carries them over.
-* **Typical use:** find out how much the prices must change to get the logs the buyer wants, and what that costs.
+### 5 Bucking analysis
 
-### 5 Bucking analysis: harvester against best possible
+<img src="man/figures/app-bucking-analysis.png" width="100%" alt="Tab 5: bucking yield index per species and per stem">
 
-* **You do:** choose an `.hpr` file and press *Run the check*.
-* **You get:** the **bucking yield index** (recorded value divided by best possible value) per species and per
-  stem, the cause side by side (manual cuts, quality defects, top diameter, length distribution) and a PDF report.
-* **Typical use:** follow up an operator or machine over a job, or see how much of the loss is the price list
-  and how much is the bucking.
+Choose an `.hpr` file and press *Run the check*. The harvester's recorded bucking is compared with the best
+possible bucking under the file's own products, prices and quality codes. You get the bucking yield index per
+species and per stem, the effect of manual cuts, quality defects, top diameter and length distribution, and a
+PDF report.
 
 ## Input data
 
-* **NFI.** Sanitized plots and trees from the Norwegian national forest inventory (Landsskogtakseringen, NIBIO),
+* **NFI.** Plots and trees from the Norwegian national forest inventory (Landsskogtakseringen, NIBIO),
   licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Please cite *Landsskogtakseringen, NIBIO*.
   Tree and plot numbers are random and there are no coordinates. Stem profiles are built on first use of the
   NFI source (about 3 minutes, once).
@@ -103,18 +88,6 @@ system.file("extdata", "example.hpr", package = "optBuck")
   | `plot_id` | optional, groups trees for the height model |
 
   A template is in the app, and an example in `inst/extdata/demo/tree_list_example.csv`.
-
-**Limitations to know about**
-
-* Files without stem profiles (only recorded logs, as in some older machines): the profile is estimated from
-  DBH and the log diameters. The app and the report say how many stems were estimated.
-* Files with only definitions (products and prices, no stems) can be used for assortments and prices, not for
-  bucking.
-* Stems with under-bark profiles and multi-tree stems are not used.
-* Bark: the harvester's own bark function is used when it is `Swedish Zacco`, `Skogforsk 2004` for spruce, or
-  none. Other bark functions fall back to the Norwegian model (`taperNOR::barkNOR()`), with a warning.
-* Quality codes are used in tab 5 always, and in tabs 3 and 4 only when you tick *Use stem grades* (tab 2)
-  and the file's instruction matches the scenario. Defects other than quality codes and waste zones are not modelled.
 
 ## Using optBuck from R
 
@@ -161,6 +134,6 @@ more examples.
 * Cite as in [`CITATION.cff`](CITATION.cff), or run `citation("optBuck")`.
 * Code: MIT, copyright NIBIO ([`LICENSE`](LICENSE)). NFI data: CC BY 4.0
   ([`inst/extdata/nfi/LICENSE-data.md`](inst/extdata/nfi/LICENSE-data.md)). Fonts: Inter, SIL Open Font License.
-* Funded by SFI SmartForest, Centre for Research-based Innovation. Developed at NIBIO.
+* Funded by SFI SmartForest ([www.smartforest.no](https://www.smartforest.no)), Centre for Research-based Innovation. Developed at NIBIO.
 * Contact: Lennart Noordermeer, NIBIO. Questions and errors:
   [GitHub issues](https://github.com/SmartForest-no/optBuck/issues).
