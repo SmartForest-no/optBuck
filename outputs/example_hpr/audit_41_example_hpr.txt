@@ -1,25 +1,11 @@
 ============================================================= 
   Audit: the synthetic example file inst/extdata/example.hpr
-  Run: 2026-12-02 11:21:27.032282
+  Run: 2026-12-02 11:49:59.454387
 ============================================================= 
   [PASS  ] Check 01: example.hpr exists and is at most 5,000,000 bytes | 4,761,257 bytes
   [PASS  ] Check 02: data-raw/make_example_hpr.R reproduces example.hpr byte-identically | exit status 0, 4,761,257 bytes
   [PASS  ] Check 03: the generator reads no file | lines that read: 0
   [PASS  ] Check 04: no coordinates, serial numbers, contacts, contract numbers or harvest dates | elements: 0
-  [PASS  ] Check 13: no buyer, company, landowner, file-name or place word of the original files in any tracked text file | 42 words searched in 300 tracked files; files with a hit: 0
-============================================================= 
-  AUDIT FINAL SUMMARY
-============================================================= 
-  result  n
-1   FAIL  1
-2   PASS 12
-
-  Verdict: FAIL 
-============================================================= 
-
-  [FAIL] Check 10: .pin and .hpr round trips keep the prices and the simulated logs | pin TRUE, hpr FALSE (1749 selected logs, 1750 read back) 
-
-Audit CSV: <repo>/outputs/example_hpr/audit_41_example_hpr.csv
   [PASS  ] Check 05: neutral header values, one fixed fictitious date, country code 578 | 6 values, not neutral: 0
   [PASS  ] Check 06: readers work; 600-800 stems, spruce, pine and a few not used; every product has a recorded log; grade changes; broken tops | stems 610 (spruce 400, pine 190, not used 20), logs 1863, products 7, stems with a grade change 266
   [PASS  ] Check 07: bucking_check() works; yield index 0.90-0.95; demand fit for both sawlog products | stems 589, yield 0.9404; per species pine 0.910, spruce 0.956, without_broken 0.942
@@ -28,7 +14,7 @@ Audit CSV: <repo>/outputs/example_hpr/audit_41_example_hpr.csv
   [PASS  ] Check 10: .pin and .hpr round trips keep the prices and the simulated logs | pin TRUE, hpr TRUE (1749 selected logs, 1750 read back, 1 of them gap logs)
   [PASS  ] Check 11: valid against the StanForD 2010 HarvestedProduction schema 3.1 | errors: 0
   [PASS  ] Check 12: no price matrix, demand matrix or product definition equals or is a scaled copy of one in the private files | 7 products against 86 of 7 private files: scaled or equal price blocks 0, equal demand rows 0, equal class definitions 0
-  [PASS  ] Check 13: no buyer, company, landowner, file-name or place word of the original files in any tracked text file | 42 words searched in 300 tracked files; files with a hit: 0
+  [PASS  ] Check 13: no buyer, company, landowner, file-name or place word of the original files in any tracked text file | 42 words searched in 302 tracked files; files with a hit: 0
 ============================================================= 
   AUDIT FINAL SUMMARY
 ============================================================= 

@@ -11,4 +11,4 @@ Check 09: price tuning works on both sawlog products (spruce and pine) and raise
 Check 10: .pin and .hpr round trips keep the prices and the simulated logs,PASS,"pin TRUE, hpr TRUE (1749 selected logs, 1750 read back, 1 of them gap logs)"
 Check 11: valid against the StanForD 2010 HarvestedProduction schema 3.1,PASS,errors: 0
 "Check 12: no price matrix, demand matrix or product definition equals or is a scaled copy of one in the private files",PASS,"7 products against 86 of 7 private files: scaled or equal price blocks 0, equal demand rows 0, equal class definitions 0"
-"Check 13: no buyer, company, landowner, file-name or place word of the original files in any tracked text file",PASS,42 words searched in 300 tracked files; files with a hit: 0
+"Check 13: no buyer, company, landowner, file-name or place word of the original files in any tracked text file",PASS,42 words searched in 302 tracked files; files with a hit: 0
