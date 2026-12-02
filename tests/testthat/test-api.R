@@ -1,7 +1,7 @@
 test_that("a harvester file becomes a scenario and a product instruction", {
   sc <- hpr_scenario(fixture("hpr_example_synthetic.hpr"))
   expect_true(sc$ok)
-  expect_true(any(grepl("^140 Sagt.mmer gran$", sc$defs$Name)))
+  expect_true(any(grepl("^Gran sagt.mmer$", sc$defs$Name)))
   out <- write_pin(sc, tempfile(fileext = ".pin"))
   expect_true(out$ok)
   expect_true(file.exists(out$path))
@@ -26,4 +26,14 @@ test_that("texts exist in both languages", {
   tb <- i18n_table()
   expect_false(any(!nzchar(tb$en)))
   expect_false(any(!nzchar(tb$no)))
+})
+
+test_that("a stem without any log is exported as one unclassified log over its measured length", {
+  pv <- list(diameterPosition = seq(0L, 390L, 10L), DiameterValue = seq(200, 161, -1), DiameterValueUB = seq(190, 151, -1))
+  L <- data.frame(StartPos = numeric(0), StopPos = numeric(0), ProductKey = character(0), price_volume_m3 = numeric(0))
+  x <- .hpr_export_logs(L, pv, character(0))
+  expect_equal(x$n_gap_logs, 1L)
+  doc <- xml2::read_xml(paste0("<s>", x$xml, "</s>"))
+  expect_equal(xml2::xml_text(xml2::xml_find_all(doc, "//Log/ProductKey")), "999999")
+  expect_equal(xml2::xml_text(xml2::xml_find_all(doc, "//LogLength")), "390")
 })

@@ -1,5 +1,5 @@
 # ==============================================================================
-# scripts/make_hpr_check_fixture.R  (roadmap 8, 2026-11-04)
+# data-raw/make_hpr_check_fixture.R  (roadmap 8, 2026-11-04)
 #
 # Purpose : Build inputs/test_fixtures/hpr_check_synthetic.hpr, the .hpr file audit 36 (bucking
 #           check, tab 5) reads: invented stems WITH recorded logs, under the species groups and
@@ -8,30 +8,31 @@
 # Privacy : nothing is read from a real file; no coordinates, names or dates are written. The script
 #           refuses to write a file containing coordinate or contact fields (as audit 26 check 10).
 #
-# Stems (spruce group 446 unless noted; linear tapers, mm over bark = d0 - slope * position in cm):
-#   1  H 560, d0 300, slope 0.35   8019 sawlog 430 (Automatic) + waste 120 (Other manual)
+# Stems (spruce group 22 unless noted; linear tapers, mm over bark = d0 - slope * position in cm;
+# products 5204 Gran sagtommer, 5201 Gran massevirke, 5102 Furu massevirke):
+#   1  H 560, d0 300, slope 0.35   sawlog 360 (Automatic) + waste 190 (Other manual)
 #                                   = the best bucking: yield index 1
-#   2  same profile                 8015 pulpwood 520 + waste 30 (Other manual): worse than stem 1
-#   3  H 900, d0 320, slope 0.20   8019 490 (Automatic) + 8015 400 (Spinning); NO StartPos recorded
-#   4  H 500, d0 300, slope 0.30   8019 370 in a "manual only" cell (the file's price counts) +
-#                                   8015 130 (shorter than any length class: no price, outside limits)
-#   5  H 300, d0 400, slope 0.20   8015 300; the profile ends at 340 mm: possible broken top (kept)
-#   6  H 900, d0 300, slope 0.25   8019 430 + waste 100 (Other manual, a defect zone) + 8015 370;
+#   2  same profile                 pulpwood 380 + waste 170 (Other manual): worse than stem 1
+#   3  H 900, d0 320, slope 0.20   sawlog 480 (Automatic) + pulpwood 410 (Spinning); NO StartPos recorded
+#   4  H 500, d0 300, slope 0.30   sawlog 360 in a "manual only" cell (the file's price counts) +
+#                                   pulpwood 130 (shorter than any length class: no price, outside limits)
+#   5  H 320, d0 400, slope 0.20   pulpwood 310; the profile ends at 336 mm: possible broken top (kept)
+#   6  H 900, d0 300, slope 0.25   sawlog 420 + waste 100 (Other manual, a defect zone) + pulpwood 380;
 #                                   with the zone rule the best bucking equals the recorded one
 #   7  multi-tree stem             left out of the check
-#   8  pine (445), H 600, d0 280, slope 0.25   7953 pulpwood 400 (Automatic) + waste 200
+#   8  pine (21), H 600, d0 280, slope 0.25   pulpwood 410 (Automatic) + waste 190
 #   9  H 800, d0 300, slope 0.25   one waste log of 100 cm (the recorded logs cover 12.5 % of the measured
 #                                   stem: left out as incomplete)
 #
-# Usage   : Rscript scripts/make_hpr_check_fixture.R
+# Usage   : Rscript data-raw/make_hpr_check_fixture.R
 # ==============================================================================
 root <- local({
   d <- normalizePath(Sys.getenv("OPTBUCK_ROOT", getwd()), winslash = "/", mustWork = FALSE)
   while (!file.exists(file.path(d, "R", "helpers_paths.R")) && dirname(d) != d) d <- dirname(d)
   d
 })
-src_file <- file.path(root, "inst", "extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr")
-out_file <- file.path(root, "inst", "extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr")
+src_file <- file.path(Sys.getenv("OPTBUCK_FIXTURE_DIR", file.path(root, "inst", "extdata", "inputs", "test_fixtures")), "hpr_example_synthetic.hpr")
+out_file <- file.path(Sys.getenv("OPTBUCK_FIXTURE_DIR", file.path(root, "inst", "extdata", "inputs", "test_fixtures")), "hpr_check_synthetic.hpr")
 
 doc <- xml2::read_xml(src_file); xml2::xml_ns_strip(doc)
 m <- xml2::xml_find_first(doc, "./Machine")
@@ -76,22 +77,22 @@ chain <- function(prof, spec, record_start = TRUE) {            # spec: list(c(p
   out
 }
 p1 <- profile(560, 300, 0.35)
-add_stem(1L, "446", p1, chain(p1, list(c("8019", 430, "Automatic"), c("999999", 120, "Other manual"))))
-add_stem(2L, "446", p1, chain(p1, list(c("8015", 520, "Other manual"), c("999999", 30, "Other manual"))))
+add_stem(1L, "22", p1, chain(p1, list(c("5204", 360, "Automatic"), c("999999", 190, "Other manual"))))
+add_stem(2L, "22", p1, chain(p1, list(c("5201", 380, "Other manual"), c("999999", 170, "Other manual"))))
 p3 <- profile(900, 320, 0.20)
-add_stem(3L, "446", p3, chain(p3, list(c("8019", 490, "Automatic"), c("8015", 400, "Spinning")), record_start = FALSE))
+add_stem(3L, "22", p3, chain(p3, list(c("5204", 480, "Automatic"), c("5201", 410, "Spinning")), record_start = FALSE))
 p4 <- profile(500, 300, 0.30)
-add_stem(4L, "446", p4, chain(p4, list(c("8019", 370, "Other manual"), c("8015", 130, "Other manual"))))
-p5 <- profile(300, 400, 0.20)
-add_stem(5L, "446", p5, chain(p5, list(c("8015", 300, "Automatic"))))
+add_stem(4L, "22", p4, chain(p4, list(c("5204", 360, "Other manual"), c("5201", 130, "Other manual"))))
+p5 <- profile(320, 400, 0.20)
+add_stem(5L, "22", p5, chain(p5, list(c("5201", 310, "Automatic"))))
 p6 <- profile(900, 300, 0.25)
-add_stem(6L, "446", p6, chain(p6, list(c("8019", 430, "Automatic"), c("999999", 100, "Other manual"), c("8015", 370, "Automatic"))))
-add_stem(7L, "446", p1, chain(p1, list(c("8019", 430, "Automatic"))), multi = TRUE)
+add_stem(6L, "22", p6, chain(p6, list(c("5204", 420, "Automatic"), c("999999", 100, "Other manual"), c("5201", 380, "Automatic"))))
+add_stem(7L, "22", p1, chain(p1, list(c("5204", 420, "Automatic"))), multi = TRUE)
 p8 <- profile(600, 280, 0.25)
-add_stem(8L, "445", p8, chain(p8, list(c("7953", 400, "Automatic"), c("999999", 200, "Other manual"))))
+add_stem(8L, "21", p8, chain(p8, list(c("5102", 410, "Automatic"), c("999999", 190, "Other manual"))))
 
 p9 <- profile(800, 300, 0.25)
-add_stem(9L, "446", p9, chain(p9, list(c("999999", 100, "Other manual"))))
+add_stem(9L, "22", p9, chain(p9, list(c("999999", 100, "Other manual"))))
 
 tmp <- tempfile(fileext = ".hpr"); xml2::write_xml(doc, tmp)
 txt <- paste(readLines(tmp, warn = FALSE, encoding = "UTF-8"), collapse = "\n")

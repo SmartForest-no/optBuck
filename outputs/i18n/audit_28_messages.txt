@@ -22,14 +22,18 @@ FinnHoyde (calibrated, n = 1) | FinnHoyde (kalibrert, n = 1)
 Spruce: measured heights are on average 47 % above the FinnHoyde curve (ratio 1.47, n = 3); check the heights or measure more trees. | Gran: målte høyder er i gjennomsnitt 47 % over FinnHoyde-kurven (forhold 1,47, n = 3); kontroller høydene eller mål flere trær.
 FinnHoyde (calibrated, n = 3) | FinnHoyde (kalibrert, n = 3)
 Species group not used | Treslagsgruppen er ikke brukt
-240 Sagtømmer furu: 35 forbidden cell(s) left empty (never chosen). | 240 Sagtømmer furu: 35 forbudte celler er latt tomme (velges aldri).
-240 Sagtømmer furu: Length classes rounded up to whole dm: 365→370, 377→380, 395→400, 425→430, 455→460, 485→490, 515→520, 545→550. | 240 Sagtømmer furu: Lengdeklasser rundet opp til hele dm: 365→370, 377→380, 395→400, 425→430, 455→460, 485→490, 515→520, 545→550.
-240 Sagtømmer furu: Diameter class limits not in whole cm (207 mm): prices change at whole cm. | 240 Sagtømmer furu: Diameterklassegrenser ikke i hele cm (207 mm): prisene skifter ved hele cm.
-200 Massevirke: 4 forbidden cell(s) left empty (never chosen). | 200 Massevirke: 4 forbudte celler er latt tomme (velges aldri).
-197 Massevirke: 2 forbidden cell(s) left empty (never chosen). | 197 Massevirke: 2 forbudte celler er latt tomme (velges aldri).
-154 Kubb: Length classes rounded up to whole dm: 305→310. | 154 Kubb: Lengdeklasser rundet opp til hele dm: 305→310.
-140 Sagtømmer gran: 13 forbidden cell(s) left empty (never chosen). | 140 Sagtømmer gran: 13 forbudte celler er latt tomme (velges aldri).
-140 Sagtømmer gran: Diameter class limits not in whole cm (142 mm): prices change at whole cm. | 140 Sagtømmer gran: Diameterklassegrenser ikke i hele cm (142 mm): prisene skifter ved hele cm.
+Furu sagtømmer: 27 forbidden cell(s) left empty (never chosen). | Furu sagtømmer: 27 forbudte celler er latt tomme (velges aldri).
+Furu sagtømmer: Length classes rounded up to whole dm: 346→350, 358→360, 374→380, 386→390, 434→440, 464→470, 494→500, 524→530. | Furu sagtømmer: Lengdeklasser rundet opp til hele dm: 346→350, 358→360, 374→380, 386→390, 434→440, 464→470, 494→500, 524→530.
+Furu sagtømmer: Diameter class limits not in whole cm (135, 165, 185, 195, 213, 235, 255, 285, 325 mm): prices change at whole cm. | Furu sagtømmer: Diameterklassegrenser ikke i hele cm (135, 165, 185, 195, 213, 235, 255, 285, 325 mm): prisene skifter ved hele cm.
+Furu massevirke: 4 forbidden cell(s) left empty (never chosen). | Furu massevirke: 4 forbudte celler er latt tomme (velges aldri).
+Furu massevirke: Diameter class limits not in whole cm (45, 135 mm): prices change at whole cm. | Furu massevirke: Diameterklassegrenser ikke i hele cm (45, 135 mm): prisene skifter ved hele cm.
+Gran massevirke: 2 forbidden cell(s) left empty (never chosen). | Gran massevirke: 2 forbudte celler er latt tomme (velges aldri).
+Gran massevirke: Diameter class limits not in whole cm (45, 135 mm): prices change at whole cm. | Gran massevirke: Diameterklassegrenser ikke i hele cm (45, 135 mm): prisene skifter ved hele cm.
+Gran energi: Diameter class limits not in whole cm (45, 95, 145, 195, 245, 295, 345, 395 mm): prices change at whole cm. | Gran energi: Diameterklassegrenser ikke i hele cm (45, 95, 145, 195, 245, 295, 345, 395 mm): prisene skifter ved hele cm.
+Gran kubb: Length classes rounded up to whole dm: 325→330. | Gran kubb: Lengdeklasser rundet opp til hele dm: 325→330.
+Gran kubb: Diameter class limits not in whole cm (125, 145, 165, 185, 205 mm): prices change at whole cm. | Gran kubb: Diameterklassegrenser ikke i hele cm (125, 145, 165, 185, 205 mm): prisene skifter ved hele cm.
+Gran sagtømmer: 13 forbidden cell(s) left empty (never chosen). | Gran sagtømmer: 13 forbudte celler er latt tomme (velges aldri).
+Gran sagtømmer: Diameter class limits not in whole cm (146, 155 mm): prices change at whole cm. | Gran sagtømmer: Diameterklassegrenser ikke i hele cm (146, 155 mm): prisene skifter ved hele cm.
 Map at least one species group to Spruce or Pine. | Knytt minst én treslagsgruppe til gran eller furu.
 broken.hpr is not a readable XML file. | broken.hpr er ikke en lesbar XML-fil.
 foo.hpr is not a StanForD 2010 .hpr or .pin file (root element 'Foo', expected HarvestedProduction or ProductInstruction). | foo.hpr er ikke en StanForD 2010 .hpr- eller .pin-fil (rotelement 'Foo', forventet HarvestedProduction eller ProductInstruction).
@@ -42,20 +46,20 @@ Recorded logs are not read; the stems are bucked from their profiles. | Registre
 1 stem dropped: StemKey already used by an earlier stem. | 1 stamme utelatt: StemKey er allerede brukt av en tidligere stamme.
 1 stem dropped: profile does not start at the felling cut (position 0). | 1 stamme utelatt: profilen starter ikke ved fellingskuttet (posisjon 0).
 1 stem dropped: a diameter above 1,500 mm (likely a unit error). | 1 stamme utelatt: en diameter over 1 500 mm (trolig feil enhet).
-Bark: the file's bark function (none) is not supported; barkNOR is used for the stems of GRAN, FURU. | Bark: filens barkfunksjon (none) støttes ikke; barkNOR brukes for stammene i GRAN, FURU.
+Bark: the file's bark function (none) is not supported; barkNOR is used for the stems of Gran, Furu. | Bark: filens barkfunksjon (none) støttes ikke; barkNOR brukes for stammene i Gran, Furu.
 1 stem dropped: multi-tree stem (no single-stem profile). | 1 stamme utelatt: flertrestamme (ingen enkeltstammeprofil).
 1 stem dropped: no stem profile (StemDiameters). | 1 stamme utelatt: ingen stammeprofil (StemDiameters).
-1 stem dropped: species group LAUV (447) is set to Not used. | 1 stamme utelatt: treslagsgruppen LAUV (447) er satt til Ikke brukt.
+1 stem dropped: species group Lauv (23) is set to Not used. | 1 stamme utelatt: treslagsgruppen Lauv (23) er satt til Ikke brukt.
 1 stem dropped: profile ends below 1.3 m above ground (no DBH). | 1 stamme utelatt: profilen slutter under 1,3 m over bakken (ingen DBH).
-Height above ground = position + 20 cm (130 cm - DBHHeight 110 cm) for GRAN. | Høyde over bakken = posisjon + 20 cm (130 cm - DBHHeight 110 cm) for GRAN.
-Height above ground = position + 10 cm (130 cm - DBHHeight 120 cm) for FURU. | Høyde over bakken = posisjon + 10 cm (130 cm - DBHHeight 120 cm) for FURU.
+Height above ground = position + 15 cm (130 cm - DBHHeight 115 cm) for Gran. | Høyde over bakken = posisjon + 15 cm (130 cm - DBHHeight 115 cm) for Gran.
+Height above ground = position + 5 cm (130 cm - DBHHeight 125 cm) for Furu. | Høyde over bakken = posisjon + 5 cm (130 cm - DBHHeight 125 cm) for Furu.
 No stems are left to buck: no stem has a usable profile in a species group set to spruce or pine. | Ingen stammer igjen å aptere: ingen stamme har en brukbar profil i en treslagsgruppe satt til gran eller furu.
-7 stems dropped: species group GRAN (446) is set to Not used. | 7 stammer utelatt: treslagsgruppen GRAN (446) er satt til Ikke brukt.
-1 stem dropped: species group FURU (445) is set to Not used. | 1 stamme utelatt: treslagsgruppen FURU (445) er satt til Ikke brukt.
+7 stems dropped: species group Gran (22) is set to Not used. | 7 stammer utelatt: treslagsgruppen Gran (22) er satt til Ikke brukt.
+1 stem dropped: species group Furu (21) is set to Not used. | 1 stamme utelatt: treslagsgruppen Furu (21) er satt til Ikke brukt.
 1 stem with a broken top (last diameter above 200 mm). | 1 stamme med knekt topp (siste diameter over 200 mm).
 2 stems dropped: profile falls less than 1 mm per 30 dm. | 2 stammer utelatt: profilen faller mindre enn 1 mm per 30 dm.
 1 stem dropped: profile falls more than 30 mm over 1 dm or 60 mm over 10 dm. | 1 stamme utelatt: profilen faller mer enn 30 mm over 1 dm eller 60 mm over 10 dm.
-Bark: the file's bark function (none) is not supported; barkNOR is used for the stems of GRAN. | Bark: filens barkfunksjon (none) støttes ikke; barkNOR brukes for stammene i GRAN.
+Bark: the file's bark function (none) is not supported; barkNOR is used for the stems of Gran. | Bark: filens barkfunksjon (none) støttes ikke; barkNOR brukes for stammene i Gran.
 nostems.hpr contains no stems (definitions only). | nostems.hpr inneholder ingen stammer (bare definisjoner).
 Unrecognised layout: expected long columns (ProductKey, LengthClass_dm, PriceDiameterClass_cm, PriceNOKperM3) or a wide grid with a matrix name (spruce_sawlog / pine_sawlog) in the top-left cell. | Ukjent oppsett: forventet lange kolonner (ProductKey, LengthClass_dm, PriceDiameterClass_cm, PriceNOKperM3) eller et bredt rutenett med et matrisenavn (spruce_sawlog / pine_sawlog) i cellen øverst til venstre.
 Negative price in 1 row(s). | Negativ pris i 1 rad(er).

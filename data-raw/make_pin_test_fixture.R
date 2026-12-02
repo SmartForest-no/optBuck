@@ -1,5 +1,5 @@
 # ==============================================================================
-# scripts/make_pin_test_fixture.R
+# data-raw/make_pin_test_fixture.R
 #
 # Purpose : Build the synthetic .pin files audit 32 reads (Phase 5b):
 #             inputs/test_fixtures/pin_minimal_synthetic.pin  hand-made layout:
@@ -11,12 +11,12 @@
 #               window, distribution and limitation, LogColorMarking, and cells
 #               of every BuckingCriteria kind
 #
-# Privacy : everything is invented here from literals. No real .pin or .hpr file
-#           is read or copied. The script refuses to write a file that holds a
+# Privacy : everything is invented here from literals and formulas. No real .pin or .hpr
+#           file is read or copied. The script refuses to write a file that holds a
 #           coordinate or contact element (the audit injects invented
 #           coordinates into a temp copy to test that they are never read).
 #
-# Usage   : Rscript scripts/make_pin_test_fixture.R
+# Usage   : Rscript data-raw/make_pin_test_fixture.R
 # ==============================================================================
 
 root <- local({
@@ -24,7 +24,7 @@ root <- local({
   while (!file.exists(file.path(d, "R", "helpers_paths.R")) && dirname(d) != d) d <- dirname(d)
   d
 })
-dir <- file.path(root, "inst", "extdata", "inputs", "test_fixtures")
+dir <- Sys.getenv("OPTBUCK_FIXTURE_DIR", file.path(root, "inst", "extdata", "inputs", "test_fixtures"))
 
 ROOT_OPEN <- paste0('<ProductInstruction xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ',
                     'xmlns:xsd="http://www.w3.org/2001/XMLSchema" messageType="pin" ',
@@ -44,44 +44,40 @@ lengths_ <- function(x) paste0("<LengthClass><LengthClassLowerLimit>", x, "</Len
 mini_product <- function(uid, name, species, d_classes, d_max, l_classes, l_max, prices) {
   cells <- unlist(lapply(seq_along(d_classes), function(i) lapply(seq_along(l_classes), function(j)
     cell(d_classes[i], l_classes[j], prices[i, j], "Price"))))
-  paste0('<ProductDefinition><ProductUserID agency="Sample">', uid, "</ProductUserID><ClassifiedProductDefinition>",
+  paste0('<ProductDefinition><ProductUserID agency="Other">', uid, "</ProductUserID><ClassifiedProductDefinition>",
          "<ProductName>", name, "</ProductName><ProductInfo>Synthetic</ProductInfo>",
-         '<SpeciesGroupUserID agency="Sample">', species, "</SpeciesGroupUserID>",
+         '<SpeciesGroupUserID agency="Other">', species, "</SpeciesGroupUserID>",
          "<DiameterDefinition><DiameterClasses>", classes(d_classes), "<DiameterClassMAX>", d_max,
          "</DiameterClassMAX></DiameterClasses></DiameterDefinition>",
          "<LengthDefinition>", lengths_(l_classes), "<LengthClassMAX>", l_max, "</LengthClassMAX></LengthDefinition>",
          "<ProductMatrixes>", paste(cells, collapse = ""), "</ProductMatrixes></ClassifiedProductDefinition></ProductDefinition>")
 }
+# prices (SEK-like units, formula): base + 7 x diameter rank + 3 x length rank
+grid <- function(base, nd, nl) outer(seq_len(nd) - 1L, seq_len(nl) - 1L, function(i, j) base + 7 * i + 3 * j)
 minimal <- paste0(
   '<?xml version="1.0" encoding="utf-8"?>\n', ROOT_OPEN,
-  "<ProductInstructionHeader><CreationDate>2024-05-01T12:00:00+03:00</CreationDate>",
-  "<ModificationDate>2024-05-01T12:00:00+03:00</ModificationDate></ProductInstructionHeader>\n",
-  mini_product("PS1", "Pine Sawlog", "Pine", c(180, 250, 320), 500, c(310, 430), 550,
-               matrix(c(62, 66, 68, 72, 70, 74), 3, byrow = TRUE)), "\n",
-  mini_product("PP1", "Pine Pulpwood", "Pine", c(60, 100), 250, c(270, 300), 310,
-               matrix(c(30, 32, 34, 36), 2, byrow = TRUE)), "\n",
-  mini_product("SS1", "Spruce Sawlog", "Spruce", c(180, 250, 320), 500, c(310, 430), 550,
-               matrix(c(60, 64, 66, 70, 68, 72), 3, byrow = TRUE)), "\n",
-  mini_product("SP1", "Spruce Pulpwood", "Spruce", c(60, 100), 250, c(270, 300), 310,
-               matrix(c(28, 30, 32, 34), 2, byrow = TRUE)), "\n",
+  "<ProductInstructionHeader><CreationDate>2000-02-03T04:05:06+01:00</CreationDate>",
+  "<ModificationDate>2000-02-03T04:05:06+01:00</ModificationDate></ProductInstructionHeader>\n",
+  mini_product("EXPS", "Pine Saw", "EX_Pine", c(170, 240, 330), 520, c(320, 440), 560, grid(81, 3, 2)), "\n",
+  mini_product("EXPP", "Pine Pulp", "EX_Pine", c(50, 110), 265, c(280, 320), 330, grid(43, 2, 2)), "\n",
+  mini_product("EXSS", "Spruce Saw", "EX_Spruce", c(170, 240, 330), 520, c(320, 440), 560, grid(77, 3, 2)), "\n",
+  mini_product("EXSP", "Spruce Pulp", "EX_Spruce", c(50, 110), 265, c(280, 320), 330, grid(39, 2, 2)), "\n",
   "</ProductInstruction>\n")
 
 # ---- full layout -----------------------------------------------------------------------
-ext <- paste0("<Extension><BuckingType>Value</BuckingType><SortingPile>NoPile</SortingPile>",
-              "<BuckingPriority>Middle</BuckingPriority><LowerCuttingWindow>5</LowerCuttingWindow>",
-              "<UpperCuttingWindow>194</UpperCuttingWindow></Extension>")
+ext <- "<Extension><ExampleSetting>1</ExampleSetting></Extension>"
 extras <- paste0("<ManualFreeBuck>true</ManualFreeBuck><TopLogFreeBuck>true</TopLogFreeBuck>",
                  "<ProductCondition>Buck always</ProductCondition>",
-                 '<CuttingWindowDefinition modificationRestricted="false"><LowerLengthLimit>1</LowerLengthLimit>',
-                 "<UpperLengthLimit>19</UpperLengthLimit></CuttingWindowDefinition>")
+                 '<CuttingWindowDefinition modificationRestricted="false"><LowerLengthLimit>3</LowerLengthLimit>',
+                 "<UpperLengthLimit>12</UpperLengthLimit></CuttingWindowDefinition>")
 tail_defs <- paste0('<LengthDistributionDefinition modificationRestricted="false"><DistributionAllowed>true</DistributionAllowed>',
-                    "<DistributionCategory>Volume of logs</DistributionCategory><MAXDeviation>5.00000</MAXDeviation>",
+                    "<DistributionCategory>Volume of logs</DistributionCategory><MAXDeviation>7</MAXDeviation>",
                     "<DistributionWithinProduct>true</DistributionWithinProduct></LengthDistributionDefinition>",
                     '<LimitationDefinition modificationRestricted="false"><LimitationCategory>No limitation</LimitationCategory>',
                     "<LimitationResult>No action</LimitationResult></LimitationDefinition>")
 grades <- function(g) paste0('<PermittedGradesDefinition modificationRestricted="false">',
                              paste0("<PermittedGradeNumber>", g, "</PermittedGradeNumber>", collapse = ""),
-                             "<GradeToleranceTop>20</GradeToleranceTop><GradeToleranceButt>20</GradeToleranceButt>",
+                             "<GradeToleranceTop>15</GradeToleranceTop><GradeToleranceButt>15</GradeToleranceButt>",
                              "</PermittedGradesDefinition>")
 NOLIM <- "No limit"
 MAN   <- "Only logs bucked manually allowed"
@@ -89,59 +85,59 @@ EXCL  <- "The log is excluded from apportionment bucking,only bucking according 
 FORB  <- "Forbidden to buck the log even manually"
 
 pulp_cells <- c(
-  cell(30, 290, 20, MAN, TRUE),  cell(30, 330, 25, NOLIM, TRUE), cell(30, 360, 30, NOLIM, TRUE),
-  cell(50, 290, 40, NOLIM, TRUE), cell(50, 330, 45, NOLIM, TRUE), cell(50, 360, 50, EXCL, TRUE),
-  cell(70, 290, 55, NOLIM, TRUE), cell(70, 330, 60, NOLIM, TRUE), cell(70, 360, 65, NOLIM, TRUE))
+  cell(40, 280, 112, MAN, TRUE),  cell(40, 320, 117, NOLIM, TRUE), cell(40, 350, 122, NOLIM, TRUE),
+  cell(60, 280, 131, NOLIM, TRUE), cell(60, 320, 136, NOLIM, TRUE), cell(60, 350, 141, EXCL, TRUE),
+  cell(80, 280, 150, NOLIM, TRUE), cell(80, 320, 155, NOLIM, TRUE), cell(80, 350, 160, NOLIM, TRUE))
 pulp <- paste0(
   '<ProductDefinition><ProductUserID agency="Other">PULP_Pine</ProductUserID><ClassifiedProductDefinition>',
-  "<ProductName>Pine Pulpwood Full</ProductName><ModificationDate>2025-10-22T17:56:46.413+02:00</ModificationDate>",
-  '<ProductInfo modificationRestricted="false">100w</ProductInfo><ProductVersion modificationRestricted="false">3</ProductVersion>',
-  "<ProductBuyer><Address /><BusinessName>Invented Buyer</BusinessName></ProductBuyer>",
-  "<ProductGroupName>MASSAVED</ProductGroupName>", ext, "<ProductPresentationOrder>1</ProductPresentationOrder>",
+  "<ProductName>Pine Pulpwood Full</ProductName><ModificationDate>2001-02-03T04:05:06.007+01:00</ModificationDate>",
+  '<ProductInfo modificationRestricted="false">Example</ProductInfo><ProductVersion modificationRestricted="false">2</ProductVersion>',
+  "<ProductBuyer><Address /><BusinessName>Example buyer</BusinessName></ProductBuyer>",
+  "<ProductGroupName>Pulpwood</ProductGroupName>", ext, "<ProductPresentationOrder>4</ProductPresentationOrder>",
   '<DiameterDefinition modificationRestricted="false"><DiameterClasses diameterClassCategory="Top">',
-  classes(c(30, 50, 70)), "<DiameterClassMAX>400</DiameterClassMAX>",
+  classes(c(40, 60, 80)), "<DiameterClassMAX>420</DiameterClassMAX>",
   "<DiameterClassAdjustment>DiameterClassAdjustment1</DiameterClassAdjustment>",
   "<DiameterUnderBark>true</DiameterUnderBark></DiameterClasses><DiameterTopPosition>10</DiameterTopPosition></DiameterDefinition>",
   '<LengthDefinition modificationRestricted="false"><LengthClassAdjustment>LengthClassAdjustment1</LengthClassAdjustment>',
-  paste0("<LengthClass><LengthClassLowerLimit>", c(290, 330, 360),
+  paste0("<LengthClass><LengthClassLowerLimit>", c(280, 320, 350),
          "</LengthClassLowerLimit><LengthClassMargin>0</LengthClassMargin></LengthClass>", collapse = ""),
-  "<LengthClassMAX>400</LengthClassMAX></LengthDefinition>",
+  "<LengthClassMAX>390</LengthClassMAX></LengthDefinition>",
   '<PriceDefinition modificationRestricted="false"><VolumeDiameterAdjustment>Measured diameter in mm</VolumeDiameterAdjustment>',
   '<VolumeDiameterCategory volumeDiameterTopPosition="10">All diameters (solid volume)</VolumeDiameterCategory>',
   "<VolumeLengthCategory>Physical length cm</VolumeLengthCategory><VolumeUnderBark>true</VolumeUnderBark></PriceDefinition>",
   extras, grades(1:7), tail_defs,
   '<ProductMatrixes modificationRestrictedPrice="false">', paste(pulp_cells, collapse = ""), "</ProductMatrixes>",
-  '<SpeciesGroupUserID agency="Buyer">SE1_Tall_SoundKnot</SpeciesGroupUserID></ClassifiedProductDefinition></ProductDefinition>')
+  '<SpeciesGroupUserID agency="Buyer">EX_Tall_A</SpeciesGroupUserID></ClassifiedProductDefinition></ProductDefinition>')
 
 saw_cells <- c(
-  cell(180, 310, 600, NOLIM, TRUE), cell(180, 430, 640, NOLIM, TRUE),
-  cell(250, 310, 700, NOLIM, TRUE), cell(250, 430, 740, NOLIM, TRUE),
-  cell(320, 310, 760, FORB, TRUE),  cell(320, 430, 800, NOLIM, TRUE))
+  cell(170, 320, 812, NOLIM, TRUE), cell(170, 440, 853, NOLIM, TRUE),
+  cell(240, 320, 903, NOLIM, TRUE), cell(240, 440, 944, NOLIM, TRUE),
+  cell(330, 320, 994, FORB, TRUE),  cell(330, 440, 1035, NOLIM, TRUE))
 saw <- paste0(
   '<ProductDefinition><ProductUserID agency="Other">SAW_Spruce</ProductUserID><ClassifiedProductDefinition>',
   "<ProductName>Spruce Sawlog Full</ProductName><ProductGroupName>Tømmer</ProductGroupName>", ext,
   '<DiameterDefinition modificationRestricted="false"><DiameterClasses diameterClassCategory="Top">',
-  classes(c(180, 250, 320)), "<DiameterClassMAX>600</DiameterClassMAX>",
+  classes(c(170, 240, 330)), "<DiameterClassMAX>580</DiameterClassMAX>",
   "<DiameterClassAdjustment>DiameterClassAdjustment1</DiameterClassAdjustment>",
   "<DiameterUnderBark>true</DiameterUnderBark></DiameterClasses>",
-  "<DiameterMINTop>180</DiameterMINTop><DiameterMAXButt>700</DiameterMAXButt><DiameterTopPosition>0</DiameterTopPosition></DiameterDefinition>",
+  "<DiameterMINTop>170</DiameterMINTop><DiameterMAXButt>660</DiameterMAXButt><DiameterTopPosition>0</DiameterTopPosition></DiameterDefinition>",
   '<LengthDefinition modificationRestricted="false"><LengthClassAdjustment>LengthClassAdjustment1</LengthClassAdjustment>',
-  paste0("<LengthClass><LengthClassLowerLimit>", c(310, 430),
+  paste0("<LengthClass><LengthClassLowerLimit>", c(320, 440),
          "</LengthClassLowerLimit><LengthClassMargin>0</LengthClassMargin></LengthClass>", collapse = ""),
-  "<LengthClassMAX>550</LengthClassMAX></LengthDefinition>",
+  "<LengthClassMAX>560</LengthClassMAX></LengthDefinition>",
   '<PriceDefinition modificationRestricted="false"><VolumeDiameterAdjustment>', "Measured diameter rounded downwards to cm",
   '</VolumeDiameterAdjustment><VolumeDiameterCategory volumeDiameterTopPosition="0">Top</VolumeDiameterCategory>',
   "<VolumeLengthCategory>Length as defined in LengthClasses</VolumeLengthCategory><VolumeUnderBark>true</VolumeUnderBark></PriceDefinition>",
   extras, grades(1:2), tail_defs,
   '<ProductMatrixes modificationRestrictedPrice="false">', paste(saw_cells, collapse = ""), "</ProductMatrixes>",
-  '<SpeciesGroupUserID agency="Buyer">SE1_Gran_Sound</SpeciesGroupUserID></ClassifiedProductDefinition></ProductDefinition>')
+  '<SpeciesGroupUserID agency="Buyer">EX_Gran_B</SpeciesGroupUserID></ClassifiedProductDefinition></ProductDefinition>')
 
 full <- paste0(
   '<?xml version="1.0"?>\n', sub("diameterUnit", 'areaUnit="ha" diameterUnit', ROOT_OPEN, fixed = TRUE),
-  "<ProductInstructionHeader><SenderApplication>Invented Sender 1.0</SenderApplication>",
-  "<CreationDate>2026-03-26T15:18:20.165626+01:00</CreationDate>",
-  "<ModificationDate>2026-03-26T15:18:20.165626+01:00</ModificationDate>",
-  "<CountryCode>752</CountryCode></ProductInstructionHeader>\n", pulp, "\n", saw, "\n</ProductInstruction>\n")
+  "<ProductInstructionHeader><SenderApplication>Example sender</SenderApplication>",
+  "<CreationDate>2000-03-04T05:06:07.008+01:00</CreationDate>",
+  "<ModificationDate>2000-03-04T05:06:07.008+01:00</ModificationDate>",
+  "<CountryCode>999</CountryCode></ProductInstructionHeader>\n", pulp, "\n", saw, "\n</ProductInstruction>\n")
 
 # ---- write, refusing private elements --------------------------------------------------
 forbidden <- "Latitude|Longitude|Altitude|Coordinate|ContactInformation|FirstName|LastName|ObjectName|OperatorDefinition"

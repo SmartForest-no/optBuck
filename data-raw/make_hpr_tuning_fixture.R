@@ -1,19 +1,19 @@
 # ==============================================================================
-# scripts/make_hpr_tuning_fixture.R
+# data-raw/make_hpr_tuning_fixture.R
 #
 # Purpose : Build inputs/test_fixtures/hpr_tuning_synthetic.hpr, the .hpr file
 #           audit 17 uses for the Price tuning tab (roadmap 7, session 3): the
 #           same species groups and products as hpr_example_synthetic.hpr
-#           (spruce 140 Sagtommer gran has three length classes, 23 diameter
-#           classes and a Distribution), but 80 invented spruce stems, enough
-#           logs for the tab to tune (at least 20 logs in a diameter class).
+#           (Gran sagtommer has three priced lengths, 13 diameter classes and a
+#           demand matrix), but 120 invented spruce stems, enough logs for the
+#           tab to tune (at least 20 logs in a diameter class).
 #
 # Privacy : nothing is read from a real file. Every stem copies the smooth
 #           spruce profile of the old stem 1 with all diameters scaled by an
 #           invented factor (0.62-1.10). The script refuses to write a file
 #           containing coordinate or contact fields.
 #
-# Usage   : Rscript scripts/make_hpr_tuning_fixture.R
+# Usage   : Rscript data-raw/make_hpr_tuning_fixture.R
 # ==============================================================================
 
 root <- local({
@@ -21,8 +21,8 @@ root <- local({
   while (!file.exists(file.path(d, "R", "helpers_paths.R")) && dirname(d) != d) d <- dirname(d)
   d
 })
-src_file <- file.path(root, "inst", "extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr")
-out_file <- file.path(root, "inst", "extdata", "inputs", "test_fixtures", "hpr_tuning_synthetic.hpr")
+src_file <- file.path(Sys.getenv("OPTBUCK_FIXTURE_DIR", file.path(root, "inst", "extdata", "inputs", "test_fixtures")), "hpr_example_synthetic.hpr")
+out_file <- file.path(Sys.getenv("OPTBUCK_FIXTURE_DIR", file.path(root, "inst", "extdata", "inputs", "test_fixtures")), "hpr_tuning_synthetic.hpr")
 
 doc <- xml2::read_xml(src_file); xml2::xml_ns_strip(doc)
 m <- xml2::xml_find_first(doc, "./Machine")
@@ -45,7 +45,7 @@ Sys.setenv(OPTBUCK_ROOT = root)
 suppressMessages(pkgload::load_all(root, quiet = TRUE))   # the package (R/, inst/)
 cand <- seq(0.80, 1.20, length.out = 400L)
 add_stems <- function(factors, keys) for (i in seq_along(factors))
-  xml2::xml_add_child(m, xml2::read_xml(sprintf(paste0("<Stem><StemKey>%d</StemKey><SpeciesGroupKey>446</SpeciesGroupKey>",
+  xml2::xml_add_child(m, xml2::read_xml(sprintf(paste0("<Stem><StemKey>%d</StemKey><SpeciesGroupKey>22</SpeciesGroupKey>",
     "<SingleTreeProcessedStem><DBH>300</DBH>%s</SingleTreeProcessedStem></Stem>"),
     keys[i], scale_profile(dia_txt, factors[i]))))
 add_stems(cand, 1000L + seq_along(cand))

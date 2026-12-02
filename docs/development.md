@@ -141,6 +141,7 @@ audits/
 
 data-raw/
   make_example_hpr.R                      Builds inst/extdata/example.hpr, the fully synthetic example file (fixed seed; base R and taperNOR)
+  make_test_fixtures.R                    Builds every fixture in inst/extdata/inputs/test_fixtures/ (data-raw/README.md)
 
 scripts/
   98_create_github_safe_processed_data.R  Sanitizes data_processed/ into inst/extdata/nfi/
@@ -155,9 +156,6 @@ scripts/
   performance_benchmark.R                 Benchmark timings (outputs/performance/benchmarks.csv)
   phase4c_limits_change_report.R          What the Phase 4c default diameter limits change against the baselines
   make_demo_files.R                       Writes demo/ (scenario and price files, example tree list)
-  make_hpr_grades_fixture.R               Builds inst/extdata/inputs/test_fixtures/hpr_grades_synthetic.hpr (audit 30) from the synthetic fixture: invented stems with stem grades
-  make_hpr_test_fixture.R                 Builds inst/extdata/inputs/test_fixtures/hpr_example_synthetic.hpr from optBuck's example.hpr (whitelist, no personal data; 13 invented stems)
-  make_pin_test_fixture.R                 Builds inst/extdata/inputs/test_fixtures/pin_minimal_synthetic.pin and pin_full_synthetic.pin from literals (refuses coordinates and contacts)
   hpr_stems_benchmark.R                   Time and memory of reading and an A/B run on real .hpr files (local only; output never committed)
   app_backend/
     00_precompute_taper_profiles_github.R     Precomputes the taper profile cache for the app
@@ -424,7 +422,7 @@ Chrome or set `CHROMOTE_CHROME` to a Chromium-based browser.
 | 28 — translations | `Rscript audits/audit_28_translations.R` | xml2, zip, writexl, readxl, taperNOR; `inst/extdata/inputs/test_fixtures/hpr_example_synthetic.hpr` |
 | 30 — stem grades | `Rscript audits/audit_30_stem_grades.R` | xml2, writexl, readxl, taperNOR, future; `inst/extdata/inputs/test_fixtures/hpr_grades_synthetic.hpr` |
 | 31 — hpr export | `Rscript audits/audit_31_hpr_export.R` | xml2, zip, taperNOR, future; `inst/extdata/inputs/test_fixtures/hpr_example_synthetic.hpr` (variants in tempfiles) |
-| 36 — bucking check | `Rscript audits/audit_36_bucking_check.R` | xml2, arrow, future, taperNOR; `inst/extdata/inputs/test_fixtures/hpr_check_synthetic.hpr` (scripts/make_hpr_check_fixture.R) |
+| 36 — bucking check | `Rscript audits/audit_36_bucking_check.R` | xml2, arrow, future, taperNOR; `inst/extdata/inputs/test_fixtures/hpr_check_synthetic.hpr` (data-raw/make_hpr_check_fixture.R) |
 | 37 — check vs old optBuck | `Rscript audits/audit_37_check_vs_old.R` | private files in `C:/optbuck_private/` (REVIEW without them) |
 | 38 — check texts | `Rscript audits/audit_38_check_texts.R` | none |
 | 39 — name and paths | `Rscript audits/audit_39_name_and_paths.R` | git (falls back to every file) |
@@ -716,19 +714,11 @@ These keep the old name on purpose:
   are unchanged), the candidate plan carries it (`price_len_of()`), and
   `.prepare_runs()` treats a different price length as a different product
   definition.
-- **Test file.** The real example has exact stem coordinates and names, so
-  it is not in the repository. `inst/extdata/inputs/test_fixtures/hpr_example_synthetic.hpr`
-  holds its species groups (with DBHHeight since Phase B; FURU set to 120),
-  products and prices plus 13 invented stems
-  (`scripts/make_hpr_test_fixture.R`, run with the path to optBuck's
-  `inst/extdata/example.hpr`).
-- **Example file contents** (optBuck @ 33ec887): species groups 445 FURU,
-  446 GRAN, 447 LAUV, 448 BIOVIRKE (grades 1–16, best 1, StartGrade 2);
-  8 classified products (240 Sagtømmer furu, 200 Massevirke for FURU;
-  197 Massevirke, 100 Energi, 154 Kubb, 140 Sagtømmer gran for GRAN;
-  345 Bjørk; 987 Biovirke), all under bark with the top diameter 10 cm below
-  the cut; 35 forbidden cells in 240 Sagtømmer furu; 2 GRAN stems over bark
-  every 10 cm from the felling cut (25.0 and 22.2 m measured).
+- **Test file.** `inst/extdata/inputs/test_fixtures/hpr_example_synthetic.hpr`
+  is fully synthetic (`data-raw/make_hpr_test_fixture.R`, since 2026-12-02;
+  before that it copied the definitions of the earlier package's real example):
+  species groups 21 Furu, 22 Gran, 23 Lauv, 24 Flis (grades 1-6, StartGrade 3),
+  8 products with formula prices, 13 invented stems.
 
 ## .hpr stems (hpr Phase B, 2026-10-21)
 
@@ -772,7 +762,7 @@ These keep the old name on purpose:
   permit its group's reference grade is left out for stems without grade data). Rules and decisions: CLAUDE.md,
   "hpr stem grades"; tests: audit 30 (fixture
   `inst/extdata/inputs/test_fixtures/hpr_grades_synthetic.hpr`, rebuilt by
-  `scripts/make_hpr_grades_fixture.R`) and audit 17 check 41.
+  `data-raw/make_hpr_grades_fixture.R`) and audit 17 check 41.
 - **Backend.** `prepare_hpr_job()` / `run_hpr_bucking()` (stump forced to
   0), `prepare_hpr_stems_job()` for the app's worker; `.result_tree_list()`
   with `kind = "hpr"`.

@@ -1,1 +1,2 @@
 inst/extdata/example.hpr -text
+inst/extdata/inputs/test_fixtures/* -text

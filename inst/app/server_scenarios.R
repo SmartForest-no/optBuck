@@ -1033,7 +1033,9 @@ function(instance, td, row, col, prop, value, cellProperties) {
     if (ncol(g) != ncol(ref) + 1L || nrow(g) != nrow(ref)) return()
     g <- g[, seq_len(ncol(ref)), drop = FALSE]
     a <- as.matrix(g); b <- as.matrix(ref)
-    chg <- which(!((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & abs(a - b) < 1e-9)), arr.ind = TRUE)
+    # The grid holds the values rounded to 4 decimals (33.3333): only a larger difference is an edit. Otherwise an
+    # untouched row of the same file class counts as changed and writes its old value back over the edit.
+    chg <- which(!((is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & abs(a - b) < 1e-3)), arr.ind = TRUE)
     err <- NULL
     for (k in seq_len(nrow(chg))) {
       r <- chg[k, 1L]; cc <- chg[k, 2L]

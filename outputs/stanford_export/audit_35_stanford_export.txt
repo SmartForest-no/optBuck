@@ -1,6 +1,6 @@
 ============================================================= 
   Audit: StanForD exports (R4 D6)
-  Run: 2026-12-02 11:49:10.462603
+  Run: 2026-12-02 13:12:20.129086
 ============================================================= 
 
 --- 01. The schemas ---
@@ -10,13 +10,13 @@
   [PASS  ] Check 02: An optBuck-made scenario exports a valid .pin with neutral values, unique ASCII ProductUserIDs, SpeciesGroupUserID Spruce/Pine and the export time as ModificationDate | 5 products | ids Sawlog,Pulpwood,Sawlog_2,Pulpwood_2,Sagtommer_Aas | XSD errors 0 
 
 --- 03. IDs and source elements survive ---
-  [PASS  ] Check 03: ProductUserID, SpeciesGroupUserID, ModificationDate, metadata, ManualFreeBuck, TopLogFreeBuck, ProductCondition and LimitationDefinition survive import -> .pin export; the export is valid | ids PULP_Pine,SAW_Spruce | species ids SE1_Tall_SoundKnot,SE1_Gran_Sound | XSD errors 0 
+  [PASS  ] Check 03: ProductUserID, SpeciesGroupUserID, ModificationDate, metadata, ManualFreeBuck, TopLogFreeBuck, ProductCondition and LimitationDefinition survive import -> .pin export; the export is valid | ids PULP_Pine,SAW_Spruce | species ids EX_Tall_A,EX_Gran_B | XSD errors 0 
 
 --- 04. Unique ProductUserIDs ---
   [PASS  ] Check 04: A copied assortment (same ProductUserID) gets _2; the original keeps its ID; all IDs are unique and the file is valid | ids PULP_Pine,SAW_Spruce,PULP_Pine_2 | XSD errors 0 
 
 --- 05. ModificationDate ---
-  [PASS  ] Check 05: Unchanged products keep the source ModificationDate; an edited price, an edited target or a missing fingerprint gives the export time | source 2025-10-22T17:56:46.413+02:00 / 2025-01-02T03:04:05.000+01:00 | price edited: 2026-12-02T11:49:12+01:00 / 2025-01-02T03:04:05.000+01:00 | target edited: 2025-10-22T17:56:46.413+02:00 / 2026-12-02T11:49:12+01:00 | no fingerprint: 2026-12-02T11:49:12+01:00 / 2026-12-02T11:49:12+01:00
+  [PASS  ] Check 05: Unchanged products keep the source ModificationDate; an edited price, an edited target or a missing fingerprint gives the export time | source 2001-02-03T04:05:06.007+01:00 / 2025-01-02T03:04:05.000+01:00 | price edited: 2026-12-02T13:12:22+01:00 / 2025-01-02T03:04:05.000+01:00 | target edited: 2001-02-03T04:05:06.007+01:00 / 2026-12-02T13:12:22+01:00 | no fingerprint: 2026-12-02T13:12:22+01:00 / 2026-12-02T13:12:22+01:00
 
 --- 06. The hidden source fields travel ---
   [PASS  ] Check 06: SourceXml and SourceFingerprint survive copy assortment, the scenario xlsx and a price edit; the copy exports the source ProductUserID | copied scenario ids Sawlog,Pulpwood,Sawlog_2,Pulpwood_2,SAW_Spruce | xlsx round trip TRUE | fingerprint after an unchanged grid write TRUE
@@ -25,27 +25,21 @@
   [PASS  ] Check 07: A grid edit sets all whole-cm rows of the same file class and length; a row without a class and a bulk edit change the cell only | class 180 length 30: rows 18/19 = 555/555, class 200 row 20 = 110, bulk edit row 19 = 100, row without class 21 length 40 = 999
 
 --- 08. The file's own diameter classes ---
-  [PASS  ] Check 08: The exported diameter classes are the file's own classes (a class wider than 1 cm stays one class) | source 30/50/70 ; 180/250/320 | exported 30/50/70 ; 180/250/320
+  [PASS  ] Check 08: The exported diameter classes are the file's own classes (a class wider than 1 cm stays one class) | source 40/60/80 ; 170/240/330 | exported 40/60/80 ; 170/240/330
 
 --- 12. An invalid ModificationDate ---
-  [PASS  ] Check 12: A stored ModificationDate that is not a valid xs:dateTime ('vasket') is replaced by the export time; the export is valid | dates 2025-10-22T17:56:46.413+02:00 / 2026-12-02T11:49:13+01:00 | XSD errors 0 
-  [REVIEW] Check 9: file5 import -> .pin -> import is identical, valid, IDs and dates survive | skipped: file5 (C:/optbuck_private/hpr/REDACTED28) is not available
-  [REVIEW] Check 10: file5 .hpr export is valid and keeps ProductUserIDs | skipped: file5 (C:/optbuck_private/hpr/REDACTED28) is not available
-  [REVIEW] Check 11: file5 .pin has the file's diameter classes and cell counts | skipped: file5 (C:/optbuck_private/hpr/REDACTED28) is not available
-  [REVIEW] Check 13: file5 .pin has exactly the source's diameter classes | skipped: file5 (C:/optbuck_private/hpr/REDACTED28) is not available
+  [PASS  ] Check 12: A stored ModificationDate that is not a valid xs:dateTime ('vasket') is replaced by the export time; the export is valid | dates 2001-02-03T04:05:06.007+01:00 / 2026-12-02T13:12:23+01:00 | XSD errors 0 
+  [PASS  ] Check 09: file5 import -> .pin export -> import gives identical prices, targets, classes and definitions; the .pin is valid; ProductUserIDs and ModificationDates survive | 21 assortments, identical cells 21, identical definitions 21 | ids from the source TRUE, unique | dates unchanged TRUE | XSD errors 0 
+  [PASS  ] Check 10: A file5 run's .hpr export is valid against the .hpr schema and keeps the ProductUserIDs | 10200 stems, 22132 logs | 23 ProductUserIDs, the 21 imported products' IDs all there TRUE, unique TRUE | XSD errors 0 
+  [PASS  ] Check 11: The exported file5 .pin has the file's own diameter classes (all classes with a priced cell, none that the file lacks) and a cell for every class and length | 21 products compared by ProductUserID, same classes 21, a cell per class and length 21
+  [PASS  ] Check 13: The exported file5 .pin has exactly the source's diameter class lower limits for every product (also classes without a whole-cm row); valid | 21 products compared, equal 21 | all equal | XSD errors 0 
 ============================================================= 
   AUDIT FINAL SUMMARY
 ============================================================= 
-  result n
-1   PASS 9
-2 REVIEW 4
+  result  n
+1   PASS 13
 
-  Verdict: ACCEPTED WITH REVIEW 
+  Verdict: PASS 
 ============================================================= 
-
-  [REVIEW] Check 9: file5 import -> .pin -> import is identical, valid, IDs and dates survive | skipped: file5 (C:/optbuck_private/hpr/REDACTED28) is not available 
-  [REVIEW] Check 10: file5 .hpr export is valid and keeps ProductUserIDs | skipped: file5 (C:/optbuck_private/hpr/REDACTED28) is not available 
-  [REVIEW] Check 11: file5 .pin has the file's diameter classes and cell counts | skipped: file5 (C:/optbuck_private/hpr/REDACTED28) is not available 
-  [REVIEW] Check 13: file5 .pin has exactly the source's diameter classes | skipped: file5 (C:/optbuck_private/hpr/REDACTED28) is not available 
 
 Audit CSV: <repo>/outputs/stanford_export/audit_35_stanford_export.csv

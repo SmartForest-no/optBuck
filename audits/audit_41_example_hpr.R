@@ -1,7 +1,8 @@
 # ==============================================================================
 # audits/audit_41_example_hpr.R  (2026-12-02; replaces the audit of the anonymised extract)
 #
-# Purpose : The example file inst/extdata/example.hpr, fully synthetic, made by data-raw/make_example_hpr.R.
+# Purpose : The shipped synthetic files: inst/extdata/example.hpr (data-raw/make_example_hpr.R) and the test
+#           fixtures in inst/extdata/inputs/test_fixtures/ (data-raw/make_test_fixtures.R).
 #
 # Checks  :
 #  1.  The file exists and is at most 5,000,000 bytes
@@ -15,10 +16,14 @@
 #  9.  Price tuning works on both sawlog products
 # 10.  .pin and .hpr round trips
 # 11.  Valid against the StanForD 2010 HarvestedProduction schema 3.1 (REVIEW when the schema is missing)
-# 12.  No price matrix, demand matrix or product definition equals or is a scaled copy of one in the private
-#      files (REVIEW without them)
+# 12.  No price matrix, demand matrix or product definition of the example or a fixture equals or is a
+#      scaled copy of one in the private files, the earlier optBuck package's example included (REVIEW without them)
 # 13.  No buyer, company, landowner, file-name or place word of the owner's files (private lists in
 #      C:/optbuck_private/example_check/, REVIEW without them) in any tracked text file
+# 14.  data-raw/make_test_fixtures.R reproduces every fixture byte-identically; no fixture generator reads a
+#      private or real file
+# 15.  No product name, ID, group, grade name or date of the example or a fixture is one of the private files',
+#      apart from the generic words listed below (REVIEW without them)
 #
 # Verdict : PASS / ACCEPTED WITH REVIEW / FAIL (helpers_audit.R)
 # Outputs : outputs/example_hpr/audit_41_example_hpr.{csv,txt}
@@ -168,14 +173,18 @@ if (file.exists(xsd)) {
 # No price matrix, demand matrix or product definition of the example equals, or is a scaled copy of, one in the private files.
 pf <- c(list.files("C:/optbuck_private/hpr", pattern = "\\.hpr$", full.names = TRUE),
         list.files("C:/optbuck_private/pin", pattern = "\\.pin$", full.names = TRUE, recursive = TRUE, ignore.case = TRUE))
-c12 <- "Check 12: no price matrix, demand matrix or product definition equals or is a scaled copy of one in the private files"
+pf <- c(pf, Filter(file.exists, "C:/optbuck_private/optBuck_old/inst/extdata/example.hpr"))   # the source of the former fixtures
+fx_dir <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures")
+fx <- sort(list.files(fx_dir, full.names = TRUE))
+c12 <- "Check 12: no price matrix, demand matrix or product definition of the example or a fixture equals or is a scaled copy of one in the private files"
 if (length(pf)) {
   mat <- function(p, col) {
     c <- p$cells[!is.na(p$cells$d_mm) & !is.na(p$cells$l_cm), ]
     if (!nrow(c)) return(NULL)
     tapply(c[[col]], list(c$d_mm, c$l_cm), function(x) x[1L])
   }
-  mine <- h$products
+  mine <- c(h$products, unlist(lapply(fx, function(f) { q <- read_product_file(f, basename(f)); if (isTRUE(q$ok)) unname(q$products) else list() }), recursive = FALSE))
+  mine <- mine[!duplicated(lapply(mine, function(p) list(p$cells, p$dia_classes, p$len_classes)))]
   theirs <- unlist(lapply(pf, function(f) { q <- read_product_file(f, basename(f)); if (isTRUE(q$ok)) unname(q$products) else list() }), recursive = FALSE)
   # a scaled copy: some block of the private matrix, the size of ours, is ours times one factor (within the rounding to 5)
   scaled_block <- function(a, b) {
@@ -192,7 +201,8 @@ if (length(pf)) {
       u <- is.finite(a) & is.finite(s) & a > 0 & s > 0
       if (sum(u) < 6L || length(unique(a[u])) < 3L) next
       k <- sum(a[u] * s[u]) / sum(s[u]^2)
-      if (max(abs(a[u] - k * s[u])) <= 2.5) return(TRUE)
+      # rounding allowance: to 5 on prices of several hundred (2.5), to whole numbers on small ones (0.5)
+      if (max(abs(a[u] - k * s[u])) <= min(2.5, max(0.5, 0.005 * mean(a[u])))) return(TRUE)
     }
     FALSE
   }
@@ -208,10 +218,48 @@ if (length(pf)) {
     hit_dist <- hit_dist + sum(rows_of(mat(p, "dist")) %in% their_dist)
     hit_def <- hit_def + sum(vapply(theirs, function(q) identical(def_id(p), def_id(q)), NA))
   }
-  rec(c12, ok(length(theirs) > 0L && hit_price == 0L && hit_dist == 0L && hit_def == 0L),
+  rec(c12, ok(length(theirs) > 0L && length(mine) > 20L && hit_price == 0L && hit_dist == 0L && hit_def == 0L),
       sprintf("%d products against %d of %d private files: scaled or equal price blocks %d, equal demand rows %d, equal class definitions %d",
               length(mine), length(theirs), length(pf), hit_price, hit_dist, hit_def))
 } else rec(c12, REVIEW, "the private files are not on this machine: skipped")
+
+# ---- 14 -----------------------------------------------------------------------------------------
+tmpd <- tempfile("fixtures"); dir.create(tmpd)
+st14 <- system2(file.path(R.home("bin"), "Rscript"), c(shQuote(file.path(root_dir, "data-raw", "make_test_fixtures.R")), shQuote(tmpd)), stdout = FALSE, stderr = FALSE)
+made <- sort(list.files(tmpd))
+differ <- basename(fx)[!vapply(basename(fx), function(n) n %in% made && identical(bytes(file.path(tmpd, n)), bytes(file.path(fx_dir, n))), NA)]
+gens <- list.files(file.path(root_dir, "data-raw"), pattern = "^make_.*[.]R$", full.names = TRUE)
+gcode <- unlist(lapply(gens, function(f) { x <- readLines(f, warn = FALSE, encoding = "UTF-8"); x[!grepl("^\\s*#", x)] }))
+priv_reads <- grep("optbuck_private|private_hpr|commandArgs\\(TRUE\\)\\[1", gcode, value = TRUE)
+rec("Check 14: data-raw/make_test_fixtures.R reproduces every fixture byte-identically; no generator reads a private or real file",
+    ok(st14 == 0L && length(fx) > 0L && identical(made, basename(fx)) && length(differ) == 0L && length(priv_reads) == 0L),
+    sprintf("%d fixtures, %d rebuilt, differ: %s | generator lines reading private files: %d", length(fx), length(made),
+            if (length(differ)) paste(differ, collapse = ", ") else "none", length(priv_reads)))
+unlink(tmpd, recursive = TRUE)
+
+# ---- 15 -----------------------------------------------------------------------------------------
+c15 <- "Check 15: no product name, ID, group, grade name or date of the example or a fixture is one of the private files' (generic words apart)"
+if (length(pf)) {
+  head_text <- function(f) {
+    b <- if (grepl("[.]pin$", f, ignore.case = TRUE)) .hpr_read_clean(f) else .hpr_clean_bytes(.hpr_prefix(f)$bytes)
+    x <- rawToChar(b); Encoding(x) <- "bytes"; x
+  }
+  TAGS <- paste0("ProductName|ProductUserID|SpeciesGroupUserID|SpeciesGroupName|GradeName|ProductGroupName|BusinessName|BusinessID|",
+                 "ProductInfo|CreationDate|ModificationDate|SenderApplication|ProductKey|SpeciesGroupKey|CountryCode|ObjectName")
+  vals <- function(x) {
+    m <- regmatches(x, gregexpr(sprintf("<(%s)(\\s[^>]*)?>[^<]+<", TAGS), x, perl = TRUE, useBytes = TRUE))[[1L]]
+    v <- trimws(sub("^<[^>]*>([^<]*)<$", "\\1", m, useBytes = TRUE)); Encoding(v) <- "UTF-8"
+    unique(paste(sub("^<([A-Za-z]+).*$", "\\1", m, useBytes = TRUE), v, sep = "="))
+  }
+  # Words every Norwegian file uses, the StanForD key of the unclassified product, and Norway's country code.
+  GENERIC <- c("SpeciesGroupName=Gran", "SpeciesGroupName=Furu", "SpeciesGroupName=Spruce", "ProductGroupName=T\u00f8mmer",
+               "ProductGroupName=Massevirke", "ProductKey=999999", "ProductName=Unclassified", "CountryCode=578")
+  theirs_v <- unique(unlist(lapply(pf, function(f) vals(head_text(f)))))
+  mine_v <- unlist(lapply(c(ex, fx), function(f) { x <- readChar(f, file.size(f), useBytes = TRUE); Encoding(x) <- "bytes"; vals(x) }))
+  hit <- setdiff(intersect(unique(mine_v), theirs_v), GENERIC)
+  rec(c15, ok(length(theirs_v) > 0L && length(hit) == 0L),
+      sprintf("%d distinct values against %d in the private files; shared beyond the generic words: %d", length(unique(mine_v)), length(theirs_v), length(hit)))
+} else rec(c15, REVIEW, "the private files are not on this machine: skipped")
 
 # ---- 13 -----------------------------------------------------------------------------------------
 # No buyer, company, landowner, file-name or place word of the original files in any tracked text file. The words are in private files

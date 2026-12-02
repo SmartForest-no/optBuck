@@ -1,6 +1,6 @@
 ============================================================= 
   Audit: the synthetic example file inst/extdata/example.hpr
-  Run: 2026-12-02 11:49:59.454387
+  Run: 2026-12-02 13:37:57.398493
 ============================================================= 
   [PASS  ] Check 01: example.hpr exists and is at most 5,000,000 bytes | 4,761,257 bytes
   [PASS  ] Check 02: data-raw/make_example_hpr.R reproduces example.hpr byte-identically | exit status 0, 4,761,257 bytes
@@ -13,13 +13,15 @@
   [PASS  ] Check 09: price tuning works on both sawlog products (spruce and pine) and raises the degree of fit | spruce_sagtommer_gran FG 54.4 -> 67.3; pine_sagtommer_furu FG 36.2 -> 78.4
   [PASS  ] Check 10: .pin and .hpr round trips keep the prices and the simulated logs | pin TRUE, hpr TRUE (1749 selected logs, 1750 read back, 1 of them gap logs)
   [PASS  ] Check 11: valid against the StanForD 2010 HarvestedProduction schema 3.1 | errors: 0
-  [PASS  ] Check 12: no price matrix, demand matrix or product definition equals or is a scaled copy of one in the private files | 7 products against 86 of 7 private files: scaled or equal price blocks 0, equal demand rows 0, equal class definitions 0
+  [PASS  ] Check 12: no price matrix, demand matrix or product definition of the example or a fixture equals or is a scaled copy of one in the private files | 22 products against 94 of 8 private files: scaled or equal price blocks 0, equal demand rows 0, equal class definitions 0
+  [PASS  ] Check 14: data-raw/make_test_fixtures.R reproduces every fixture byte-identically; no generator reads a private or real file | 14 fixtures, 14 rebuilt, differ: none | generator lines reading private files: 0
+  [PASS  ] Check 15: no product name, ID, group, grade name or date of the example or a fixture is one of the private files' (generic words apart) | 107 distinct values against 412 in the private files; shared beyond the generic words: 0
   [PASS  ] Check 13: no buyer, company, landowner, file-name or place word of the original files in any tracked text file | 42 words searched in 302 tracked files; files with a hit: 0
 ============================================================= 
   AUDIT FINAL SUMMARY
 ============================================================= 
   result  n
-1   PASS 13
+1   PASS 15
 
   Verdict: PASS 
 ============================================================= 
