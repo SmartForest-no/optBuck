@@ -2,7 +2,7 @@
 test_that("the Swedish Zacco bark function of the file reproduces the recorded under-bark diameters", {
   f <- system.file("extdata", "example.hpr", package = "optBuck"); skip_if(!nzchar(f))
   h <- read_hpr(f); expect_true(isTRUE(h$ok))
-  expect_true(all(h$species$bark_category == "Swedish Zacco"))
+  expect_equal(h$species$bark_category, c("Swedish Zacco", "Swedish Zacco", "None"))   # spruce, pine, broadleaf
   expect_true(all(is.finite(h$species$bark_a) & is.finite(h$species$bark_b)))
   rl <- read_hpr_logs(f, defs = h); lg <- rl$logs
   sp <- h$species[match(lg$species_key, h$species$key), ]
