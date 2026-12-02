@@ -3,13 +3,13 @@ test_that("the instruction of an .hpr file is read", {
   expect_true(h$ok)
   expect_equal(nrow(h$species), 4L)
   expect_equal(h$unclassified_keys, "999999")
-  expect_true(all(c("8019", "8015") %in% names(h$products)))
+  expect_true(all(c("5204", "5201") %in% names(h$products)))
 })
 
 test_that("permitted grades are listed per product", {
   g <- hpr_permitted_grades(read_hpr(fixture("hpr_example_synthetic.hpr")))
   expect_true(all(c("ProductKey", "grade") %in% names(g)))
-  expect_setequal(g$grade[g$ProductKey == "8019"], c(1, 2))
+  expect_setequal(g$grade[g$ProductKey == "5204"], c(2, 3))
 })
 
 test_that("recorded logs are read with recorded or cumulative start positions", {
@@ -21,7 +21,7 @@ test_that("recorded logs are read with recorded or cumulative start positions", 
   expect_equal(sum(d$waste), 5L)                       # the unclassified product
   expect_equal(sum(d$manual), 8L)                      # not "Automatic" or "Spinning"
   s3 <- d[d$stem_key == "3", ]
-  expect_equal(s3$StartPos, c(0, 490))                 # not recorded: cumulative lengths
+  expect_equal(s3$StartPos, c(0, 480))                 # not recorded: cumulative lengths
   expect_false(any(s3$start_recorded))
 })
 

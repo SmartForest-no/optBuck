@@ -1,55 +1,55 @@
 ============================================================= 
   Audit: bucking check (roadmap 8, tab 5)
-  Run: 2026-11-23 11:45:18.110348
+  Run: 2026-12-02 13:16:31.337701
 ============================================================= 
 
 --- 01. Reader ---
-  [PASS  ] Check 01: 16 recorded logs of 9 stems; 5 waste logs (the unclassified product); manual = not Automatic/Spinning (8); StartPos = cumulative lengths when not recorded; the multi-tree stem is read and left out | logs 16, stems 9, waste 5, manual 8, stem 3 starts 0/490, excluded 7,9
+  [PASS  ] Check 01: 16 recorded logs of 9 stems; 5 waste logs (the unclassified product); manual = not Automatic/Spinning (8); StartPos = cumulative lengths when not recorded; the multi-tree stem is read and left out | logs 16, stems 9, waste 5, manual 8, stem 3 starts 0/480, excluded 7,9
 
 --- 02. Unclassified product by definition ---
-  [PASS  ] Check 02: with the unclassified product numbered 2147483647 the waste logs and every figure are the same | waste logs 5; recorded 443.4750 vs 443.4750
+  [PASS  ] Check 02: with the unclassified product numbered 2147483647 the waste logs and every figure are the same | waste logs 5; recorded 462.0065 vs 462.0065
 
 --- 03. Recorded = best possible ---
-  [PASS  ] Check 03: stems 1, 5 and 6 are recorded as the best bucking: yield index exactly 1; the recorded log of stem 1 has the same price volume, price class, price and value as the optimiser's candidate (1e-12) | yield 1 1 1 | recorded value 60.8270000000, optimiser 60.8270000000
+  [PASS  ] Check 03: stems 1, 5 and 6 are recorded as the best bucking: yield index exactly 1; the recorded log of stem 1 has the same price volume, price class, price and value as the optimiser's candidate (1e-12) | yield 1 1 1 | recorded value 40.7898400000, optimiser 40.7898400000
 
 --- 04. Hand value of a worse recorded bucking ---
-  [PASS  ] Check 04: stem 2 (pulpwood 520 instead of a sawlog): the recorded value = hand-summed solid volume x the file's own price cell; yield index = that value / the best value | hand 28.12725435 (volume 0.16545444 x 170) vs 28.12725435; yield 0.462414
+  [PASS  ] Check 04: stem 2 (pulpwood 380 instead of a sawlog): the recorded value = hand-summed solid volume x the file's own price cell; yield index = that value / the best value | hand 38.06046272 (volume 0.14638640 x 260) vs 38.06046272; yield 0.933087
 
 --- 05. Manual-only cell and unpriced log ---
-  [PASS  ] Check 05: the log in a 'manual only' cell is valued with the file's price (300 NOK/m3) while the best bucking never cuts that cell; the 130 cm log has no price: 0, flagged outside, counted and listed per product with its share of the product's recorded volume | prices 300/NA | values 36.084/0 | unpriced 1 | best lengths 490 | share 4.27 %
+  [PASS  ] Check 05: the log in a 'manual only' cell is valued with the file's price; the 130 cm log has no price: 0, flagged outside, counted and listed per product with its share of the product's recorded volume | prices 460/NA | values 53.5716/0 | unpriced 1 | best lengths 360 | share 4.36 %
 
 --- 06. Waste zone ---
-  [PASS  ] Check 06: the recorded waste log [430, 530) is a defect zone (cells 430..520); with the rule the best bucking of stem 6 is the recorded one (yield 1), without it the best is strictly higher | zone cells 430,440,450,460,470,480,490,500,510,520 | best with 99.4086, without 103.9603
+  [PASS  ] Check 06: the recorded waste log [420, 520) is a defect zone (cells 420..510); with the rule the best bucking of stem 6 is the recorded one (yield 1), without it the best is strictly higher | zone cells 420,430,440,450,460,470,480,490,500,510 | best with 76.1785, without 85.1913
 
 --- 07. Possible broken top ---
-  [PASS  ] Check 07: stem 5 (profile ends at 340 mm) is flagged as a possible broken top and kept, never excluded; the key-figure row 'without_broken' is the yield index of the other stems | flagged 5 | kept TRUE | without_broken 0.845883 over 6 stems
+  [PASS  ] Check 07: stem 5 (profile ends at 336 mm) is flagged as a possible broken top and kept, never excluded; the key-figure row 'without_broken' is the yield index of the other stems | flagged 5 | kept TRUE | without_broken 0.992933 over 6 stems
 
 --- 08. Manual cuts ---
-  [PASS  ] Check 08: manual cuts 7 of 14 logs (the multi-tree log is not counted), 1 of 4 sawlogs, 1 of 4 butt sawlogs; the yield index with and without manual cuts follows the stems | all 0.500 sawlogs 0.250 butt 0.250 | with 0.7620 without 1.0000
+  [PASS  ] Check 08: manual cuts 7 of 14 logs (the multi-tree log is not counted), 1 of 4 sawlogs, 1 of 4 butt sawlogs; the yield index with and without manual cuts follows the stems | all 0.500 sawlogs 0.250 butt 0.250 | with 0.9888 without 1.0000
 
 --- 09. Only the products the harvester used ---
-  [PASS  ] Check 09: by default (no box) the best possible bucking uses only the products the harvester cut a log of; against all products of the file its value is lower (stem 3 no longer uses Kubb), the recorded value is the same, no unused product is in the best bucking | products 3 of 6 | best 517.4478 vs 576.2787 | yield 0.8570 vs 0.7695
+  [PASS  ] Check 09: by default (no box) the best possible bucking uses only the products the harvester cut a log of; against all products of the file its value is lower (stem 3 no longer uses Kubb), the recorded value is the same, no unused product is in the best bucking | products 3 of 6 | best 464.7359 vs 495.3143 | yield 0.9941 vs 0.9328
 
 --- 10. File without stem profiles ---
-  [PASS  ] Check 10: a file with logs but no StemDiameters gives estimated, labelled profiles (best possible bucking); without DBH only the recorded tables and manual-cut shares (no_profile) | no DBH: no_profile TRUE | recorded products 4 | manual share 0.500 || with DBH: 8 estimated, yield 0.864
+  [PASS  ] Check 10: a file with logs but no StemDiameters gives estimated, labelled profiles (best possible bucking); without DBH only the recorded tables and manual-cut shares (no_profile) | no DBH: no_profile TRUE | recorded products 4 | manual share 0.500 || with DBH: 7 estimated, yield 0.985
 
 --- 11. Three stages ---
-  [PASS  ] Check 11: prepare, buck_job() and finish (the stages of the app's background job) give the same tables as one call | prep class check_prep | yield 0.857043065232 vs 0.857043065232
+  [PASS  ] Check 11: prepare, buck_job() and finish (the stages of the app's background job) give the same tables as one call | prep class check_prep | yield 0.994127035650 vs 0.994127035650
 
 --- 12. Workers ---
-  [PASS  ] Check 12: results are identical with 1 and 4 workers | yield 0.857043065232 / 0.857043065232
+  [PASS  ] Check 12: results are identical with 1 and 4 workers | yield 0.994127035650 / 0.994127035650
 
 --- 13. Privacy ---
   [PASS  ] Check 13: the fixture has no coordinate or contact element and no invented-looking name
 
 --- 15. Manual-only cells for the best possible bucking ---
-  [PASS  ] Check 15: when every sawlog price cell is 'Only logs bucked manually allowed' the best possible bucking in the analysis may still use them with the file's price (stem 1: 60.827 as with free cells), the simulator's rule (manual_ok = FALSE) cannot (best value falls below 30); the recorded valuation is the same | stem 1 best: manual cells allowed 60.8270, not allowed 25.5379
+  [PASS  ] Check 15: when every sawlog price cell is 'Only logs bucked manually allowed' the best possible bucking in the analysis may still use them with the file's price (stem 1: the same best value), the simulator's rule (manual_ok = FALSE) cannot (the best value falls); the recorded valuation is the same | stem 1 best: manual cells allowed 40.7898, not allowed 36.0817
 
 --- 16. Incomplete stems ---
   [PASS  ] Check 16: stem 9 (one 100 cm waste log on 800 cm of profile) is left out as incomplete (n_incomplete 1, shown as 'left out'); the multi-tree stem is not counted as left out because of deviating data; the reason translates | reason 'recorded logs cover less than half of the measured stem' | incomplete 1 | left out 1
 
 --- 17. The PDF report ---
-  [PASS  ] Check 17: The PDF report (A4, cairo) is created in Norsk and English and contains the file name, the title, the date, the translated sections (æøå intact) and the 'left out' line | pages 3/3, bytes 59219/61897
+  [PASS  ] Check 17: The PDF report (A4, cairo) is created in Norsk and English and contains the file name, the title, the date, the translated sections (æøå intact) and the 'left out' line | pages 3/3, bytes 58856/61374
 
 --- 14. NFI stem profiles on demand ---
   [PASS  ] Check 14: no cache in an empty folder; building three plots in chunks (progress called per chunk, ending at the total) gives exactly the profiles of the existing cache (every diameter equal) | rows 5867 vs 5867 | progress 0/43

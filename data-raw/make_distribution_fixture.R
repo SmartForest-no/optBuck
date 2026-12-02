@@ -1,19 +1,19 @@
 # ==============================================================================
-# scripts/make_distribution_fixture.R
+# data-raw/make_distribution_fixture.R
 #
 # Purpose : Build the small synthetic product files audit 34 reads (Phase 7a):
 #             inputs/test_fixtures/distribution_synthetic.hpr  (.hpr, no stems)
 #             inputs/test_fixtures/distribution_synthetic.pin  (.pin)
 #           Both hold the same two products per species group:
-#             "Spruce Sawlog"  with a LengthDistributionDefinition and a target
+#             "Spruce Timber"  with a LengthDistributionDefinition and a target
 #                              Distribution per cell (30 / 45 / 25 on three
 #                              lengths, 0 on the shortest; one diameter class
 #                              has 20 / 50 / 30)
-#             "Spruce Pulpwood" without any distribution data
+#             "Spruce Fibre" without any distribution data
 #
 # Privacy : everything is invented here from literals; no real file is read.
 #
-# Usage   : Rscript scripts/make_distribution_fixture.R
+# Usage   : Rscript data-raw/make_distribution_fixture.R
 # ==============================================================================
 
 root <- local({
@@ -21,7 +21,7 @@ root <- local({
   while (!file.exists(file.path(d, "R", "helpers_paths.R")) && dirname(d) != d) d <- dirname(d)
   d
 })
-dir <- file.path(root, "inst", "extdata", "inputs", "test_fixtures")
+dir <- Sys.getenv("OPTBUCK_FIXTURE_DIR", file.path(root, "inst", "extdata", "inputs", "test_fixtures"))
 
 classes <- function(x) paste0("<DiameterClass><DiameterClassLowerLimit>", x, "</DiameterClassLowerLimit></DiameterClass>", collapse = "")
 lclasses <- function(x) paste0("<LengthClass><LengthClassLowerLimit>", x, "</LengthClassLowerLimit><LengthClassMargin>0</LengthClassMargin></LengthClass>", collapse = "")
@@ -61,10 +61,10 @@ hpr <- paste0(
   'xmlns="urn:skogforsk:stanford2010"><Machine>',
   "<SpeciesGroupDefinition><SpeciesGroupKey>1</SpeciesGroupKey><SpeciesGroupName>Spruce</SpeciesGroupName></SpeciesGroupDefinition>",
   "<ProductDefinition><ProductKey>101</ProductKey><ClassifiedProductDefinition>",
-  body("Spruce Sawlog", "Sawlog", saw_d, saw_l, 600, saw_cells, ld_xml, "<SpeciesGroupKey>1</SpeciesGroupKey>"),
+  body("Spruce Timber", "Sawlog", saw_d, saw_l, 600, saw_cells, ld_xml, "<SpeciesGroupKey>1</SpeciesGroupKey>"),
   "</ClassifiedProductDefinition></ProductDefinition>",
   "<ProductDefinition><ProductKey>102</ProductKey><ClassifiedProductDefinition>",
-  body("Spruce Pulpwood", "Pulpwood", pulp_d, pulp_l, 300, pulp_cells, "", "<SpeciesGroupKey>1</SpeciesGroupKey>"),
+  body("Spruce Fibre", "Pulpwood", pulp_d, pulp_l, 300, pulp_cells, "", "<SpeciesGroupKey>1</SpeciesGroupKey>"),
   "</ClassifiedProductDefinition></ProductDefinition>",
   "</Machine></HarvestedProduction>\n")
 
@@ -73,11 +73,11 @@ pin <- paste0(
   '<?xml version="1.0" encoding="utf-8"?>\n',
   '<ProductInstruction messageType="pin" diameterUnit="mm" lengthUnit="cm" version="3.3" ',
   'xmlns="urn:skogforsk:stanford2010">',
-  "<ProductDefinition><ProductUserID>SS1</ProductUserID><ClassifiedProductDefinition>",
-  body("Spruce Sawlog", "Sawlog", saw_d, saw_l, 600, saw_cells, ld_xml, "<SpeciesGroupUserID>Spruce</SpeciesGroupUserID>"),
+  "<ProductDefinition><ProductUserID>EXT1</ProductUserID><ClassifiedProductDefinition>",
+  body("Spruce Timber", "Sawlog", saw_d, saw_l, 600, saw_cells, ld_xml, "<SpeciesGroupUserID>EX_Spruce</SpeciesGroupUserID>"),
   "</ClassifiedProductDefinition></ProductDefinition>",
-  "<ProductDefinition><ProductUserID>SP1</ProductUserID><ClassifiedProductDefinition>",
-  body("Spruce Pulpwood", "Pulpwood", pulp_d, pulp_l, 300, pulp_cells, "", "<SpeciesGroupUserID>Spruce</SpeciesGroupUserID>"),
+  "<ProductDefinition><ProductUserID>EXF1</ProductUserID><ClassifiedProductDefinition>",
+  body("Spruce Fibre", "Pulpwood", pulp_d, pulp_l, 300, pulp_cells, "", "<SpeciesGroupUserID>EX_Spruce</SpeciesGroupUserID>"),
   "</ClassifiedProductDefinition></ProductDefinition>",
   "</ProductInstruction>\n")
 

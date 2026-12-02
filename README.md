@@ -18,8 +18,9 @@ remotes::install_github("SmartForest-no/optBuck", upgrade = "never")
 optBuck::run_app()
 ```
 
-To try it, use `example.hpr`, an anonymised extract of a real harvester file
-(376 stems) that comes with the package:
+To try it, use `example.hpr`, a synthetic harvester file that comes with the package: 610 invented stems
+(spruce, pine and a few broadleaf) with stem grades, invented assortments, prices and demand matrices, and the
+logs of a simulated operator. None of it comes from a real file.
 
 ```r
 system.file("extdata", "example.hpr", package = "optBuck")
@@ -75,7 +76,7 @@ library(optBuck)
 f <- system.file("extdata", "example.hpr", package = "optBuck")
 
 defs <- read_hpr(f)                      # products, prices and species groups of the file
-x <- bucking_check(f)                    # recorded against best possible bucking (about 10 s)
+x <- bucking_check(f)                    # recorded against best possible bucking (about 15 s)
 x$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")]
 
 r <- buck_hpr(f, workers = 1)            # best bucking of the measured stems under the file's instruction

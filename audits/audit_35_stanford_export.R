@@ -15,7 +15,7 @@
 #           licence text and are never committed. Checks that need them are
 #           REVIEW when they are missing.
 #
-# Private : C:/optbuck_private/hpr/REDACTED28 (file5) for checks 9-11 (REVIEW
+# Private : file5 (named in C:/optbuck_private/hpr_files.csv) for checks 9-11 (REVIEW
 #           when missing). Checks 1-8 use the synthetic pin_full_synthetic.pin
 #           and the app's default assortments only.
 #
@@ -105,7 +105,7 @@ XSD_DIR <- "C:/optbuck_private/stanford_xsd"
 XSD_PIN <- file.path(XSD_DIR, "v33", "ProductInstruction_V3p3.xsd")
 XSD_HPR <- file.path(XSD_DIR, "v31", "HarvestedProduction_V3p1.xsd")
 have_xsd <- file.exists(XSD_PIN) && file.exists(XSD_HPR)
-F5 <- "C:/optbuck_private/hpr/REDACTED28"
+F5 <- private_hpr("file5")                                   # C:/optbuck_private/hpr_files.csv
 have5 <- file.exists(F5)
 FULL <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "pin_full_synthetic.pin")
 
@@ -218,7 +218,7 @@ k_s <- assortment_table_keys(defs3)[match("Spruce Sawlog Full", defs3$Name)]
 k_p <- assortment_table_keys(defs3)[match("Pine Pulpwood Full", defs3$Name)]
 defs5 <- defs3; is5 <- match(k_s, assortment_table_keys(defs5))
 defs5$SourceXml[is5] <- sub("<src>", "<src><md>2025-01-02T03:04:05.000+01:00</md>", defs5$SourceXml[is5], fixed = TRUE)
-src_md <- c(`Pine Pulpwood Full` = "2025-10-22T17:56:46.413+02:00", `Spruce Sawlog Full` = "2025-01-02T03:04:05.000+01:00")
+src_md <- c(`Pine Pulpwood Full` = "2001-02-03T04:05:06.007+01:00", `Spruce Sawlog Full` = "2025-01-02T03:04:05.000+01:00")
 t0 <- Sys.time()
 md_a <- by_name(doc_of(pin_of(defs5, pm3)$path), "ModificationDate")
 # (b) one price edited (pine); (c) one target edited (spruce); (d) no fingerprint
@@ -330,7 +330,11 @@ if (!have5) {
   }, NA)
   fields <- c("MinTopDiameter_cm", "MaxTopDiameter_cm", "MaxButtDiameter_cm", "MinLength_cm", "MaxLength_cm",
               "VolumeDiameterCategory", "DiameterTopPosition_cm", "PermittedGrades", DISTRIBUTION_DEF_COLS)
-  same_def <- vapply(com, function(k) isTRUE(all.equal(sc5$defs[match(k, k5), fields], back$defs[match(k, kb), fields],
+  # A product without a demand matrix is written with DistributionAllowed false (0.3.3), whatever the source said.
+  want_def <- sc5$defs
+  no_dem <- vapply(k5, function(k) !dist_has_target(pm5, k), NA)
+  want_def$DistributionAllowed[which(no_dem & want_def$DistributionAllowed %in% TRUE)] <- FALSE
+  same_def <- vapply(com, function(k) isTRUE(all.equal(want_def[match(k, k5), fields], back$defs[match(k, kb), fields],
                                                         check.attributes = FALSE)), NA)
   # The source's own values, from the product texts read_hpr() keeps (not a parse of the 141 MB file).
   src_uid <- sort(vapply(h5$products, function(p) { x <- .hx_text(p$src_uid, "ProductUserID"); Encoding(x) <- "UTF-8"; x }, ""))

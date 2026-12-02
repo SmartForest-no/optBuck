@@ -1,7 +1,7 @@
 # ==============================================================================
 # scripts/readme_screenshots.R: screenshots for README.md (man/figures/).
-# Uses only the anonymised inst/extdata/example.hpr. 2x device scale, cropped to
-# the relevant panel; scenario B has a lower sawlog price so the comparison shows.
+# Uses only the synthetic inst/extdata/example.hpr. 2x device scale, cropped to
+# the relevant panel; scenario B has a flat spruce sawlog price so the comparison shows.
 #   Rscript scripts/readme_screenshots.R
 # ==============================================================================
 root <- normalizePath(getwd(), winslash = "/")
@@ -36,11 +36,11 @@ res <- tryCatch({
   nav("stems")
   app$set_inputs(tree_source = "hpr", wait_ = FALSE); app$wait_for_idle()
   app$upload_file(hs_upload = ex)
-  app$wait_for_js("document.querySelector('#hs_validation') && /376/.test(document.querySelector('#hs_validation').innerText)", timeout = 120000)
+  app$wait_for_js("document.querySelector('#hs_validation') && /610/.test(document.querySelector('#hs_validation').innerText)", timeout = 120000)
   app$wait_for_idle(); Sys.sleep(2)
-  # Scenario B: a lower sawlog price (flat 600 NOK/m3 for the spruce sawlog).
+  # Scenario B: a flat price (600 NOK/m3) for the spruce sawlog.
   nav("prices")
-  app$run_js("var r = Array.from(document.querySelectorAll('#tbl_asm_b .rt-tbody .rt-tr')).find(function(x){ return /140/.test(x.innerText); }); if (r) r.click();")
+  app$run_js("var r = Array.from(document.querySelectorAll('#tbl_asm_b .rt-tbody .rt-tr')).find(function(x){ return /Sagt.mmer gran/.test(x.innerText); }); if (r) r.click();")
   app$wait_for_idle(); Sys.sleep(1)
   app$click("asm_edit_b"); app$wait_for_idle(); Sys.sleep(1)
   app$set_inputs(asm_price_type = "flat", wait_ = FALSE); app$wait_for_idle()

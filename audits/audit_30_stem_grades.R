@@ -3,7 +3,7 @@
 #
 # Purpose : Stem grades and cut at grade changes for .hpr stems (roadmap
 #           Phase 6, 2026-10-28). On inputs/test_fixtures/hpr_grades_synthetic.hpr
-#           (invented stems, scripts/make_hpr_grades_fixture.R):
+#           (invented stems, data-raw/make_hpr_grades_fixture.R):
 #   1  The parser reads StemGrade/GradeValue (start, value) per stem; the grade
 #      grid on the 10 cm profile grid (a start of 295 snaps to 300).
 #   2  A stem without StemGrade gets the species group's StartGrade (also
@@ -79,14 +79,14 @@ cat(sprintf("  Run: %s\n", Sys.time()), file = audit_txt, append = TRUE)
 cat(paste(rep("=", 61), collapse = ""), "\n", file = audit_txt, append = TRUE)
 
 FIXTURE <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_grades_synthetic.hpr")
-MAP <- c("445" = "pine", "446" = "spruce", "447" = "none", "448" = "none")
+MAP <- c("21" = "pine", "22" = "spruce", "23" = "none", "24" = "none")
 OFF <- list(use_grades = FALSE, cut_at_changes = FALSE)
 USE <- list(use_grades = TRUE,  cut_at_changes = FALSE)
 CUT <- list(use_grades = FALSE, cut_at_changes = TRUE)
 BOTH <- list(use_grades = TRUE, cut_at_changes = TRUE)
 
 hp <- read_hpr(FIXTURE)
-sc <- hpr_to_scenario(hp, c("445" = "pine", "446" = "spruce", "447" = "not used", "448" = "not used"))
+sc <- hpr_to_scenario(hp, c("21" = "pine", "22" = "spruce", "23" = "not used", "24" = "not used"))
 st <- read_hpr_stems(FIXTURE)
 pr <- hpr_stem_profiles(st, MAP, grades = TRUE)
 pr0 <- hpr_stem_profiles(st, MAP)                       # no grades requested
@@ -114,13 +114,13 @@ runs_of <- function(prep, id) { p <- prep$profiles[prep$profiles$treid == id, ];
 section("1. Grades read and put on the grid")
 ok1a <- length(st$gval) == 8L && identical(sort(unique(st$gidx)), c(1L, 2L, 4L, 5L)) &&
   identical(as.numeric(st$gpos[st$gidx == 2L]), c(0, 500, 800)) &&
-  identical(as.numeric(st$gval[st$gidx == 2L]), c(2, 3, 2))
-rec("Check 1a: 8 grades on 4 of the 5 stems, with starts and values (stem 102: 2 from 0, 3 from 500, 2 from 800)",
+  identical(as.numeric(st$gval[st$gidx == 2L]), c(3, 4, 3))
+rec("Check 1a: 8 grades on 4 of the 5 stems, with starts and values (stem 102: 3 from 0, 4 from 500, 3 from 800)",
     ok(ok1a), sprintf("%d grades, stems with grades %s", length(st$gval), paste(sort(unique(st$gidx)), collapse = ",")))
 r101 <- runs_of(pr, "101"); r102 <- runs_of(pr, "102"); r104 <- runs_of(pr, "104")
-ok1b <- identical(unname(r101), c(300, 1510)) && identical(names(r101), c("7", "2")) &&
-  identical(unname(r102), c(500, 300, 1010)) && identical(names(r102), c("2", "3", "2")) &&
-  identical(unname(r104), c(300, 1510)) && identical(names(r104), c("2", "7"))
+ok1b <- identical(unname(r101), c(300, 1510)) && identical(names(r101), c("6", "3")) &&
+  identical(unname(r102), c(500, 300, 1010)) && identical(names(r102), c("3", "4", "3")) &&
+  identical(unname(r104), c(300, 1510)) && identical(names(r104), c("3", "6"))
 rec("Check 1b: grade runs on the 10 cm grid; a start at 295 cm (stem 104) snaps to 300",
     ok(ok1b), sprintf("101 %s | 102 %s | 104 %s", paste(names(r101), r101, sep = "x", collapse = " "),
                       paste(names(r102), r102, sep = "x", collapse = " "), paste(names(r104), r104, sep = "x", collapse = " ")))
@@ -138,18 +138,18 @@ rec("Check 1d: hpr_grade_grid(): starts snap half up (5 -> 10, 25 -> 30), before
 # ---- 2. missing StemGrade: the StartGrade --------------------------------------
 section("2. Stems without StemGrade")
 g103 <- pr$profiles$grade[pr$profiles$treid == "103"]
-rec("Check 2a: stem 103 has no StemGrade: grade = the species group's StartGrade (2) along the whole stem",
-    ok(length(g103) > 0L && all(g103 == 2)), sprintf("grades %s", paste(unique(g103), collapse = ",")))
+rec("Check 2a: stem 103 has no StemGrade: grade = the species group's StartGrade (3) along the whole stem",
+    ok(length(g103) > 0L && all(g103 == 3)), sprintf("grades %s", paste(unique(g103), collapse = ",")))
 txt <- paste(readLines(FIXTURE, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-txt3 <- sub("(?s)(<SpeciesGroupName>GRAN</SpeciesGroupName>.*?<StartGrade>)2(</StartGrade>)", "\\13\\2", txt, perl = TRUE)
+txt3 <- sub("(?s)(<SpeciesGroupName>Gran</SpeciesGroupName>.*?<StartGrade>)3(</StartGrade>)", "\\14\\2", txt, perl = TRUE)
 f3 <- tempfile(fileext = ".hpr"); writeLines(txt3, f3, useBytes = TRUE)
 pr3 <- hpr_stem_profiles(read_hpr_stems(f3), MAP, grades = TRUE)
 g103b <- pr3$profiles$grade[pr3$profiles$treid == "103"]
 g101b <- pr3$profiles$grade[pr3$profiles$treid == "101"]
-rec("Check 2b: with StartGrade 3 in the file stem 103 is grade 3 throughout; stems with grades are unchanged",
-    ok(all(g103b == 3) && identical(g101b, pr$profiles$grade[pr$profiles$treid == "101"])),
+rec("Check 2b: with StartGrade 4 in the file stem 103 is grade 4 throughout; stems with grades are unchanged",
+    ok(all(g103b == 4) && identical(g101b, pr$profiles$grade[pr$profiles$treid == "101"])),
     sprintf("103: %s", paste(unique(g103b), collapse = ",")))
-txtn <- sub("(?s)(<SpeciesGroupName>GRAN</SpeciesGroupName>.*?)<StartGrade>2</StartGrade>", "\\1", txt, perl = TRUE)
+txtn <- sub("(?s)(<SpeciesGroupName>Gran</SpeciesGroupName>.*?)<StartGrade>3</StartGrade>", "\\1", txt, perl = TRUE)
 fn <- tempfile(fileext = ".hpr"); writeLines(txtn, fn, useBytes = TRUE)
 prn <- hpr_stem_profiles(read_hpr_stems(fn), MAP, grades = TRUE)
 gn <- prn$profiles$grade[prn$profiles$treid == "103"]
@@ -175,7 +175,7 @@ rec("Check 3a: with Use stem grades no log takes a product that does not permit 
 ok3b <- any(lA$treid == "101" & lA$StartPos < 300 & grepl("sagt|kubb", lA$ProductKey)) &&
   !any(lU$treid == "101" & lU$StartPos < 300 & grepl("sagt|kubb", lU$ProductKey)) &&
   !any(lU$treid == "104" & lU$StartPos >= 300 & grepl("sagt|kubb", lU$ProductKey))
-rec("Check 3b: stem 101 (grade 7 below 300 cm): no sawlog or Kubb below 300 cm with the option; stem 104 (grade 7 from 295 -> 300): none above 300",
+rec("Check 3b: stem 101 (grade 6 below 300 cm): no sawlog or kubb below 300 cm with the option; stem 104 (grade 6 from 295 -> 300): none above 300",
     ok(ok3b), sprintf("A logs of 101 below 300: %s", paste(lA$ProductKey[lA$treid == "101" & lA$StartPos < 300], collapse = ",")))
 key_rows <- function(l, ids) { x <- l[l$treid %in% ids, c("treid", "ProductKey", "StartPos", "StopPos")]
   rownames(x) <- NULL; x }
@@ -192,8 +192,8 @@ rec("Check 4b: the options are independent: cut only does not apply permitted gr
 
 # ---- 5. no permitted set = all grades --------------------------------------------
 section("5. Products without permitted grades")
-spruce_mass <- "spruce_197_massevirke"
-# Candidates of stem 101 (grade 7 below 300 cm) for a set of options.
+spruce_mass <- "spruce_gran_massevirke"
+# Candidates of stem 101 (grade 6 below 300 cm) for a set of options.
 cand_of <- function(prep, id, opts) {
   pv <- profiles_to_profile_vectors(prep$profiles)[[id]]
   geo <- .candidate_columns(pv, .candidate_plan(prod$pd, prod$lc, grade_opts = opts)[[pv$species_group]],
@@ -204,8 +204,8 @@ cand_of <- function(prep, id, opts) {
 c101 <- cand_of(pr, "101", USE)
 ok5a <- is.na(sc$defs$PermittedGrades[keys == spruce_mass]) && !length(permitted[[spruce_mass]]) &&
   any(c101$key == spruce_mass & c101$start < 300) && any(c101$key == spruce_mass & c101$start >= 300) &&
-  !any(c101$key == "spruce_140_sagtommer_gran" & c101$start < 300)
-rec("Check 5a: '197 Massevirke' has no PermittedGradesDefinition: empty set, and it has candidates inside stem 101's grade-7 butt with the option on (the sawlog has none there)",
+  !any(c101$key == "spruce_gran_sagtommer" & c101$start < 300)
+rec("Check 5a: 'Gran massevirke' has no PermittedGradesDefinition: empty set, and it has candidates inside stem 101's grade-6 butt with the option on (the sawlog has none there)",
     ok(ok5a), sprintf("PermittedGrades NA: %s", is.na(sc$defs$PermittedGrades[keys == spruce_mass])))
 d_none <- sc$defs; d_none$PermittedGrades <- NA_character_
 rec("Check 5b: a table without permitted grades gives ProductData without a PermittedGrades column (as before Phase 6)",
@@ -236,8 +236,8 @@ rec("Check 7: results with the options on are identical on 1 and 2 workers (A an
 section("8. PermittedGrades through the app's tables; run grouping")
 back <- defs_from_products(prod$pd)
 ok8a <- identical(back$PermittedGrades, sc$defs$PermittedGrades) &&
-  identical(prod$pd$PermittedGrades[match("spruce_140_sagtommer_gran", prod$pd$ProductKey)], "1;2")
-rec("Check 8a: PermittedGrades goes defs -> ProductData -> defs unchanged (e.g. '1;2')", ok(ok8a),
+  identical(prod$pd$PermittedGrades[match("spruce_gran_sagtommer", prod$pd$ProductKey)], "2;3")
+rec("Check 8a: PermittedGrades goes defs -> ProductData -> defs unchanged (e.g. '2;3')", ok(ok8a),
     paste(back$PermittedGrades, collapse = " | "))
 xl <- tempfile(fileext = ".xlsx"); scenario_export(sc$defs, sc$pm, xl)
 imp <- scenario_import(xl)
@@ -245,7 +245,7 @@ rec("Check 8b: the scenario xlsx round trip keeps PermittedGrades; a file withou
     ok(isTRUE(imp$ok) && identical(imp$defs$PermittedGrades, sc$defs$PermittedGrades)),
     paste(c(imp$errors, imp$defs$PermittedGrades), collapse = " | "))
 mk <- function(pd, o, lc = prod$lc) list(pd = pd, lc = lc, lookup = NULL, opts = o)
-pd2 <- prod$pd; pd2$PermittedGrades[pd2$ProductKey == "spruce_154_kubb"] <- "1"
+pd2 <- prod$pd; pd2$PermittedGrades[pd2$ProductKey == "spruce_gran_kubb"] <- "2"
 ngr <- function(...) length(.prepare_runs(list(...))$groups)
 rec("Check 8c: runs with different options are different definitions (2 groups), equal options one group; different grade sets split the runs whatever the options (they change the candidates for every stem)",
     ok(ngr(mk(prod$pd, OFF), mk(prod$pd, OFF)) == 1L && ngr(mk(prod$pd, OFF), mk(prod$pd, CUT)) == 2L &&
@@ -264,23 +264,23 @@ rec("Check 8d: scenarios_differ() is TRUE when only the options differ, FALSE wh
 section("10. Reference grade for stems without grade data")
 ref <- hpr_reference_grades(hp)
 ref_of <- function(sp) sc$defs$ReferenceGrades[sc$defs$Species == sp & sc$defs$Name != "Waste"]
-exp_spruce <- norm_permitted_grades(paste(ref[["446"]], collapse = ";"))
-exp_pine <- norm_permitted_grades(paste(ref[["445"]], collapse = ";"))
+exp_spruce <- norm_permitted_grades(paste(ref[["22"]], collapse = ";"))
+exp_pine <- norm_permitted_grades(paste(ref[["21"]], collapse = ";"))
 rec("Check 10a: the import stores each product's reference grade(s) (ReferenceGrades) from hpr_reference_grades(); Waste has none; nothing is unticked for grades",
     ok(all(ref_of("spruce") == exp_spruce) && all(ref_of("pine") == exp_pine) &&
        all(is.na(sc$defs$ReferenceGrades[sc$defs$Name == "Waste"])) && all(hpr_product_table(hp, MAP)$default[
          hpr_product_table(hp, MAP)$species != "none"])),
     sprintf("reference grades: spruce %s, pine %s", exp_spruce, exp_pine))
 c_off <- cand_of(pr, "101", OFF); c_use <- cand_of(pr, "101", USE); c_nog <- cand_of(pr0, "101", USE)
-energy <- "spruce_100_energi"; ref_s <- ref[["446"]]
+energy <- "spruce_gran_energi"; ref_s <- ref[["22"]]
 ok10b <- !any(permitted[[energy]] %in% ref_s) && !any(c_off$key == energy) && !any(c_nog$key == energy) &&
   any(c_use$key == energy) && all(c_use$stop[c_use$key == energy] <= 300)
-rec("Check 10b: 100 Energi (grade 7 only) does not permit the reference grade: no candidates with the options off, or on a stem without grade data (tree list) even with Use stem grades; with the option on it is allowed only inside the grade-7 butt of a stem with grades",
-    ok(ok10b), sprintf("candidates of 100 Energi on stem 101: off %d, grades %d (all below 300 cm: %s), no grade data %d",
+rec("Check 10b: Gran energi (grade 6 only) does not permit the reference grade: no candidates with the options off, or on a stem without grade data (tree list) even with Use stem grades; with the option on it is allowed only inside the grade-6 butt of a stem with grades",
+    ok(ok10b), sprintf("candidates of Gran energi on stem 101: off %d, grades %d (all below 300 cm: %s), no grade data %d",
                        sum(c_off$key == energy), sum(c_use$key == energy),
                        all(c_use$stop[c_use$key == energy] <= 300), sum(c_nog$key == energy)))
 rec("Check 10c: a product that permits the reference grade keeps its candidates with the options off and on a stem without grade data (140 Sagtømmer gran)",
-    ok(any(c_off$key == "spruce_140_sagtommer_gran") && any(c_nog$key == "spruce_140_sagtommer_gran")))
+    ok(any(c_off$key == "spruce_gran_sagtommer") && any(c_nog$key == "spruce_gran_sagtommer")))
 
 # ---- 9. several files ----------------------------------------------------------------------
 section("9. Several files")
@@ -307,7 +307,7 @@ ok11a <- sum(dl$cells) == nrow(pr$profiles) &&
 rec("Check 11a: hpr_grade_lengths() counts the same 10 cm cells by species and grade as the bucking's grade grid (profiles)",
     ok(ok11a), sprintf("%d cells, species/grade combinations %d", sum(dl$cells), nrow(dl)))
 d90 <- data.frame(species = c("spruce", "spruce", "pine", "pine"), grade = c(3, 2, 3, 7), cells = c(900, 100, 970, 30))
-sdefs <- sc$defs[match("spruce_140_sagtommer_gran", assortment_table_keys(sc$defs)), ]; i_s <- 1L   # the one sawlog product
+sdefs <- sc$defs[match("spruce_gran_sagtommer", assortment_table_keys(sc$defs)), ]; i_s <- 1L   # the one sawlog product
 with_perm <- function(v) { x <- sdefs; x$PermittedGrades[i_s] <- v; x }
 w12 <- grade_mismatch_check(d90, with_perm("1;2"), TRUE)
 w123 <- grade_mismatch_check(d90, with_perm("1;2;3"), TRUE)
@@ -349,7 +349,7 @@ rec("Check 11c: the warning texts in English and Norsk: one short line per speci
 
 # ---- 12. same instruction (R5, 2026-11-03) -----------------------------------------------------
 section("12. Grades only with the same instruction")
-MAPN <- c("445" = "pine", "446" = "spruce", "447" = "none", "448" = "none")
+MAPN <- c("21" = "pine", "22" = "spruce", "23" = "none", "24" = "none")
 same0 <- hpr_same_instruction(st$instruction, MAPN, sc$defs, files = 1L)
 ok12a <- all(same0$same) && nrow(same0) == 2L && is.null(grade_files_of(same0, FALSE)) &&
   identical(grade_files_of(same0, TRUE), list(spruce = 1L, pine = 1L))
@@ -363,10 +363,10 @@ d_other <- sc$defs; d_other$HprProductKey <- ifelse(is.na(d_other$HprProductKey)
 same1 <- hpr_same_instruction(st$instruction, MAPN, d_other, files = 1L)
 dl1 <- hpr_grade_lengths(st, MAP)
 sg <- setNames(hp$species$start_grade, hp$species$key)
-# By hand from the fixture: spruce stems 101 (7 x 30 cells, rest 2), 102 (3 x 30), 103 (none), 104 (7 x 151); 181 cells each.
+# By hand from the fixture: spruce stems 101 (6 x 30 cells, rest 3), 102 (4 x 30), 103 (none), 104 (6 x 151); 181 cells each.
 exp_sp <- 100 * (30 + 30 + 0 + 151) / (4 * 181)
 nt1 <- grade_unused_notes(dl1, same1)
-exp_pine <- 0   # stem 105 is pine with grade 1 from 0; the pine StartGrade decides
+exp_pine <- 0   # stem 105 is pine with grade 2 from 0; the pine StartGrade decides
 pine_cells <- dl1[dl1$species == "pine", ]
 exp_pine <- 100 * sum(pine_cells$cells[pine_cells$grade != pine_cells$start]) / sum(pine_cells$cells)
 fmt_share <- function(p) if (p > 0 && p < 0.5) "<1" else as.character(floor(p + 0.5))
@@ -399,7 +399,7 @@ rec("Check 12e: a copy of the scenario with an edited price (and an assortment t
              rbind(sc$defs, defs_from_products(load_products())[1L, ]), files = 1L)$same)))
 
 # A renamed product no longer matches; a scenario without any file product has no same instruction.
-d_ren <- sc$defs; d_ren$Name[match("spruce_140_sagtommer_gran", assortment_table_keys(sc$defs))] <- "Something else"
+d_ren <- sc$defs; d_ren$Name[match("spruce_gran_sagtommer", assortment_table_keys(sc$defs))] <- "Something else"
 same_ren <- hpr_same_instruction(st$instruction, MAPN, d_ren, files = 1L)
 same_base <- hpr_same_instruction(st$instruction, MAPN, defs_from_products(load_products()), files = 1L)
 rec("Check 12f: a renamed file product breaks the match for its species only (spruce FALSE, pine TRUE); the base assortments (no file product) match no file",
@@ -475,7 +475,7 @@ ok13a <- identical(ty("FRISK", "MASSE FRISK"), "pulpwood") && identical(ty("0-20
   identical(ty("MASSE", "MASSE - Buyer C"), "pulpwood")
 rec("Check 13a: .hpr_type(): MASSE FRISK, RMASSE 0-20%, TØRRGRAN - Fallende and 200 Massevirke are pulpwood; SAG - Buyer A and 140 Sagtømmer gran sawlog; RMB 0-20% and BJØRK (group MASSE) custom",
     ok(ok13a))
-dT <- sc$defs; kT <- "spruce_140_sagtommer_gran"
+dT <- sc$defs; kT <- "spruce_gran_sagtommer"
 dT2 <- set_assortment_type(dT, kT, "pulpwood")
 iT <- match(kT, assortment_table_keys(dT2))
 dT3 <- set_assortment_type(dT, kT, "other")

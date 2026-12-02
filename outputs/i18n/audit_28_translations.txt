@@ -1,6 +1,6 @@
 ============================================================= 
   Audit: translations (Norsk / English)
-  Run: 2026-11-23 11:10:37.813918
+  Run: 2026-12-02 13:15:27.862541
 ============================================================= 
 
 --- 01. The table ---
@@ -16,7 +16,7 @@
   [PASS  ] Check 04: every message template round-trips; English unchanged; unknown values pass through | 110 templates | failed: none | misses: none | English unchanged TRUE | pass-through TRUE
 
 --- 05. Backend messages users see ---
-  [PASS  ] Check 05: backend messages (tree list, .hpr import, .hpr stems, prices) translate without a miss | 74 distinct messages (tree list 42, .hpr import 24, .hpr stems 30, prices 16) | misses: none | unchanged: none
+  [PASS  ] Check 05: backend messages (tree list, .hpr import, .hpr stems, prices) translate without a miss | 78 distinct messages (tree list 42, .hpr import 28, .hpr stems 30, prices 16) | misses: none | unchanged: none
 
 --- 06. Downloads ---
   [PASS  ] Check 06: downloads: English CSV as write.csv; Norsk CSV with ';', decimal comma and BOM reads back; tally xlsx in both languages | English CSV identical TRUE | Norsk CSV TRUE | xlsx sheets en 'spruce_sawlog', 'spruce_pulpwood', 'long' / no 'spruce_sawlog', 'spruce_pulpwood', 'liste', headers and numbers TRUE

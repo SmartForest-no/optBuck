@@ -6,7 +6,7 @@
 #           fg_grid(), update_prices(), tune_prices()) and the backend's
 #           swap_job_prices() / subset_job_stems().
 #
-# Private data : checks 3-8 read the owner's real .hpr file5 (REDACTED28
+# Private data : checks 3-8 read the owner's real .hpr file5 (named in C:/optbuck_private/hpr_files.csv
 #           in C:/optbuck_private/hpr/, outside the repository, read in place).
 #           No audit before this one reads a private file. When the file is
 #           missing these checks are recorded as REVIEW ("skipped", verdict
@@ -197,11 +197,11 @@ rec("Check 16: tuning_matrix_view(): classes in rows and lengths (cm) in columns
     ok(ok16), sprintf("target %s | outcome %s | change %s", paste(v_t$m, collapse = ","), paste(v_o$m, collapse = ","), paste(v_c$m, collapse = ",")))
 
 # ==============================================================================
-# Private data: file5 (REDACTED28)
-f5 <- "C:/optbuck_private/hpr/REDACTED28"
+# Private data: file5
+f5 <- private_hpr("file5")                                   # C:/optbuck_private/hpr_files.csv
 have5 <- file.exists(f5)
 skipped <- function(n, what) rec(sprintf("Check %d: %s", n, what), REVIEW,
-                                 "skipped: file5 (C:/optbuck_private/hpr/REDACTED28) is not available")
+                                 "skipped: file5 (see C:/optbuck_private/hpr_files.csv) is not available")
 if (!have5) {
   skipped(3, "targets on file5 spruce 140 Sagtømmer gran"); skipped(4, "apply_grid_prices round trip on file5")
   skipped(5, "tune_prices determinism on file5"); skipped(6, "iteration-1 value check on file5")
@@ -452,7 +452,7 @@ FX17 <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_t
 h17 <- read_hpr(FX17); st17 <- read_hpr_stems(FX17)
 sc17 <- hpr_to_scenario(h17, setNames(guess_hpr_species(h17$species$name, h17$species$user_id), h17$species$key))
 pm17 <- pm_minimal(sc17$pm); d17 <- sc17$defs
-k17 <- assortment_table_keys(d17)[grep("140 .*Sagt", d17$Name)[1L]]
+k17 <- assortment_table_keys(d17)[grep("Gran sagt", d17$Name)[1L]]
 pm17 <- dist_apply_target(pm17, k17, "neutral"); d17 <- dist_init_fields(dist_clear_fields(d17, k17), k17)
 pr17 <- products_from_defs(d17, pm17)
 prod17 <- list(pd = pr17$pd, lc = pr17$lc, pm = pm17)

@@ -4,7 +4,7 @@ test_that("the bucking check compares recorded and best possible bucking", {
   expect_true(x$ok)
   kf <- x$key_figures
   expect_equal(kf$stems[1], 7)
-  expect_equal(kf$yield[1], 0.857043065232, tolerance = 1e-9)
+  expect_equal(kf$yield[1], 0.994127035650, tolerance = 1e-9)
   # stems 1 and 6 are recorded as the best bucking
   s <- x$stems
   expect_equal(s$yield[s$StemKey %in% c("1", "6")], c(1, 1))

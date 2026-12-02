@@ -1,5 +1,5 @@
 # ==============================================================================
-# scripts/make_hpr_gradeunit_fixture.R
+# data-raw/make_hpr_gradeunit_fixture.R
 #
 # Purpose : Build three small .hpr files for the grade position unit tests
 #           (tests/testthat/test-grade-unit.R), from the committed synthetic
@@ -11,9 +11,11 @@
 #             hpr_gradeunit_dm_version.hpr  6 stems, positions in dm, the control-system
 #                                           version that writes dm (TimbermaticH 1.27.17:
 #                                           the version decides; too few stems for the positions)
+#           "TimbermaticH 1.27.17" is the control-system version the reader knows to write dm
+#           (HPR_GRADE_DM_APPS): it is the trigger the third file tests.
 # Privacy : nothing is read from a real file; every stem is invented (the smooth
 #           spruce profile of the old stem 1, DBH 300). No coordinates or names.
-# Usage   : Rscript scripts/make_hpr_gradeunit_fixture.R
+# Usage   : Rscript data-raw/make_hpr_gradeunit_fixture.R
 # ==============================================================================
 
 root <- local({
@@ -21,7 +23,7 @@ root <- local({
   while (!file.exists(file.path(d, "R", "helpers_paths.R")) && dirname(d) != d) d <- dirname(d)
   d
 })
-fx <- file.path(root, "inst", "extdata", "inputs", "test_fixtures")
+fx <- Sys.getenv("OPTBUCK_FIXTURE_DIR", file.path(root, "inst", "extdata", "inputs", "test_fixtures"))
 
 make <- function(out, n, unit_div, version) {
   doc <- xml2::read_xml(file.path(fx, "hpr_example_synthetic.hpr")); xml2::xml_ns_strip(doc)
@@ -33,12 +35,12 @@ make <- function(out, n, unit_div, version) {
   set.seed(7)
   for (i in seq_len(n)) {
     len <- sample(seq(300, 520, 10), 3L, replace = TRUE) + sample(0:9, 3L, replace = TRUE)   # not on a 10 cm grid
-    logs <- paste(sprintf("<Log><LogKey>%d</LogKey><ProductKey>8015</ProductKey><LogMeasurement><LogLength>%d</LogLength></LogMeasurement></Log>",
+    logs <- paste(sprintf("<Log><LogKey>%d</LogKey><ProductKey>5201</ProductKey><LogMeasurement><LogLength>%d</LogLength></LogMeasurement></Log>",
                           1:3, len), collapse = "")
     g <- sprintf("<StemGrade><GradeValue gradeStartPosition=\"0\">5</GradeValue></StemGrade><StemGrade><GradeValue gradeStartPosition=\"%d\">2</GradeValue></StemGrade>",
                  as.integer(round(len[1L] / unit_div)))
     xml2::xml_add_child(m, xml2::read_xml(sprintf(
-      "<Stem><StemKey>%d</StemKey><SpeciesGroupKey>446</SpeciesGroupKey><SingleTreeProcessedStem><DBH>300</DBH>%s%s%s</SingleTreeProcessedStem></Stem>",
+      "<Stem><StemKey>%d</StemKey><SpeciesGroupKey>22</SpeciesGroupKey><SingleTreeProcessedStem><DBH>300</DBH>%s%s%s</SingleTreeProcessedStem></Stem>",
       1000L + i, g, dia_txt, logs)))
   }
   tmp <- tempfile(fileext = ".hpr"); xml2::write_xml(doc, tmp)

@@ -4,14 +4,14 @@
 # Purpose : hpr Phase B (2026-10-21): the stems of a StanForD 2010 .hpr file
 #           as a tree source (R/helpers_hpr_stems.R, run_hpr_bucking()). Runs
 #           on inputs/test_fixtures/hpr_example_synthetic.hpr (13 invented
-#           stems; scripts/make_hpr_test_fixture.R) and on variants of it
+#           stems; data-raw/make_hpr_test_fixture.R) and on variants of it
 #           written to tempfiles. The owner's real files are never used here
 #           (scripts/hpr_stems_benchmark.R, local only).
 #
 # Checks  :
 #  1.  Reading: 13 stems with kind, diameter category and points as written;
-#      stem 1's profile exactly; DBHHeight per species group (GRAN 110, FURU
-#      120); the same result with 512-byte and 4 KB chunks, and with the xml2
+#      stem 1's profile exactly; DBHHeight per species group (Gran 115, Furu
+#      125); the same result with 512-byte and 4 KB chunks, and with the xml2
 #      extractor instead of regex
 #  2.  Robustness: attribute order, single quotes, line breaks inside tags, a
 #      comment hiding a stem start, a commented-out value, CDATA, a character
@@ -19,7 +19,7 @@
 #      "<Stem>" in a biomass function read as intended
 #  3.  Heights and DBH: hpr_stump_offset() (130 - DBHHeight, 0-50 cm, 10 cm
 #      without DBHHeight) and hpr_height_above_ground(); DBH = the over-bark
-#      profile at 1.3 m above ground (GRAN at 110 cm, FURU at 120 cm from the
+#      profile at 1.3 m above ground (Gran at 115 cm, Furu at 125 cm from the
 #      cut), never the file's DBH (999 on stem 2); profiles on the 10 cm grid
 #      from 0 to the last measured position rounded down (stem 4: 1012 ->
 #      1010, interpolated); the local increase of stem 3 kept
@@ -32,7 +32,7 @@
 #  7.  Species mapping and dropped stems: the 8 dropped stems, one per reason;
 #      warnings only for problems in the file (under bark, duplicate key, not
 #      starting at 0, > 1,500 mm), the expected drops (multi-tree, no profile,
-#      Not-used species, ending below 1.3 m) counted in info only; GRAN set to
+#      Not-used species, ending below 1.3 m) counted in info only; Gran set to
 #      Not used drops its stems without a warning; everything Not used is an
 #      error
 #  8.  .hpr.gz and .hpr in a .zip give identical stems; a zip without an .hpr
@@ -126,9 +126,9 @@ with_stems <- function(stems, ext = ".hpr") {
   f
 }
 # One stem record as text.
-stem_xml <- function(key, sgk = 446, body = dv_xml(c(0, 10, 20), c(330, 320, 310)), open = "<Stem>",
+stem_xml <- function(key, sgk = 22, body = dv_xml(c(0, 10, 20), c(330, 320, 310)), open = "<Stem>",
                      kind = "SingleTreeProcessedStem", cat = 'diameterCategory="Over bark"', extra = "")
-  sprintf('%s<StemKey>%s</StemKey><SpeciesGroupKey>%s</SpeciesGroupKey>%s<%s><DBH>300</DBH><StemDiameters %s>%s</StemDiameters><Log><LogKey>1</LogKey><ProductKey>197</ProductKey></Log></%s></Stem>',
+  sprintf('%s<StemKey>%s</StemKey><SpeciesGroupKey>%s</SpeciesGroupKey>%s<%s><DBH>300</DBH><StemDiameters %s>%s</StemDiameters><Log><LogKey>1</LogKey><ProductKey>5201</ProductKey></Log></%s></Stem>',
           open, key, sgk, extra, kind, cat, body, kind)
 dv_xml <- function(p, d) paste(sprintf('<DiameterValue diameterPosition="%s" diameterMeasurementCategory="First">%s</DiameterValue>',
                                       p, d), collapse = "")
@@ -155,8 +155,8 @@ ok1 <- isTRUE(st$ok) && nrow(st$stems) == 13L &&
   identical(st$stems$category[c(1, 7, 8, 9)], c("Over bark", NA, NA, "Under bark")) &&
   identical(st$stems$n_points[c(7, 8)], c(0L, 0L)) &&
   identical(pts(st, "1")$p, s1) && identical(pts(st, "1")$d, d1) &&
-  identical(st$species$dbh_height, c(120, 110, 110, 110)) &&
-  identical(st$species$offset_cm, c(10, 20, 20, 20)) &&
+  identical(st$species$dbh_height, c(125, 115, 115, 115)) &&
+  identical(st$species$offset_cm, c(5, 15, 15, 15)) &&
   cmp_read(st, st_512) && cmp_read(st, st_4k) && identical(xml_parts, reg_parts)
 rec("Check 01: The fixture's 13 stems are read as written, chunk size and extractor do not matter",
     ok(ok1), sprintf("%d stems, keys %s | kinds %s | stem 1: %d points | DBHHeight %s -> offsets %s | 512 B / 4 KB chunks identical %s/%s | xml2 = regex %s",
@@ -199,9 +199,9 @@ td <- p$tree_data; pr <- p$profiles
 prof_of <- function(k) pr[pr$treid == k, ]
 at <- function(x, h) stats::approx(x$p, x$d, xout = h)$y
 x2 <- pts(st, "2"); x4 <- pts(st, "4"); x3 <- pts(st, "3")
-dbh_ok <- isTRUE(all.equal(td$dbh_cm[td$treid == "1"], at(pts(st, "1"), 110) / 10)) &&
-  isTRUE(all.equal(td$dbh_cm[td$treid == "2"], at(x2, 120) / 10)) &&
-  td$dbh_cm[td$treid == "2"] < 99 && isTRUE(all.equal(td$dbh_cm[td$treid == "5"], at(pts(st, "5"), 110) / 10))
+dbh_ok <- isTRUE(all.equal(td$dbh_cm[td$treid == "1"], at(pts(st, "1"), 115) / 10)) &&
+  isTRUE(all.equal(td$dbh_cm[td$treid == "2"], at(x2, 125) / 10)) &&
+  td$dbh_cm[td$treid == "2"] < 99 && isTRUE(all.equal(td$dbh_cm[td$treid == "5"], at(pts(st, "5"), 115) / 10))
 g4 <- prof_of("4")
 grid_ok <- identical(g4$diameterPosition, seq(0L, 1010L, by = 10L)) &&
   isTRUE(all.equal(g4$DiameterValue, at(x4, seq(0, 1010, by = 10)))) &&
@@ -213,7 +213,7 @@ fn_ok <- identical(hpr_stump_offset(c(110, 120, NA, 200, 60)), c(20, 10, 10, 0, 
 ok3 <- dbh_ok && grid_ok && fn_ok && any(diff(prof_of("3")$DiameterValue) > 0) &&
   any(grepl("off the 10 cm grid in 1 stem", p$info))
 rec("Check 03: DBH is the over-bark profile at 1.3 m above ground (130 - DBHHeight from the cut), never the file's DBH; 10 cm grid to the last measured point",
-    ok(ok3), sprintf("DBH stem 1 (GRAN, at 110 cm) %.2f cm, stem 2 (FURU, at 120 cm; file DBH 999 mm) %.2f cm, stem 5 (no DBH in file) %.2f cm | stem 4: positions every 25 cm to 1012 -> grid 0-%d, interpolated %s | offsets %s | stem 3 increase kept %s",
+    ok(ok3), sprintf("DBH stem 1 (Gran, at 115 cm) %.2f cm, stem 2 (Furu, at 125 cm; file DBH 999 mm) %.2f cm, stem 5 (no DBH in file) %.2f cm | stem 4: positions every 25 cm to 1012 -> grid 0-%d, interpolated %s | offsets %s | stem 3 increase kept %s",
                      td$dbh_cm[td$treid == "1"], td$dbh_cm[td$treid == "2"], td$dbh_cm[td$treid == "5"],
                      max(g4$diameterPosition), grid_ok, fn_ok, any(diff(prof_of("3")$DiameterValue) > 0)))
 
@@ -273,9 +273,9 @@ want_w <- c("1 stem dropped: profile recorded 'Under bark', not over bark (not s
             "1 stem dropped: a diameter above 1,500 mm (likely a unit error).")
 want_i <- c("1 stem dropped: multi-tree stem (no single-stem profile).",
             "1 stem dropped: no stem profile (StemDiameters).",
-            "1 stem dropped: species group LAUV (447) is set to Not used.",
+            "1 stem dropped: species group Lauv (23) is set to Not used.",
             "1 stem dropped: profile ends below 1.3 m above ground (no DBH).")
-map_g <- map; map_g["446"] <- "none"
+map_g <- map; map_g["22"] <- "none"
 p_g <- hpr_stem_profiles(st, map_g)
 p_none <- hpr_stem_profiles(st, setNames(rep("none", 4L), names(map)))
 ok7 <- isTRUE(p$ok) && identical(p$n_read, 13L) && identical(p$n_used, 5L) &&
@@ -285,14 +285,14 @@ ok7 <- isTRUE(p$ok) && identical(p$n_read, 13L) && identical(p$n_used, 5L) &&
   identical(p$excluded$treid, c("6", "7", "8", "9", "2", "11", "12", "13")) &&      # file order
   isTRUE(p_g$ok) && identical(p_g$tree_data$treid, "2") &&
   # stems 1, 3-5 and 11-13: the species check comes before the profile checks
-  any(p_g$info == "7 stems dropped: species group GRAN (446) is set to Not used.") &&
+  any(p_g$info == "7 stems dropped: species group Gran (22) is set to Not used.") &&
   !any(grepl("Not used", p_g$warnings, fixed = TRUE)) &&
   !isTRUE(p_none$ok) && grepl("No stems are left", p_none$errors)
 rec("Check 07: Species mapping; dropped stems: warnings only for problems in the file, expected drops in info",
-    ok(ok7), sprintf("read %d, used %d (%s) | warnings: %s | info: %s | GRAN Not used (info): %s | all Not used: %s",
+    ok(ok7), sprintf("read %d, used %d (%s) | warnings: %s | info: %s | Gran Not used (info): %s | all Not used: %s",
                      p$n_read, p$n_used, paste(td$treid, td$species_group, collapse = ", "),
                      paste(p$warnings, collapse = " / "), paste(p$info[grepl("dropped", p$info)], collapse = " / "),
-                     paste(p_g$info[grepl("GRAN", p_g$info)], collapse = ""),
+                     paste(p_g$info[grepl("Gran", p_g$info)], collapse = ""),
                      paste(p_none$errors, collapse = "")))
 
 
@@ -335,7 +335,7 @@ secret <- c("59.123456", "10.654321", "2026-01-02T03:04:05", "Invented Operator"
 extra <- sprintf('<OperatorKey>7</OperatorKey><HarvestDate>%s</HarvestDate><StemCoordinates receiverPosition="Base"><Latitude latitudeCategory="WGS84">%s</Latitude><Longitude longitudeCategory="WGS84">%s</Longitude><Altitude>123.4</Altitude></StemCoordinates><ObjectName>%s</ObjectName><OperatorName>%s</OperatorName>',
                  secret[3], secret[1], secret[2], secret[5], secret[4])
 body10 <- dv_xml(s1, d1)
-f10 <- with_stems(c(stem_xml(1, body = body10, extra = extra), stem_xml(2, sgk = 445, body = body10, extra = extra)))
+f10 <- with_stems(c(stem_xml(1, body = body10, extra = extra), stem_xml(2, sgk = 21, body = body10, extra = extra)))
 st10 <- read_hpr_stems(f10, "private.hpr")
 p10 <- hpr_stem_profiles(st10, map)
 r10 <- run_hpr_bucking(p10, workers = 1L)

@@ -10,7 +10,7 @@
 #           (pm_minimal(), pm_prices(), pm_bind(), pm_from_grid(), ...),
 #           R/helpers_hpr_export.R, R/helpers_pin_export.R, app/helpers_upload.R.
 #           Fixtures: inputs/test_fixtures/distribution_synthetic.hpr/.pin
-#           (scripts/make_distribution_fixture.R). Checks 20-29 read the owner's
+#           (data-raw/make_distribution_fixture.R). Checks 20-29 read the owner's
 #           private files in C:/optbuck_private (read in place, never copied;
 #           printed as file1..file5, hand.pin, real.pin) and are skipped with a
 #           note when a file is missing.
@@ -130,7 +130,7 @@ fields_of <- function(defs, i) {
 same_fields <- function(a, b) identical(a, b)
 
 hpr <- import(F_HPR); pin <- import(F_PIN)
-SAW <- "Spruce Sawlog"; PULP <- "Spruce Pulpwood"
+SAW <- "Spruce Timber"; PULP <- "Spruce Fibre"
 EXPECT_FIELDS <- list(DistributionAllowed = TRUE, DistributionCategory = "Volume of logs",
                       DistributionWithinProduct = TRUE, MAXDeviation = 4)
 # Whole-cm rows 18-24 = file class 180, 25-31 = 250, 32 = 320; lengths 37/43/49/55 dm.
@@ -646,7 +646,7 @@ d33 <- hpr$s$defs
 ks33 <- assortment_table_keys(d33); i_saw <- match(saw_k, ks33)
 kept <- dist_init_fields(d33, saw_k)
 ok33a <- identical(fields_of(kept, i_saw), fields_of(d33, i_saw))          # from a file: unchanged
-pulp_k <- keyof(hpr$s, "Spruce Pulpwood"); j <- match(pulp_k, ks33)
+pulp_k <- keyof(hpr$s, "Spruce Fibre"); j <- match(pulp_k, ks33)
 d33n <- dist_clear_fields(d33, pulp_k)                                      # an assortment without the fields
 fresh <- dist_init_fields(d33n, pulp_k)
 ok33b <- identical(fresh$DistributionAllowed[j], FALSE) && identical(fresh$DistributionCategory[j], "Volume of logs") &&

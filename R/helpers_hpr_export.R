@@ -438,17 +438,28 @@ hpr_export_products <- function(defs, pm, orig, groups, used_keys = names(orig),
 # exported ProductKey. A file lists logs one after the other, so every gap
 # before or between the logs (from position 0) is written as a log of the
 # unclassified product (HPR_UNCLASSIFIED_KEY): positions stay consecutive.
+# A stem without any selected log (too short for every assortment) is one such log over its measured
+# length: the schema requires at least one Log per stem.
 # Returns list(xml, n_gap_logs).
 .hpr_export_logs <- function(L, pv, pkey) {
   L <- L[order(L$StartPos), , drop = FALSE]
   pos <- pv$diameterPosition
+  if (nrow(L) == 0L) {
+    end <- floor(max(pos) / 10) * 10
+    if (end <= 0) return(list(xml = "", n_gap_logs = 0L))
+  }
   at <- function(x, d) round(stats::approx(pos, d, xout = x, rule = 2)$y)
   vol <- function(d, a, b) tryCatch(section_volume_fun(pos, d)(a, b), error = function(e) rep(NA_real_, length(a)))
-  prev_end <- c(0, L$StopPos[-nrow(L)])
-  gap <- L$StartPos > prev_end
-  seg <- data.frame(a = c(L$StartPos, prev_end[gap]), b = c(L$StopPos, L$StartPos[gap]),
-                    pk = c(unname(pkey[as.character(L$ProductKey)]), rep(as.character(HPR_UNCLASSIFIED_KEY), sum(gap))),
-                    pv = c(L$price_volume_m3, rep(0, sum(gap))), stringsAsFactors = FALSE)
+  if (nrow(L) == 0L) {
+    gap <- TRUE
+    seg <- data.frame(a = 0, b = end, pk = as.character(HPR_UNCLASSIFIED_KEY), pv = 0, stringsAsFactors = FALSE)
+  } else {
+    prev_end <- c(0, L$StopPos[-nrow(L)])
+    gap <- L$StartPos > prev_end
+    seg <- data.frame(a = c(L$StartPos, prev_end[gap]), b = c(L$StopPos, L$StartPos[gap]),
+                      pk = c(unname(pkey[as.character(L$ProductKey)]), rep(as.character(HPR_UNCLASSIFIED_KEY), sum(gap))),
+                      pv = c(L$price_volume_m3, rep(0, sum(gap))), stringsAsFactors = FALSE)
+  }
   seg <- seg[order(seg$a), , drop = FALSE]
   a <- seg$a; b <- seg$b
   mid <- (a + b) / 2
@@ -606,8 +617,8 @@ hpr_export_result <- function(path, sources, species_by_name, result, defs, pm) 
         sk <- part$stems$stem_key[r]
         lx <- ""
         ii <- by_stem[[paste(i, sk, sep = "\t")]]
-        if (!is.null(ii) && !is.null(pvs[[sk]])) {
-          lo <- .hpr_export_logs(lg[ii, , drop = FALSE], pvs[[sk]], prod_keys)
+        if (!is.null(pvs[[sk]])) {
+          lo <- .hpr_export_logs(lg[if (is.null(ii)) integer(0) else ii, , drop = FALSE], pvs[[sk]], prod_keys)
           lx <- lo$xml; n_logs <<- n_logs + length(ii); gap_logs <<- gap_logs + lo$n_gap_logs
         } else if (!is.null(ii)) no_profile <<- no_profile + 1L
         rec <- sub("</SingleTreeProcessedStem>", paste0(.hx_bytes(lx), "</SingleTreeProcessedStem>"), rec,

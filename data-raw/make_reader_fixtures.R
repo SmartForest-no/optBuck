@@ -3,12 +3,12 @@
 # in the header, (2) a file that starts with the literal text "<U+FEFF>".
 # Nothing from a real file is used.
 root <- local({ d <- getwd(); while (!file.exists(file.path(d, "R", "helpers_paths.R"))) d <- dirname(d); d })
-fx <- file.path(root, "inst", "extdata", "inputs", "test_fixtures")
+fx <- Sys.getenv("OPTBUCK_FIXTURE_DIR", file.path(root, "inst", "extdata", "inputs", "test_fixtures"))
 src <- readBin(file.path(fx, "hpr_example_synthetic.hpr"), "raw", file.size(file.path(fx, "hpr_example_synthetic.hpr")))
 txt <- rawToChar(src)
-# (1) a made-up name with "ø" in windows-1252 (byte 0xF8) in a comment line of the header
+# (1) an "ø" in windows-1252 (byte 0xF8) in a comment line of the header
 decl_end <- regexpr("?>", txt, fixed = TRUE) + 1L
-line <- charToRaw("\n<!-- Skogsmaskin Bj\xf8rn (synthetic) -->")
+line <- charToRaw("\n<!-- Eksempel fra \xf8st (synthetic) -->")
 Encoding(txt) <- "bytes"
 b <- charToRaw(txt)
 out1 <- c(b[seq_len(decl_end)], line, b[(decl_end + 1L):length(b)])

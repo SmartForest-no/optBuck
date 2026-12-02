@@ -5,37 +5,36 @@
 #           StanForD 2010 .hpr file (species groups, products, price matrices,
 #           permitted grades) and turns it into a scenario (assortment table
 #           and prices). Runs on inputs/test_fixtures/hpr_example_synthetic.hpr
-#           (optBuck's example.hpr definitions and prices, no stem or personal
-#           data; scripts/make_hpr_test_fixture.R) and on small broken
-#           variants of it.
+#           (invented species groups, products and prices;
+#           data-raw/make_hpr_test_fixture.R) and on small broken variants of it.
 #
 # Checks  :
-#  1.  Reading: 4 species groups (445 FURU, 446 GRAN, 447 LAUV, 448
-#      BIOVIRKE; best grade 1), 8 classified products (999999 skipped), read
-#      from the part before the first stem; stems are not read
+#  1.  Reading: 4 species groups (21 Furu, 22 Gran, 23 Lauv, 24 Flis; best
+#      grade 1), 8 classified products (999999 skipped), read from the part
+#      before the first stem; stems are not read
 #  2.  Product definitions as in the file (limits, classes, volume method,
 #      grades, cells, forbidden cells) for all 8 products
-#  3.  Species guess: FURU pine, GRAN spruce, LAUV and BIOVIRKE not used;
-#      also "Gran tynning", "Tall", user ID only, and a mixed "Furu/Gran" name
-#  4.  Grades no longer untick products (2026-10-28): 100 Energi (grade 7 only)
-#      is ticked by default; a product without permitted grades is kept.
+#  3.  Species guess: Furu pine, Gran spruce, Lauv and Flis not used; also
+#      "Gran tynning", "Tall", user ID only, and a mixed "Furu/Gran" name
+#  4.  Grades no longer untick products (2026-10-28): Gran energi (grade 6
+#      only) is ticked by default; a product without permitted grades is kept.
 #      Invented groups: reference grades =
 #      the most commonly permitted (ties kept), else StartGrade, else none;
 #      a sawlog-group product with only grade 8 is unticked (no exemption)
-#  5.  Mapping: 5 assortments + Waste per species; min top from
-#      DiameterMINTop (14, 14.2), max top from DiameterClassMAX (50), max butt
-#      from DiameterMAXButt (60); top position 10; volume methods; types;
-#      price lengths only for 240 Sagtømmer furu; the scenario passes
+#  5.  Mapping: 6 assortments + Waste per species; min top from
+#      DiameterMINTop (15, 14.6), max top from DiameterClassMAX (48), max butt
+#      from DiameterMAXButt (62); top position 10; volume methods; types;
+#      price lengths only for Furu sagtømmer; the scenario passes
 #      check_price_set()
-#  6.  Lengths round up to whole dm (365 -> 37 ... 545 -> 55; 305 -> 31); a
+#  6.  Lengths round up to whole dm (346 -> 35 ... 524 -> 53; 325 -> 33); a
 #      class without a whole-dm length below the next class is dropped
-#  7.  Forbidden cells are empty: 240 Sagtømmer furu has no 13 cm row and
-#      no 40/46 dm cells below 21 cm; every other cell has the file's price;
-#      whole-cm rows take the largest class at or below them (20 cm -> 190 mm,
-#      21 cm -> 207 mm; 14 cm -> 142 mm for 140 Sagtømmer gran)
-#  8.  Price length: a 37 dm 240 Sagtømmer furu candidate has the Top
-#      volume of 365 cm, not 370; other products and the base products use
-#      the cut length; base LengthClasses get no PriceLength_cm column
+#  7.  Forbidden cells are empty: Furu sagtømmer has no 13 or 14 cm row and
+#      no 39/44 dm cells below 22 cm; every other cell has the file's price;
+#      whole-cm rows take the largest class at or below them (21 cm -> 195 mm,
+#      22 cm -> 213 mm; 14 cm -> 146 mm for Gran sagtømmer)
+#  8.  Price length: a 36 dm Furu sagtømmer candidate has the Top volume of
+#      358 cm, not 360; other products and the base products use the cut
+#      length; base LengthClasses get no PriceLength_cm column
 #  9.  Errors: not XML, wrong root, another message type, diameter unit cm,
 #      no Machine, duplicate product key, no species groups, no products, no
 #      species group mapped
@@ -46,13 +45,13 @@
 #      renamed duplicate are noted in info only (no warning)
 # 11.  Run (100-tree list) with the imported scenario: every product used,
 #      logs inside their limits and lengths, no forbidden cell chosen, price
-#      volumes of 240 Sagtømmer furu on the class lower limit, no
+#      volumes of Furu sagtømmer on the class lower limit, no
 #      coordinate-like columns in any result table
 # 12.  Scenario file round trip keeps the price lengths; a scenario without
-#      them differs, and a comparison prices 240 Sagtømmer furu on 365 cm in
-#      A and 370 cm in B (separate candidate passes)
-# 13.  A fully forbidden inner diameter class (all 120 mm cells of 197
-#      Massevirke) stays as empty rows 12-15 cm: imported (noted in info, not shown),
+#      them differs, and a comparison prices Furu sagtømmer on 358 cm in
+#      A and 360 cm in B (separate candidate passes)
+# 13.  A fully forbidden inner diameter class (all 135 mm cells of Gran
+#      massevirke) stays as empty rows 14-17 cm: imported (noted in info, not shown),
 #      valid, kept by the scenario xlsx and long CSV round trips and by a grid
 #      edit elsewhere, and never chosen in a run (chosen without it)
 # 14.  Large files: only the part before the first stem record is parsed;
@@ -63,10 +62,10 @@
 #      whole-cm classes, the mm volume diameter and forbidden cells are info);
 #      a skipped product, a dropped length class and a replaced volume
 #      method are warnings
-# 16.  Imported Mid product (2026-10-21): 240 Sagtømmer furu switched to
+# 16.  Imported Mid product (2026-10-21): Furu sagtømmer switched to
 #      VolumeDiameterCategory Mid imports as Mid without a warning (keeps its
 #      price lengths); a 37 dm candidate is priced on the under-bark diameter
-#      at the middle of the cut log over 365 cm, price class from the top;
+#      at the middle of the cut log over 358 cm, price class from the top;
 #      a run with the scenario chooses it
 #
 # Verdict : PASS / FAIL (helpers_audit.R)
@@ -158,17 +157,17 @@ sp_map <- setNames(guess_hpr_species(h$species$name, h$species$user_id), h$speci
 base_defs <- defs_from_products(load_products(root_dir))
 r <- hpr_to_scenario(h, sp_map, base_defs = base_defs)
 keys <- assortment_table_keys(r$defs)
-K_PINE_SAW <- "pine_240_sagtommer_furu"
-K_SPR <- keys[startsWith(keys, "spruce_140_sagt")]
+K_PINE_SAW <- "pine_furu_sagtommer"
+K_SPR <- keys[startsWith(keys, "spruce_gran_sagt")]
 
 
 # ==============================================================================
 section("01. Reading")
 pk <- names(h$products)
-ok1 <- isTRUE(h$ok) && identical(h$species$key, c("445", "446", "447", "448")) &&
-  identical(h$species$name, c("FURU", "GRAN", "LAUV", "BIOVIRKE")) &&
+ok1 <- isTRUE(h$ok) && identical(h$species$key, c("21", "22", "23", "24")) &&
+  identical(h$species$name, c("Furu", "Gran", "Lauv", "Flis")) &&
   all(h$species$best_grade == 1) &&
-  setequal(pk, c("7949", "7953", "8015", "8016", "8017", "8019", "7973", "7974")) &&
+  setequal(pk, c("5101", "5102", "5201", "5202", "5203", "5204", "5301", "5401")) &&
   is.null(h$stems) && identical(h$header$read, "prefix")
 rec("Check 01: Species groups and classified products, read from the part before the first stem",
     ok(ok1), sprintf("ok %s | groups %s | best grades %s | products %s | read %s (%s of %s MB), stems not read %s",
@@ -181,15 +180,17 @@ rec("Check 01: Species groups and classified products, read from the part before
 section("02. Product definitions")
 # key, min top, max top (class MAX), max butt, top position, length classes,
 # length MAX, volume method, grades, cells, forbidden cells.
+PULP_L <- c(310, 350, 380, 410, 440, 470, 500)
+SOLID <- "All diameters (solid volume)"
 exp2 <- list(
-  "7949" = list(140, 500, 600, 10, c(365, 377, 395, 410, 425, 455, 485, 515, 545), 560, "Top", 1:2, 126, 35),
-  "7953" = list(40, 700, 700, 10, c(300, 340, 370, 400, 430, 460, 490, 520), 550, "All diameters (solid volume)", 1:6, 40, 0),
-  "8015" = list(40, 700, 700, 10, c(300, 340, 370, 400, 430, 460, 490, 520), 520, "All diameters (solid volume)", 1:6, 40, 0),
-  "8016" = list(40, 700, 700, 10, 300, 310, "All diameters (solid volume)", 7, 10, 0),
-  "8017" = list(120, 239, 300, 10, 305, 315, "All diameters (solid volume)", 1:2, 6, 0),
-  "8019" = list(142, 600, 650, 10, c(370, 430, 490, 550), 560, "Calculated Norwegian mid", 1:2, 52, 0),
-  "7973" = list(50, 900, 900, 10, c(300, 340, 370, 400, 430, 460, 490, 520, 550), 560, "All diameters (solid volume)", 1:8, 63, 0),
-  "7974" = list(50, 700, 750, 10, c(340, 370, 400, 430, 460, 490, 520), 580, "All diameters (solid volume)", 1:8, 49, 0))
+  "5101" = list(150, 480, 620, 10, c(346, 358, 374, 386, 400, 434, 464, 494, 524), 539, "Top", 2:3, 90, 27),
+  "5102" = list(45, 680, 690, 0, PULP_L, 530, SOLID, 2:5, 28, 0),
+  "5201" = list(45, 680, 690, 0, PULP_L, 510, SOLID, 2:5, 28, 0),
+  "5202" = list(45, 680, 690, 0, 280, 290, SOLID, 6, 8, 0),
+  "5203" = list(110, 228, 320, 0, 325, 335, SOLID, 2:3, 6, 0),
+  "5204" = list(146, 590, 640, 10, c(360, 420, 480, 540), 555, "Calculated Norwegian mid", 2:3, 52, 0),
+  "5301" = list(55, 880, 890, 0, c(310, 350, 380, 410, 440, 470, 500, 530), 545, SOLID, 1:6, 48, 0),
+  "5401" = list(55, 680, 720, 0, c(350, 380, 410, 440, 470, 500, 530), 565, SOLID, 1:6, 42, 0))
 bad2 <- character(0)
 for (k in names(exp2)) {
   p <- h$products[[k]]; e <- exp2[[k]]
@@ -205,11 +206,11 @@ rec("Check 02: Product definitions as in the file (8 products)",
 
 # ==============================================================================
 section("03. Species guess")
-g3 <- guess_hpr_species(c("FURU", "GRAN", "LAUV", "BIOVIRKE", "Gran tynning", "Tall", "X", "Furu/Gran blanding"),
-                        c("NO1_FURU", "NO2_Gran", "NO3_Lauv", "NO4_Biovirke", NA, NA, "SE_gran", NA))
+g3 <- guess_hpr_species(c("Furu", "Gran", "Lauv", "Flis", "Gran tynning", "Tall", "X", "Furu/Gran blanding"),
+                        c("EX1_Furu", "EX2_Gran", "EX3_Lauv", "EX4_Flis", NA, NA, "SE_gran", NA))
 exp3 <- c("pine", "spruce", "none", "none", "spruce", "pine", "spruce", "none")
 rec("Check 03: Species guessed from group names and user IDs",
-    ok(identical(g3, exp3)), sprintf("FURU, GRAN, LAUV, BIOVIRKE, 'Gran tynning', 'Tall', user ID 'SE_gran', 'Furu/Gran blanding' -> %s",
+    ok(identical(g3, exp3)), sprintf("Furu, Gran, Lauv, Flis, 'Gran tynning', 'Tall', user ID 'SE_gran', 'Furu/Gran blanding' -> %s",
                                      paste(g3, collapse = ", ")))
 
 
@@ -217,7 +218,7 @@ rec("Check 03: Species guessed from group names and user IDs",
 section("04. Grade filter")
 tab <- hpr_product_table(h, sp_map)
 off <- tab$key[!tab$default & tab$species != "none"]
-h4 <- h; h4$products[["8016"]]$grades <- NULL
+h4 <- h; h4$products[["5202"]]$grades <- NULL
 tab4 <- hpr_product_table(h4, sp_map)
 # The rule on invented groups (decided 2026-10-22): reference grades = the
 # grade(s) permitted by the most products of the group (ties kept), else
@@ -243,15 +244,15 @@ exp_ok <- c(saw_mode = "TRUE", saw_mode2 = "TRUE", pulp_wide = "TRUE", special =
             energy = "FALSE", no_grades = NA, tie_a = "TRUE", tie_b = "TRUE", start_only = NA)
 ok_ref <- identical(ref4[["1"]], 2) && identical(ref4[["2"]], c(1, 2, 3, 4)) &&
   identical(ref4[["3"]], 3) && identical(ref4[["4"]], numeric(0))
-ok4 <- length(off) == 0L && isTRUE(tab$default[tab$key == "8016"]) && !nzchar(tab$reason[tab$key == "8016"]) &&
-  identical(tab$grade_ok[tab$key == "8016"], FALSE) &&
-  isTRUE(tab4$default[tab4$key == "8016"]) && is.na(tab4$grade_ok[tab4$key == "8016"]) &&
+ok4 <- length(off) == 0L && isTRUE(tab$default[tab$key == "5202"]) && !nzchar(tab$reason[tab$key == "5202"]) &&
+  identical(tab$grade_ok[tab$key == "5202"], FALSE) &&
+  isTRUE(tab4$default[tab4$key == "5202"]) && is.na(tab4$grade_ok[tab4$key == "5202"]) &&
   ok_ref && identical(ok_of, exp_ok)
 rec("Check 04: Grades no longer untick products (2026-10-28); reference grades (most commonly permitted, ties kept, else StartGrade, else none) and which products permit them",
-    ok(ok4), sprintf("fixture: unticked (mapped species) %s; 100 Energi (grade 7 only) ticked %s, no reason; without permitted grades kept %s | invented groups: reference grades %s | permits one: %s",
+    ok(ok4), sprintf("fixture: unticked (mapped species) %s; Gran energi (grade 6 only) ticked %s, no reason; without permitted grades kept %s | invented groups: reference grades %s | permits one: %s",
                      paste(off, collapse = ","),
-                     isTRUE(tab$default[tab$key == "8016"]),
-                     isTRUE(tab4$default[tab4$key == "8016"]),
+                     isTRUE(tab$default[tab$key == "5202"]),
+                     isTRUE(tab4$default[tab4$key == "5202"]),
                      paste(names(ref4), vapply(ref4, function(x) paste(x, collapse = "/"), ""), sep = ":", collapse = ", "),
                      paste(names(ok_of), ok_of, sep = "=", collapse = ", ")))
 
@@ -259,14 +260,14 @@ rec("Check 04: Grades no longer untick products (2026-10-28); reference grades (
 # ==============================================================================
 section("05. Mapping onto the assortment table")
 d5 <- r$defs; row <- function(k) d5[keys == k, , drop = FALSE]
-exp_keys <- c(K_PINE_SAW, "pine_200_massevirke", "spruce_197_massevirke", "spruce_100_energi", "spruce_154_kubb", K_SPR,
+exp_keys <- c(K_PINE_SAW, "pine_furu_massevirke", "spruce_gran_massevirke", "spruce_gran_energi", "spruce_gran_kubb", K_SPR,
               "pine_waste", "spruce_waste")
 ps <- row(K_PINE_SAW); spr <- row(K_SPR)
 ok5 <- isTRUE(r$ok) && setequal(keys, exp_keys) && length(K_SPR) == 1L &&
-  ps$MinTopDiameter_cm == 14 && ps$MaxTopDiameter_cm == 50 && ps$MaxButtDiameter_cm == 60 &&
+  ps$MinTopDiameter_cm == 15 && ps$MaxTopDiameter_cm == 48 && ps$MaxButtDiameter_cm == 62 &&
   ps$DiameterTopPosition_cm == 10 && ps$VolumeDiameterCategory == "Top cylinder" && ps$Type == "sawlog" &&
-  spr$MinTopDiameter_cm == 14.2 && spr$VolumeDiameterCategory == "Calculated Norwegian mid" &&
-  row("spruce_197_massevirke")$Type == "pulpwood" && row("spruce_154_kubb")$Type == "sawlog" &&
+  spr$MinTopDiameter_cm == 14.6 && spr$VolumeDiameterCategory == "Calculated Norwegian mid" &&
+  row("spruce_gran_massevirke")$Type == "pulpwood" && row("spruce_gran_kubb")$Type == "sawlog" &&
   all(d5$Type[d5$Name == "Waste"] == "waste") &&
   identical(which(!is.na(d5$PriceLengths_cm)), which(keys == K_PINE_SAW)) &&
   all(d5$PriceType[d5$Name != "Waste"] == "matrix") && isTRUE(check_price_set(d5, r$pm)$ok)
@@ -282,36 +283,36 @@ rec("Check 05: Assortments, limits, volume methods, types and price lengths; the
 # ==============================================================================
 section("06. Lengths round up")
 cols <- function(pm, k) sort(unique(pm$LengthClass_dm[pm$ProductKey == k & !is.na(pm$LengthClass_dm)]))
-c_ps <- cols(r$pm, K_PINE_SAW); c_kubb <- cols(r$pm, "spruce_154_kubb")
-# Narrow class: 8017 Kubb gets a 301 cm class before its 305 cm class.
-f6 <- variant(function(l) in_prod(l, "8017", 'lengthClassLowerLimit="305"', 'lengthClassLowerLimit="301"'))
+c_ps <- cols(r$pm, K_PINE_SAW); c_kubb <- cols(r$pm, "spruce_gran_kubb")
+# Narrow class: Gran kubb gets a 321 cm class before its 325 cm class.
+f6 <- variant(function(l) in_prod(l, "5203", 'lengthClassLowerLimit="325"', 'lengthClassLowerLimit="321"'))
 l6 <- readLines(f6, warn = FALSE)
-# add back a 305 column: duplicate the 301 items as 305
-it <- grep('lengthClassLowerLimit="301"', l6, fixed = TRUE)
+# add back a 325 column: duplicate the 321 items as 325
+it <- grep('lengthClassLowerLimit="321"', l6, fixed = TRUE)
 dup <- unlist(lapply(it, function(i) {
   e <- i + grep("</ProductMatrixItem>", l6[i:length(l6)], fixed = TRUE)[1L] - 1L
-  sub('lengthClassLowerLimit="301"', 'lengthClassLowerLimit="305"', l6[i:e], fixed = TRUE)
+  sub('lengthClassLowerLimit="321"', 'lengthClassLowerLimit="325"', l6[i:e], fixed = TRUE)
 }))
 last <- max(it); last_e <- last + grep("</ProductMatrixItem>", l6[last:length(l6)], fixed = TRUE)[1L] - 1L
 l6 <- append(l6, dup, after = last_e); writeLines(l6, f6, useBytes = TRUE)
 r6 <- hpr_to_scenario(read_hpr(f6), sp_map, base_defs = base_defs)
-w6 <- grep("Kubb.*301 cm dropped", r6$warnings, value = TRUE)
-ok6 <- identical(c_ps, c(37L, 38L, 40L, 41L, 43L, 46L, 49L, 52L, 55L)) && identical(c_kubb, 31L) &&
-  isTRUE(r6$ok) && length(w6) == 1L && identical(cols(r6$pm, "spruce_154_kubb"), 31L)
+w6 <- grep("kubb.*321 cm dropped", r6$warnings, value = TRUE)
+ok6 <- identical(c_ps, c(35L, 36L, 38L, 39L, 40L, 44L, 47L, 50L, 53L)) && identical(c_kubb, 33L) &&
+  isTRUE(r6$ok) && length(w6) == 1L && identical(cols(r6$pm, "spruce_gran_kubb"), 33L)
 rec("Check 06: Length classes round up to whole dm; a class without a whole-dm length is dropped",
-    ok(ok6), sprintf("240 Sagtømmer furu %s dm | Kubb %s dm | 301+305 cm classes: '%s', columns %s",
+    ok(ok6), sprintf("Furu sagtømmer %s dm | kubb %s dm | 321+325 cm classes: '%s', columns %s",
                      paste(c_ps, collapse = ","), paste(c_kubb, collapse = ","),
-                     paste(w6, collapse = ""), paste(cols(r6$pm, "spruce_154_kubb"), collapse = ",")))
+                     paste(w6, collapse = ""), paste(cols(r6$pm, "spruce_gran_kubb"), collapse = ",")))
 
 
 # ==============================================================================
 section("07. Forbidden cells and diameter rows")
 g7 <- pm_to_grid(r$pm, K_PINE_SAW)
 cell <- function(g, d, l) g[as.character(d), as.character(l)]
-p_hpr <- h$products[["7949"]]$cells
+p_hpr <- h$products[["5101"]]$cells
 hp <- function(d, l) p_hpr$price[p_hpr$d_mm == d & p_hpr$l_cm == l]
 # Every cell: forbidden in the file <-> empty; otherwise the file's price.
-L7 <- c(365, 377, 395, 410, 425, 455, 485, 515, 545); dm7 <- ceiling(L7 / 10)
+L7 <- c(346, 358, 374, 386, 400, 434, 464, 494, 524); dm7 <- ceiling(L7 / 10)
 D7 <- sort(unique(p_hpr$d_mm[p_hpr$criteria != HPR_FORBIDDEN]))
 bad7 <- 0L; n_empty <- 0L
 for (cc in as.integer(rownames(g7))) for (j in seq_along(L7)) {
@@ -322,16 +323,16 @@ for (cc in as.integer(rownames(g7))) for (j in seq_along(L7)) {
   else if (!isTRUE(v == hp(cls, L7[j]))) bad7 <- bad7 + 1L
 }
 g_spr <- pm_to_grid(r$pm, K_SPR)
-ok7 <- !"13" %in% rownames(g7) && min(as.integer(rownames(g7))) == 14L &&
-  max(as.integer(rownames(g7))) == 36L && bad7 == 0L &&
-  all(is.na(g7[as.character(14:20), c("40", "46")])) &&
-  cell(g7, 20, 37) == hp(190, 365) && cell(g7, 21, 37) == hp(207, 365) &&
-  min(as.integer(rownames(g_spr))) == 14L && cell(g_spr, 14, 43) == h$products[["8019"]]$cells$price[
-    h$products[["8019"]]$cells$d_mm == 142 & h$products[["8019"]]$cells$l_cm == 430]
+ok7 <- !any(c("13", "14") %in% rownames(g7)) && min(as.integer(rownames(g7))) == 15L &&
+  max(as.integer(rownames(g7))) == 32L && bad7 == 0L &&
+  all(is.na(g7[as.character(15:21), c("39", "44")])) &&
+  cell(g7, 21, 35) == hp(195, 346) && cell(g7, 22, 35) == hp(213, 346) &&
+  min(as.integer(rownames(g_spr))) == 14L && cell(g_spr, 14, 42) == h$products[["5204"]]$cells$price[
+    h$products[["5204"]]$cells$d_mm == 146 & h$products[["5204"]]$cells$l_cm == 420]
 rec("Check 07: Forbidden cells empty, all other cells the file's price; whole-cm rows",
-    ok(ok7), sprintf("240 Sagtømmer furu rows %s-%s cm (no 13), %d empty cells, %d cells wrong | 20 cm @37 dm = %g (190 mm), 21 cm = %g (207 mm) | SPR first row %s cm = %g (142 mm)",
+    ok(ok7), sprintf("Furu sagtømmer rows %s-%s cm (no 13, 14), %d empty cells, %d cells wrong | 21 cm @35 dm = %g (195 mm), 22 cm = %g (213 mm) | SPR first row %s cm = %g (146 mm)",
                      min(rownames(g7)), max(as.integer(rownames(g7))), n_empty, bad7,
-                     cell(g7, 20, 37), cell(g7, 21, 37), min(as.integer(rownames(g_spr))), cell(g_spr, 14, 43)))
+                     cell(g7, 21, 35), cell(g7, 22, 35), min(as.integer(rownames(g_spr))), cell(g_spr, 14, 42)))
 
 
 # ==============================================================================
@@ -340,19 +341,19 @@ p8 <- products_from_defs(r$defs, r$pm)
 pv <- list(treid = "t", plot_id = NA, species_group = "pine", DBH = 300, height_m = 18, height_cm = 1800L,
            diameterPosition = seq(0L, 1800L, 10L), DiameterValue = 330 - seq(0, 1800, 10) * 0.15)
 cand <- generate_candidate_logs_one_tree(pv, p8$pd, p8$lc, stump_height_cm = 10L)
-c37 <- cand[cand$ProductKey == K_PINE_SAW & cand$LogLength == 370 & cand$eligible, ][1L, ]
-v365 <- price_volume_m3("Top cylinder", c37$TopDiameter_ub, 365, adjustment = "None")
-v370 <- price_volume_m3("Top cylinder", c37$TopDiameter_ub, 370, adjustment = "None")
-c41 <- cand[cand$ProductKey == K_PINE_SAW & cand$LogLength == 410 & cand$eligible, ][1L, ]
+c36 <- cand[cand$ProductKey == K_PINE_SAW & cand$LogLength == 360 & cand$eligible, ][1L, ]
+v358 <- price_volume_m3("Top cylinder", c36$TopDiameter_ub, 358, adjustment = "None")
+v360 <- price_volume_m3("Top cylinder", c36$TopDiameter_ub, 360, adjustment = "None")
+c40 <- cand[cand$ProductKey == K_PINE_SAW & cand$LogLength == 400 & cand$eligible, ][1L, ]
 pb <- products_from_defs(base_defs, pm_minimal(load_price_matrix_long(root_dir)))
-ok8 <- isTRUE(all.equal(c37$price_volume_m3, v365, tolerance = 1e-3)) && !isTRUE(all.equal(v365, v370)) &&
-  isTRUE(all.equal(c41$price_volume_m3, price_volume_m3("Top cylinder", c41$TopDiameter_ub, 410, adjustment = "None"), tolerance = 1e-3)) &&
+ok8 <- isTRUE(all.equal(c36$price_volume_m3, v358, tolerance = 1e-3)) && !isTRUE(all.equal(v358, v360)) &&
+  isTRUE(all.equal(c40$price_volume_m3, price_volume_m3("Top cylinder", c40$TopDiameter_ub, 400, adjustment = "None"), tolerance = 1e-3)) &&
   identical(p8$lc$PriceLength_cm[p8$lc$ProductKey == K_SPR], p8$lc$LogLength[p8$lc$ProductKey == K_SPR]) &&
   identical(names(pb$lc), c("ProductKey", "LogLength", "LogLength_dm"))
-rec("Check 08: Price volume on the class lower limit for 240 Sagtømmer furu only; base products unchanged",
-    ok(ok8), sprintf("37 dm log, top %.1f mm: price volume %.5f (365 cm: %.5f, 370 cm: %.5f) | 41 dm on 410 cm: %s | SPR on cut length: %s | base LengthClasses columns: %s",
-                     c37$TopDiameter_ub, c37$price_volume_m3, v365, v370,
-                     isTRUE(all.equal(c41$price_volume_m3, price_volume_m3("Top cylinder", c41$TopDiameter_ub, 410, adjustment = "None"), tolerance = 1e-3)),
+rec("Check 08: Price volume on the class lower limit for Furu sagtømmer only; base products unchanged",
+    ok(ok8), sprintf("36 dm log, top %.1f mm: price volume %.5f (358 cm: %.5f, 360 cm: %.5f) | 40 dm on 400 cm: %s | SPR on cut length: %s | base LengthClasses columns: %s",
+                     c36$TopDiameter_ub, c36$price_volume_m3, v358, v360,
+                     isTRUE(all.equal(c40$price_volume_m3, price_volume_m3("Top cylinder", c40$TopDiameter_ub, 400, adjustment = "None"), tolerance = 1e-3)),
                      identical(p8$lc$PriceLength_cm[p8$lc$ProductKey == K_SPR], p8$lc$LogLength[p8$lc$ProductKey == K_SPR]),
                      paste(names(pb$lc), collapse = ",")))
 
@@ -367,13 +368,13 @@ e9 <- c(
   message   = err(variant(function(l) sub1(l, 'messageType="hpr"', 'messageType="pri"'))),
   unit      = err(variant(function(l) sub1(l, 'diameterUnit="mm"', 'diameterUnit="cm"'))),
   machine   = err(variant(function(l) gsub("Machine", "Machinery", l, fixed = TRUE))),
-  dup_key   = err(variant(function(l) sub1(l, "<ProductKey>7953</ProductKey>", "<ProductKey>7949</ProductKey>"))),
+  dup_key   = err(variant(function(l) sub1(l, "<ProductKey>5102</ProductKey>", "<ProductKey>5101</ProductKey>"))),
   no_groups = err(variant(function(l) gsub("SpeciesGroupDefinition", "SpeciesGroupDef", l, fixed = TRUE))),
   no_prods  = err(variant(function(l) gsub("ClassifiedProductDefinition", "OtherDefinition", l, fixed = TRUE))))
 none_map <- setNames(rep("none", 4L), h$species$key)
 e9["no_species"] <- paste(hpr_to_scenario(h, none_map, base_defs = base_defs)$errors, collapse = " / ")
 pat9 <- c(not_xml = "not a readable XML", root = "not a StanForD 2010", message = "'pri' message",
-          unit = "Diameter unit is 'cm'", machine = "no Machine", dup_key = "defined twice: 7949",
+          unit = "Diameter unit is 'cm'", machine = "no Machine", dup_key = "defined twice: 5101",
           no_groups = "no species groups", no_prods = "no products", no_species = "Spruce or Pine")
 hit9 <- mapply(function(t, p) grepl(p, t, fixed = TRUE), e9[names(pat9)], pat9)
 rec("Check 09: File errors are reported and block the import",
@@ -382,15 +383,15 @@ rec("Check 09: File errors are reported and block the import",
 
 # ==============================================================================
 section("10. Warnings")
-map_both_spruce <- sp_map; map_both_spruce["445"] <- "spruce"   # FURU and GRAN as spruce
-# Forbid every 120 mm price cell of product 8015.
-forbid_class_8015_120 <- function(l) {
-  r <- prod_lines(l, "8015")
+map_both_spruce <- sp_map; map_both_spruce["21"] <- "spruce"   # Furu and Gran as spruce
+# Forbid every 135 mm price cell of product 5201.
+forbid_class_5201_135 <- function(l) {
+  r <- prod_lines(l, "5201")
   # The product's manual-only cells are empty cells since Phase 5b: priced here,
   # so that only the forbidden class is empty.
   l[r] <- sub(sprintf("<BuckingCriteria>%s</BuckingCriteria>", HPR_MANUAL),
               "<BuckingCriteria>No limit</BuckingCriteria>", l[r], fixed = TRUE)
-  for (i in r[grepl('diameterClassLowerLimit="120"', l[r], fixed = TRUE)]) {
+  for (i in r[grepl('diameterClassLowerLimit="135"', l[r], fixed = TRUE)]) {
     j <- i + grep("<BuckingCriteria>", l[i:length(l)], fixed = TRUE)[1L] - 1L
     l[j] <- sub("<BuckingCriteria>[^<]*</BuckingCriteria>",
                 sprintf("<BuckingCriteria>%s</BuckingCriteria>", HPR_FORBIDDEN), l[j])
@@ -402,23 +403,23 @@ warn_of <- function(f, map = sp_map) {
   c(x$warnings, s$warnings)
 }
 w10 <- list(
-  unknown_group = warn_of(variant(function(l) in_prod(l, "7953", "<SpeciesGroupKey>445</SpeciesGroupKey>",
+  unknown_group = warn_of(variant(function(l) in_prod(l, "5102", "<SpeciesGroupKey>21</SpeciesGroupKey>",
                                                       "<SpeciesGroupKey>999</SpeciesGroupKey>"))),
-  dia_over_bark = warn_of(variant(function(l) in_prod(l, "8015", "<DiameterUnderBark>true", "<DiameterUnderBark>false"))),
-  vol_over_bark = warn_of(variant(function(l) in_prod(l, "8015", "<VolumeUnderBark>true", "<VolumeUnderBark>false"))),
-  method        = warn_of(variant(function(l) in_prod(l, "8019", ">Calculated Norwegian mid<", ">Unsupported method<"))),
-  top_position  = warn_of(variant(function(l) in_prod(l, "8019", 'volumeDiameterTopPosition="10"',
+  dia_over_bark = warn_of(variant(function(l) in_prod(l, "5201", "<DiameterUnderBark>true", "<DiameterUnderBark>false"))),
+  vol_over_bark = warn_of(variant(function(l) in_prod(l, "5201", "<VolumeUnderBark>true", "<VolumeUnderBark>false"))),
+  method        = warn_of(variant(function(l) in_prod(l, "5204", ">Calculated Norwegian mid<", ">Unsupported method<"))),
+  top_position  = warn_of(variant(function(l) in_prod(l, "5204", 'volumeDiameterTopPosition="10"',
                                                       'volumeDiameterTopPosition="20"'))),
-  margin        = warn_of(variant(function(l) in_prod(l, "8015", "<LengthClassMargin>0", "<LengthClassMargin>5"))))
+  margin        = warn_of(variant(function(l) in_prod(l, "5201", "<LengthClassMargin>0", "<LengthClassMargin>5"))))
 pat10 <- c(unknown_group = "missing or unknown species group", dia_over_bark = "Diameters over bark",
            vol_over_bark = "Price volume over bark", method = "'Unsupported method' is not available",
            top_position = "Volume top position 20 cm", margin = "margins ignored")
 hit10 <- mapply(function(w, p) any(grepl(p, w, fixed = TRUE)), w10[names(pat10)], pat10)
 # Two groups as one species with a duplicate name: it is renamed, and that is
 # noted in info (not shown); so is the merged species.
-dup <- hpr_to_scenario(read_hpr(variant(function(l) in_prod(l, "7953", "200 Massevirke", "197 Massevirke"))),
+dup <- hpr_to_scenario(read_hpr(variant(function(l) in_prod(l, "5102", "Furu massevirke", "Gran massevirke"))),
                        map_both_spruce, base_defs = base_defs)
-renamed <- isTRUE(dup$ok) && any(grepl("Renamed a second '197 Massevirke'", dup$info, fixed = TRUE)) &&
+renamed <- isTRUE(dup$ok) && any(grepl("Renamed a second 'Gran massevirke'", dup$info, fixed = TRUE)) &&
   any(grepl("are all spruce", dup$info, fixed = TRUE)) && length(dup$warnings) == 0L
 rec("Check 10: Partial problems are warnings and the rest imports",
     ok(all(hit10) && renamed),
@@ -445,9 +446,9 @@ if (ran) {
   pv_ok <- nrow(ps11) > 0L && isTRUE(all.equal(tolerance = 1e-3, ps11$price_volume_m3,
     price_volume_m3("Top cylinder", ps11$TopDiameter_ub, price_lengths(row(K_PINE_SAW)$PriceLengths_cm, ps11$LogLength),
                     adjustment = "None")))
-  # 100 Energi (grade 7 only) does not permit the reference grade: a stem without grade data
+  # Gran energi (grade 6 only) does not permit the reference grade: a stem without grade data
   # (a tree list) never gets it (2026-10-28).
-  used <- setdiff(keys[r$defs$Name != "Waste"], c(unique(lg$ProductKey), "spruce_100_energi"))
+  used <- setdiff(keys[r$defs$Name != "Waste"], c(unique(lg$ProductKey), "spruce_gran_energi"))
   tabs <- res[vapply(res, is.data.frame, logical(1))]
   coord_cols <- unique(unlist(lapply(tabs, function(t) grep("lat|lon|coord|altitude", names(t), value = TRUE,
                                                              ignore.case = TRUE))))
@@ -455,7 +456,7 @@ if (ran) {
 ok11 <- ran && lim_ok && len_ok && forb_ok && pv_ok && length(used) == 0L && length(coord_cols) == 0L
 rec("Check 11: A tree-list run with the imported scenario respects limits, lengths and forbidden cells",
     ok(ok11), if (!ran) paste("run failed:", res) else
-      sprintf("%d logs | products not used: %s | top limits %s | lengths %s | no forbidden cell %s | 240 Sagtømmer furu price volume on class limits %s (%d logs) | coordinate-like columns: %s",
+      sprintf("%d logs | products not used: %s | top limits %s | lengths %s | no forbidden cell %s | Furu sagtømmer price volume on class limits %s (%d logs) | coordinate-like columns: %s",
               nrow(lg), if (length(used)) paste(used, collapse = ",") else "none", lim_ok, len_ok,
               forb_ok, pv_ok, nrow(ps11), if (length(coord_cols)) paste(coord_cols, collapse = ",") else "none"))
 
@@ -473,10 +474,10 @@ cmp <- tryCatch(run_tree_list_bucking(tl, f11, root_dir, products = p8$pd, lengt
 cmp_ok <- FALSE
 if (is.list(cmp)) {
   a12 <- cmp$selected_logs_all; b12 <- cmp$scenario$selected_logs_all
-  a12 <- a12[a12$ProductKey == K_PINE_SAW & a12$LogLength == 370, ]
-  b12 <- b12[b12$ProductKey == K_PINE_SAW & b12$LogLength == 370, ]
-  top_a <- price_volume_m3("Top cylinder", a12$TopDiameter_ub, 365, adjustment = "None")
-  top_b <- price_volume_m3("Top cylinder", b12$TopDiameter_ub, 370, adjustment = "None")
+  a12 <- a12[a12$ProductKey == K_PINE_SAW & a12$LogLength == 360, ]
+  b12 <- b12[b12$ProductKey == K_PINE_SAW & b12$LogLength == 360, ]
+  top_a <- price_volume_m3("Top cylinder", a12$TopDiameter_ub, 358, adjustment = "None")
+  top_b <- price_volume_m3("Top cylinder", b12$TopDiameter_ub, 360, adjustment = "None")
   cmp_ok <- nrow(a12) > 0L && nrow(b12) > 0L && isTRUE(all.equal(a12$price_volume_m3, top_a, tolerance = 1e-3)) &&
     isTRUE(all.equal(b12$price_volume_m3, top_b, tolerance = 1e-3))
 }
@@ -484,7 +485,7 @@ ok12 <- isTRUE(back$ok) && identical(back$defs$PriceLengths_cm, r$defs$PriceLeng
   isTRUE(scenarios_differ(r$defs, r$pm, d_nopl, r$pm)) && !isTRUE(scenarios_differ(r$defs, r$pm, back$defs, back$pm)) &&
   cmp_ok
 rec("Check 12: Price lengths survive the scenario file; a scenario without them differs and is priced on the cut",
-    ok(ok12), sprintf("round trip %s, price lengths kept %s | differs without them %s, equal after round trip %s | comparison: A on 365 cm, B on 370 cm %s",
+    ok(ok12), sprintf("round trip %s, price lengths kept %s | differs without them %s, equal after round trip %s | comparison: A on 358 cm, B on 360 cm %s",
                       isTRUE(back$ok), identical(back$defs$PriceLengths_cm, r$defs$PriceLengths_cm),
                       isTRUE(scenarios_differ(r$defs, r$pm, d_nopl, r$pm)),
                       !isTRUE(scenarios_differ(r$defs, r$pm, back$defs, back$pm)),
@@ -493,17 +494,17 @@ rec("Check 12: Price lengths survive the scenario file; a scenario without them 
 
 # ==============================================================================
 section("13. Fully forbidden inner diameter class")
-# Every 120 mm cell of 8015 (197 Massevirke) forbidden, between priced 80 and
-# 160 mm classes: rows 12-15 cm stay as empty rows and are never chosen.
-r13 <- hpr_to_scenario(read_hpr(variant(forbid_class_8015_120)), sp_map, base_defs = base_defs)
-K13 <- "spruce_197_massevirke"
+# Every 135 mm cell of 5201 (Gran massevirke) forbidden, between priced 90 and
+# 180 mm classes: rows 14-17 cm stay as empty rows and are never chosen.
+r13 <- hpr_to_scenario(read_hpr(variant(forbid_class_5201_135)), sp_map, base_defs = base_defs)
+K13 <- "spruce_gran_massevirke"
 ok13 <- FALSE; det13 <- "import failed"
 if (isTRUE(r13$ok)) {
   g13 <- pm_to_grid(r13$pm, K13)
   rows13 <- as.integer(rownames(g13))
-  empty_ok <- identical(rows13, 4:20) && all(is.na(as.matrix(g13[as.character(12:15), ]))) &&
-    all(!is.na(as.matrix(g13[as.character(c(4:11, 16:20)), ])))
-  warn13 <- any(grepl("12, 13, 14, 15 cm fully forbidden: empty rows", r13$info, fixed = TRUE)) &&
+  empty_ok <- identical(rows13, 4:18) && all(is.na(as.matrix(g13[as.character(14:17), ]))) &&
+    all(!is.na(as.matrix(g13[as.character(c(4:13, 18)), ])))
+  warn13 <- any(grepl("14, 15, 16, 17 cm fully forbidden: empty rows", r13$info, fixed = TRUE)) &&
     !any(grepl("fully forbidden", r13$warnings, fixed = TRUE))   # info, not shown
   valid13 <- isTRUE(check_price_set(r13$defs, r13$pm)$ok)
   # Scenario file (wide sheets) and long CSV round trips keep the empty rows.
@@ -515,16 +516,16 @@ if (isTRUE(r13$ok)) {
   long_ok <- length(up13$errors) == 0L && isTRUE(check_price_set(r13$defs, up13$long)$ok) &&
     same_prices(pm_minimal(up13$long), r13$pm, K13)
   # Editing another cell (as the grid does) keeps them.
-  g_ed <- g13; g_ed["16", "30"] <- 999
+  g_ed <- g13; g_ed["18", "31"] <- 999
   pm_ed <- pm_from_grid(g_ed, K13, r13$pm)
   edit_ok <- isTRUE(check_price_set(r13$defs, pm_ed)$ok) &&
-    all(is.na(as.matrix(pm_to_grid(pm_ed, K13)[as.character(12:15), ])))
+    all(is.na(as.matrix(pm_to_grid(pm_ed, K13)[as.character(14:17), ])))
   # A run never chooses the empty classes; without the forbidden class it
   # does. Spruce sawlogs (Kubb, SPR) are left out of both runs, so pulpwood
-  # is the spruce product at 12-15 cm.
+  # is the spruce product at 14-17 cm.
   no_saw <- function(s) {
     k <- assortment_table_keys(s$defs)
-    drop <- k %in% c("spruce_154_kubb", K_SPR)
+    drop <- k %in% c("spruce_gran_kubb", K_SPR)
     list(defs = s$defs[!drop, , drop = FALSE], pm = s$pm[!s$pm$ProductKey %in% k[drop], , drop = FALSE])
   }
   run_of <- function(s) {
@@ -536,14 +537,14 @@ if (isTRUE(r13$ok)) {
   run13 <- run_of(no_saw(r13)); ref13 <- run_of(no_saw(r))
   if (is.list(run13) && is.list(ref13)) {
     l13 <- run13$selected_logs_all; l13 <- l13[l13$ProductKey == K13, ]
-    in_empty <- sum(l13$PriceDiameterClass_cm_used %in% 12:15)
+    in_empty <- sum(l13$PriceDiameterClass_cm_used %in% 14:17)
     l_ref <- ref13$selected_logs_all; l_ref <- l_ref[l_ref$ProductKey == K13, ]
-    ref_empty <- sum(l_ref$PriceDiameterClass_cm_used %in% 12:15)
+    ref_empty <- sum(l_ref$PriceDiameterClass_cm_used %in% 14:17)
     run_ok <- nrow(l13) > 0L && in_empty == 0L && ref_empty > 0L
   } else { run_ok <- FALSE; in_empty <- NA; ref_empty <- NA }
   unlink(c(fx13, fl13))
   ok13 <- empty_ok && warn13 && valid13 && xlsx_ok && long_ok && edit_ok && run_ok
-  det13 <- sprintf("imported, rows %d-%d, 12-15 cm empty and the rest priced %s | warning %s | valid %s | scenario xlsx round trip %s | long CSV round trip %s | grid edit keeps them %s | run: %s logs in 12-15 cm (%s without the forbidden class), %d 197 Massevirke logs",
+  det13 <- sprintf("imported, rows %d-%d, 14-17 cm empty and the rest priced %s | warning %s | valid %s | scenario xlsx round trip %s | long CSV round trip %s | grid edit keeps them %s | run: %s logs in 14-17 cm (%s without the forbidden class), %d Gran massevirke logs",
                    min(rows13), max(rows13), empty_ok, warn13, valid13, xlsx_ok, long_ok, edit_ok,
                    in_empty, ref_empty, if (is.list(run13)) nrow(l13) else 0L)
 }
@@ -598,12 +599,12 @@ in_info <- vapply(info_pat, function(p) any(grepl(p, r$info, fixed = TRUE)), log
 in_warn <- vapply(info_pat, function(p) any(grepl(p, r$warnings, fixed = TRUE)), logical(1))
 # Something lost: a product without priced cells (ticked anyway), a length
 # class without a whole-dm length; replaced: an unsupported volume method.
-no_cells <- variant(function(l) in_prod(l, "8017", "<BuckingCriteria>No limit</BuckingCriteria>",
+no_cells <- variant(function(l) in_prod(l, "5203", "<BuckingCriteria>No limit</BuckingCriteria>",
                                         sprintf("<BuckingCriteria>%s</BuckingCriteria>", HPR_FORBIDDEN), all = TRUE))
 h15 <- read_hpr(no_cells)
-r15 <- hpr_to_scenario(h15, sp_map, keep = c("7949", "8017", "8019"), base_defs = base_defs)
-w_skip <- any(grepl("154 Kubb not imported: no priced cells", r15$warnings, fixed = TRUE))
-w_drop <- any(grepl("301 cm dropped", r6$warnings, fixed = TRUE))
+r15 <- hpr_to_scenario(h15, sp_map, keep = c("5101", "5203", "5204"), base_defs = base_defs)
+w_skip <- any(grepl("Gran kubb not imported: no priced cells", r15$warnings, fixed = TRUE))
+w_drop <- any(grepl("321 cm dropped", r6$warnings, fixed = TRUE))
 w_meth <- any(grepl("the frustum (Top", w10$method, fixed = TRUE))
 ok15 <- length(r$warnings) == 0L && all(in_info) && !any(in_warn) && w_skip && w_drop && w_meth
 rec("Check 15: The import shows warnings only when something is lost or replaced",
@@ -614,29 +615,29 @@ rec("Check 15: The import shows warnings only when something is lost or replaced
 
 # ==============================================================================
 section("16. Imported Mid product")
-# 240 Sagtømmer furu (pine, length as defined in LengthClasses, diameter in
+# Furu sagtømmer (pine, length as defined in LengthClasses, diameter in
 # mm) with VolumeDiameterCategory Mid, like the Mid sawlogs of a real file.
-f16 <- variant(function(l) in_prod(l, "7949", ">Top</VolumeDiameterCategory>", ">Mid</VolumeDiameterCategory>"))
+f16 <- variant(function(l) in_prod(l, "5101", ">Top</VolumeDiameterCategory>", ">Mid</VolumeDiameterCategory>"))
 h16 <- read_hpr(f16)
 r16 <- hpr_to_scenario(h16, sp_map, base_defs = base_defs)
 d16 <- r16$defs[assortment_table_keys(r16$defs) == K_PINE_SAW, , drop = FALSE]
-imp16 <- isTRUE(r16$ok) && identical(h16$products[["7949"]]$volume_method, "Mid") &&
+imp16 <- isTRUE(r16$ok) && identical(h16$products[["5101"]]$volume_method, "Mid") &&
   length(c(h16$warnings, r16$warnings)) == 0L && nrow(d16) == 1L &&
   identical(d16$VolumeDiameterCategory, "Mid") &&
   identical(d16$PriceLengths_cm, row(K_PINE_SAW)$PriceLengths_cm) &&
   identical(d16$VolumeDiameterAdjustment, "None")      # the file says "Measured diameter in mm": the mid diameter is not rounded
-# Candidates on check 8's pine stem: a 37 dm log is priced on the under-bark
-# diameter at the middle of the cut log, over the class lower limit (365 cm);
+# Candidates on check 8's pine stem: a 36 dm log is priced on the under-bark
+# diameter at the middle of the cut log, over the class lower limit (358 cm);
 # the price class still comes from the top diameter.
 p16 <- products_from_defs(r16$defs, r16$pm)
 c16 <- generate_candidate_logs_one_tree(pv, p16$pd, p16$lc, stump_height_cm = 10L)
-c16 <- c16[c16$ProductKey == K_PINE_SAW & c16$LogLength == 370 & c16$eligible, ][1L, ]
+c16 <- c16[c16$ProductKey == K_PINE_SAW & c16$LogLength == 360 & c16$eligible, ][1L, ]
 pvu <- add_under_bark_profile(pv)
 mid16 <- approx(pvu$diameterPosition, pvu$DiameterValueUB, (c16$StartPos + c16$StopPos) / 2)$y
-v16 <- price_volume_m3("Mid", NA, 365, adjustment = "None", mid_d_mm = mid16)
-v16cut <- price_volume_m3("Mid", NA, 370, adjustment = "None", mid_d_mm = mid16)
+v16 <- price_volume_m3("Mid", NA, 358, adjustment = "None", mid_d_mm = mid16)
+v16cut <- price_volume_m3("Mid", NA, 360, adjustment = "None", mid_d_mm = mid16)
 cand16 <- isTRUE(all.equal(c16$price_volume_m3, v16)) && !isTRUE(all.equal(v16, v16cut)) &&
-  !isTRUE(all.equal(v16, c37$price_volume_m3)) &&
+  !isTRUE(all.equal(v16, c36$price_volume_m3)) &&
   identical(c16$PriceDiameterClass_cm, as.integer(floor(c16$TopDiameter / 10)))
 # A run with the imported scenario chooses the Mid product.
 f16pm <- tempfile(fileext = ".csv"); pm_export(r16$pm, f16pm)
@@ -646,10 +647,10 @@ run16 <- is.list(res16) && any(res16$selected_logs_all$ProductKey == K_PINE_SAW)
   all(!is.na(res16$selected_logs_all$price_volume_m3[res16$selected_logs_all$ProductKey == K_PINE_SAW]))
 rec("Check 16: An imported Mid product maps to Mid without a warning, is priced on the mid diameter over the class lower limit, and is chosen in a run",
     ok(imp16 && cand16 && run16),
-    sprintf("import: Mid %s, %d warnings, price lengths kept %s | 37 dm log from %d cm: mid %.1f mm, top %.1f mm (class %s), price volume %.5f (365 cm: %.5f, cut 370 cm: %.5f, Top: %.5f) | run: %s",
+    sprintf("import: Mid %s, %d warnings, price lengths kept %s | 36 dm log from %d cm: mid %.1f mm, top %.1f mm (class %s), price volume %.5f (358 cm: %.5f, cut 360 cm: %.5f, Top: %.5f) | run: %s",
             identical(d16$VolumeDiameterCategory, "Mid"), length(c(h16$warnings, r16$warnings)),
             identical(d16$PriceLengths_cm, row(K_PINE_SAW)$PriceLengths_cm), c16$StartPos, mid16,
-            c16$TopDiameter, c16$PriceDiameterClass_cm, c16$price_volume_m3, v16, v16cut, c37$price_volume_m3,
+            c16$TopDiameter, c16$PriceDiameterClass_cm, c16$price_volume_m3, v16, v16cut, c36$price_volume_m3,
             if (is.list(res16)) sprintf("%d Mid logs", sum(res16$selected_logs_all$ProductKey == K_PINE_SAW))
             else paste("failed:", res16)))
 unlink(c(f11, f12, f16, f16pm))
@@ -659,19 +660,19 @@ section("17. The file's own volume method per product (0.3.1)")
 # fallback for a method that is not known, with one warning per method (not per product).
 r17 <- hpr_to_scenario(h, sp_map, base_defs = base_defs)
 m17 <- setNames(r17$defs$VolumeDiameterCategory, assortment_table_keys(r17$defs))
-f17 <- variant(function(l) in_prod(in_prod(l, "8019", ">Calculated Norwegian mid<", ">Unsupported method<"),
-                                   "8017", ">All diameters (solid volume)<", ">Unsupported method<"))
+f17 <- variant(function(l) in_prod(in_prod(l, "5204", ">Calculated Norwegian mid<", ">Unsupported method<"),
+                                   "5203", ">All diameters (solid volume)<", ">Unsupported method<"))
 x17 <- read_hpr(f17); s17 <- hpr_to_scenario(x17, sp_map, base_defs = base_defs)
 m17b <- setNames(s17$defs$VolumeDiameterCategory, assortment_table_keys(s17$defs))
 w17 <- grep("Unsupported method", s17$warnings, value = TRUE)
 rec("Check 17: Top maps to Top cylinder, the other file methods keep their names; an unknown method gets the frustum (Top) with one warning per method",
-    ok(m17[[K_PINE_SAW]] == "Top cylinder" && m17[["spruce_140_sagtommer_gran"]] == "Calculated Norwegian mid" &&
-         m17[["spruce_154_kubb"]] == "All diameters (solid volume)" &&
-         m17b[["spruce_140_sagtommer_gran"]] == "Top" && m17b[["spruce_154_kubb"]] == "Top" && length(w17) == 1L &&
-         !any(grepl("^154 Kubb: Volume method", s17$warnings))),
-    sprintf("pine sawlog %s | spruce 140 %s -> %s | spruce 154 %s -> %s | warnings about the unknown method: %d",
-            m17[[K_PINE_SAW]], m17[["spruce_140_sagtommer_gran"]], m17b[["spruce_140_sagtommer_gran"]],
-            m17[["spruce_154_kubb"]], m17b[["spruce_154_kubb"]], length(w17)))
+    ok(m17[[K_PINE_SAW]] == "Top cylinder" && m17[["spruce_gran_sagtommer"]] == "Calculated Norwegian mid" &&
+         m17[["spruce_gran_kubb"]] == "All diameters (solid volume)" &&
+         m17b[["spruce_gran_sagtommer"]] == "Top" && m17b[["spruce_gran_kubb"]] == "Top" && length(w17) == 1L &&
+         !any(grepl("^Gran kubb: Volume method", s17$warnings))),
+    sprintf("pine sawlog %s | spruce sawlog %s -> %s | spruce kubb %s -> %s | warnings about the unknown method: %d",
+            m17[[K_PINE_SAW]], m17[["spruce_gran_sagtommer"]], m17b[["spruce_gran_sagtommer"]],
+            m17[["spruce_gran_kubb"]], m17b[["spruce_gran_kubb"]], length(w17)))
 
 
 # ==============================================================================

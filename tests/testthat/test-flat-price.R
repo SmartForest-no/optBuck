@@ -77,8 +77,8 @@ test_that("assortment keys transliterate and old keys are still found in a scena
   hp <- read_hpr(f); smap <- setNames(guess_hpr_species(hp$species$name, hp$species$user_id), hp$species$key)
   sc <- hpr_to_scenario(hp, smap)
   al <- key_aliases(sc$defs)
-  expect_true("spruce_140_sagt_mmer_gran" %in% names(al))
-  expect_equal(unname(al["spruce_140_sagt_mmer_gran"]), "spruce_140_sagtommer_gran")
+  expect_true("spruce_sagt_mmer_gran" %in% names(al))
+  expect_equal(unname(al["spruce_sagt_mmer_gran"]), "spruce_sagtommer_gran")
   # a file written with the old keys (sheet names, corner cells, flat prices) imports unchanged
   xf <- tempfile(fileext = ".xlsx"); scenario_export(sc$defs, sc$pm, xf)
   back_key <- function(v) { j <- match(v, unname(al)); v[!is.na(j)] <- names(al)[j[!is.na(j)]]; v }

@@ -3,7 +3,7 @@
 #
 # Purpose : The bucking check (tab 5, roadmap 8): the recorded logs of an .hpr file against the
 #           best possible bucking (R/helpers_hpr_logs.R, R/helpers_check.R). Runs on the invented
-#           fixture inputs/test_fixtures/hpr_check_synthetic.hpr (scripts/make_hpr_check_fixture.R:
+#           fixture inputs/test_fixtures/hpr_check_synthetic.hpr (data-raw/make_hpr_check_fixture.R:
 #           8 stems with recorded logs; stems 1 and 6 are recorded as the best bucking, 2 is worse,
 #           3 has no recorded StartPos, 4 has a log in a "manual only" cell and a log without a
 #           price, 5 ends thick, 7 is multi-tree, 8 is pine). The owner's real files are not used.
@@ -17,8 +17,8 @@
 #      the recorded log is valued exactly like the same log as an optimiser candidate (1e-12)
 #  4.  A worse recorded bucking (stem 2): value = price volume (hand-summed 10 cm cylinders) x the
 #      file's own price cell
-#  5.  A recorded log in a "manual only" cell is valued with the file's price (300), the optimiser
-#      never chooses such a cell; a log without a price is valued 0, counted, shown per product
+#  5.  A recorded log in a "manual only" cell is valued with the file's price; a log without a price is
+#      valued 0, counted, shown per product
 #  6.  Waste zone: the recorded waste log is a defect zone [ceil(S/10)*10, +floor(L/10)*10); with the
 #      rule the best bucking of stem 6 is the recorded one, without it the best is higher
 #  7.  A possible broken top is flagged and kept (stem 5), never excluded; the key-figure row
@@ -92,7 +92,7 @@ h <- read_hpr(FIXTURE, "x"); rl <- read_hpr_logs(FIXTURE, "x", defs = h)$logs
 n_manual <- sum(rl$manual); cum3 <- rl[rl$stem_key == "3", ]
 ok1 <- nrow(rl) == 16L && length(unique(rl$stem_key)) == 9L && sum(rl$waste) == 5L && n_manual == 8L &&
   all(!rl$manual[rl$CuttingReason %in% c("Automatic", "Spinning")]) &&
-  identical(cum3$StartPos, c(0, 490)) && !any(cum3$start_recorded) && all(rl$start_recorded[rl$stem_key == "1"]) &&
+  identical(cum3$StartPos, c(0, 480)) && !any(cum3$start_recorded) && all(rl$start_recorded[rl$stem_key == "1"]) &&
   sum(rl$kind == "multi") == 1L && !"7" %in% st$StemKey && all(c("7", "9") %in% x$excluded$treid)
 rec("Check 01: 16 recorded logs of 9 stems; 5 waste logs (the unclassified product); manual = not Automatic/Spinning (8); StartPos = cumulative lengths when not recorded; the multi-tree stem is read and left out",
     ok(ok1), sprintf("logs %d, stems %d, waste %d, manual %d, stem 3 starts %s, excluded %s", nrow(rl), length(unique(rl$stem_key)),
@@ -123,12 +123,12 @@ rec("Check 03: stems 1, 5 and 6 are recorded as the best bucking: yield index ex
 # ---- 4 ---------------------------------------------------------------------------------------------
 section("04. Hand value of a worse recorded bucking")
 pv2 <- x$job$pvs[["2"]]; pos2 <- as.numeric(pv2$diameterPosition); dub2 <- as.numeric(pv2$DiameterValueUB)
-sec_top <- seq(10, 520, by = 10)
+sec_top <- seq(10, 380, by = 10)
 vol2 <- sum(pi / 4 * (approx(pos2, dub2, xout = sec_top)$y / 1000)^2 * 0.1)
-cells <- h$products[["8015"]]$cells; top2 <- approx(pos2, dub2, xout = 520)$y
-dcls <- max(cells$d_mm[cells$d_mm <= floor(top2 / 10) * 10]); price2 <- cells$price[cells$d_mm == dcls & cells$l_cm == 520]
+cells <- h$products[["5201"]]$cells; top2 <- approx(pos2, dub2, xout = 380)$y
+dcls <- max(cells$d_mm[cells$d_mm <= floor(top2 / 10) * 10]); price2 <- cells$price[cells$d_mm == dcls & cells$l_cm == 380]
 r2 <- rec_l[rec_l$stem_key == "2" & !rec_l$waste, ]
-rec("Check 04: stem 2 (pulpwood 520 instead of a sawlog): the recorded value = hand-summed solid volume x the file's own price cell; yield index = that value / the best value",
+rec("Check 04: stem 2 (pulpwood 380 instead of a sawlog): the recorded value = hand-summed solid volume x the file's own price cell; yield index = that value / the best value",
     ok(abs(r2$value_nok - vol2 * price2) < 1e-9 && abs(s_of(2)$yield - r2$value_nok / s_of(2)$value_opt) < 1e-12 && s_of(2)$yield < 1),
     sprintf("hand %.8f (volume %.8f x %g) vs %.8f; yield %.6f", vol2 * price2, vol2, price2, r2$value_nok, s_of(2)$yield))
 
@@ -136,22 +136,24 @@ rec("Check 04: stem 2 (pulpwood 520 instead of a sawlog): the recorded value = h
 section("05. Manual-only cell and unpriced log")
 r4 <- rec_l[rec_l$stem_key == "4", ]; o4 <- opt_l[as.character(opt_l$treid) == "4", ]
 ct <- x$control; ub <- ct$unpriced_by_product
-ok5 <- r4$PriceNOKperM3[1L] == 300 && r4$value_nok[1L] > 0 && !r4$outside[1L] &&
+c4 <- h$products[["5204"]]$cells; top4 <- r4$TopUb_calc[1L] - 0                         # the sawlog's top at the cut
+top4 <- approx(x$job$pvs[["4"]]$diameterPosition, x$job$pvs[["4"]]$DiameterValueUB, xout = 360 - h$products[["5204"]]$top_pos)$y
+m4 <- c4[c4$l_cm == 360 & c4$d_mm == max(c4$d_mm[c4$d_mm <= floor(top4 / 10) * 10]), ]
+ok5 <- m4$criteria == HPR_MANUAL && r4$PriceNOKperM3[1L] == m4$price && r4$value_nok[1L] > 0 && !r4$outside[1L] &&
   is.na(r4$PriceNOKperM3[2L]) && r4$value_nok[2L] == 0 && r4$outside[2L] &&
-  !any(o4$LogLength == 370 & o4$ProductKey == "spruce_140_sagtommer_gran") &&
-  ct$n_unpriced == 1L && nrow(ub) == 1L && ub$key == "spruce_197_massevirke" && ub$logs == 1L && ub$share_pct > 0
-rec("Check 05: the log in a 'manual only' cell is valued with the file's price (300 NOK/m3) while the best bucking never cuts that cell; the 130 cm log has no price: 0, flagged outside, counted and listed per product with its share of the product's recorded volume",
+  ct$n_unpriced == 1L && nrow(ub) == 1L && ub$key == "spruce_gran_massevirke" && ub$logs == 1L && ub$share_pct > 0
+rec("Check 05: the log in a 'manual only' cell is valued with the file's price; the 130 cm log has no price: 0, flagged outside, counted and listed per product with its share of the product's recorded volume",
     ok(ok5), sprintf("prices %s | values %s | unpriced %d | best lengths %s | share %.2f %%", paste(r4$PriceNOKperM3, collapse = "/"),
                      paste(round(r4$value_nok, 4), collapse = "/"), ct$n_unpriced, paste(o4$LogLength, collapse = "/"), ub$share_pct[1L]))
 
 # ---- 6 ---------------------------------------------------------------------------------------------
 section("06. Waste zone")
-cells6 <- hpr_reject_cells(seq(0, 890, by = 10), 430, 100)
-exp6 <- seq(0, 890, by = 10) >= 430 & seq(0, 890, by = 10) < 530
+cells6 <- hpr_reject_cells(seq(0, 890, by = 10), 420, 100)
+exp6 <- seq(0, 890, by = 10) >= 420 & seq(0, 890, by = 10) < 520
 x6 <- bucking_check(FIXTURE, reject_zones = FALSE)
 ok6 <- identical(cells6, exp6) && abs(s_of(6)$yield - 1) < 1e-12 &&
   x6$stems$value_opt[x6$stems$StemKey == "6"] > s_of(6)$value_opt + 1e-9 && x6$stems$yield[x6$stems$StemKey == "6"] < 1
-rec("Check 06: the recorded waste log [430, 530) is a defect zone (cells 430..520); with the rule the best bucking of stem 6 is the recorded one (yield 1), without it the best is strictly higher",
+rec("Check 06: the recorded waste log [420, 520) is a defect zone (cells 420..510); with the rule the best bucking of stem 6 is the recorded one (yield 1), without it the best is strictly higher",
     ok(ok6), sprintf("zone cells %s | best with %.4f, without %.4f", paste(which(cells6) * 10 - 10, collapse = ","), s_of(6)$value_opt, x6$stems$value_opt[x6$stems$StemKey == "6"]))
 
 # ---- 7 ---------------------------------------------------------------------------------------------
@@ -160,7 +162,7 @@ s5 <- s_of(5); kf <- x$key_figures; kb <- kf[kf$scope == "without_broken", ]
 u <- st$use & st$value_opt > 0 & !st$possible_broken_top
 ok7 <- s5$possible_broken_top && s5$use && is.na(s5$reason) && !isTRUE(x$broken$excluded) && "5" %in% x$flagged$broken_top &&
   nrow(kb) == 1L && abs(kb$yield - sum(st$value_rec[u]) / sum(st$value_opt[u])) < 1e-12 && kb$stems == sum(u)
-rec("Check 07: stem 5 (profile ends at 340 mm) is flagged as a possible broken top and kept, never excluded; the key-figure row 'without_broken' is the yield index of the other stems",
+rec("Check 07: stem 5 (profile ends at 336 mm) is flagged as a possible broken top and kept, never excluded; the key-figure row 'without_broken' is the yield index of the other stems",
     ok(ok7), sprintf("flagged %s | kept %s | without_broken %.6f over %d stems", paste(x$flagged$broken_top, collapse = ","), s5$use, kb$yield, kb$stems))
 
 # ---- 8 ---------------------------------------------------------------------------------------------
@@ -228,14 +230,14 @@ rec("Check 13: the fixture has no coordinate or contact element and no invented-
 
 # ---- 15 --------------------------------------------------------------------------------------------
 section("15. Manual-only cells for the best possible bucking")
-blk <- regmatches(txt, regexpr("(?s)<ProductKey>8019</ProductKey>.*?</ProductDefinition>", txt, perl = TRUE))
+blk <- regmatches(txt, regexpr("(?s)<ProductKey>5204</ProductKey>.*?</ProductDefinition>", txt, perl = TRUE))
 txt15 <- sub(blk, gsub("<BuckingCriteria>No limit</BuckingCriteria>", "<BuckingCriteria>Only logs bucked manually allowed</BuckingCriteria>", blk, fixed = TRUE), txt, fixed = TRUE)
 tmp15 <- tempfile(fileext = ".hpr"); writeLines(txt15, tmp15, useBytes = TRUE)
 x15y <- bucking_check(tmp15); x15n <- bucking_check(tmp15, manual_ok = FALSE)
 v15 <- function(z, k) z$stems$value_opt[z$stems$StemKey == k]
-ok15 <- isTRUE(x15y$ok) && abs(v15(x15y, "1") - 60.827) < 1e-9 && isTRUE(x15n$ok) && v15(x15n, "1") < 30 &&
+ok15 <- isTRUE(x15y$ok) && abs(v15(x15y, "1") - s_of(1)$value_opt) < 1e-9 && isTRUE(x15n$ok) && v15(x15n, "1") < v15(x15y, "1") - 1 &&
   all(x$stems$value_opt >= -1e-9) && isTRUE(all.equal(x15y$logs$recorded$value_nok, x$logs$recorded$value_nok, tolerance = 1e-12))
-rec("Check 15: when every sawlog price cell is 'Only logs bucked manually allowed' the best possible bucking in the analysis may still use them with the file's price (stem 1: 60.827 as with free cells), the simulator's rule (manual_ok = FALSE) cannot (best value falls below 30); the recorded valuation is the same",
+rec("Check 15: when every sawlog price cell is 'Only logs bucked manually allowed' the best possible bucking in the analysis may still use them with the file's price (stem 1: the same best value), the simulator's rule (manual_ok = FALSE) cannot (the best value falls); the recorded valuation is the same",
     ok(ok15), sprintf("stem 1 best: manual cells allowed %.4f, not allowed %.4f", v15(x15y, "1"), v15(x15n, "1")))
 unlink(tmp15)
 

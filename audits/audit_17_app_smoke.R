@@ -169,7 +169,7 @@
 #      the earlier text (check 12 then runs at the full range)
 # 29.  Import from .hpr (hpr Phase A): the dialog opens from A; a broken file
 #      shows its error and Replace stays disabled; from B the fixture's
-#      species (pine, spruce, not used x2) and products (100 Energi
+#      species (pine, spruce, not used x2) and products (Gran energi
 #      unticked) are prefilled; Replace Scenario B closes the dialog, B holds
 #      the imported assortments, A is unchanged, nothing is highlighted (the
 #      only shared assortments, Waste, are equal; B-only rows are not shaded)
@@ -1678,7 +1678,7 @@ if (!browser_ok) {
       grepl("Imported 6 assortments from hpr_example_synthetic.hpr into Scenario B.", c29$msg, fixed = TRUE) &&
       !grepl("Warning", c29$msg, fixed = TRUE) && !grepl("Not taken over", c29$dialog, fixed = TRUE) &&
       !grepl("Only for grades set by the operator", c29$dialog, fixed = TRUE) &&
-      grepl("240 Sagtømmer furu", c29$b_rows, fixed = TRUE) && !grepl("Sawlog Spruce", c29$b_rows, fixed = TRUE) &&
+      grepl("Furu sagtømmer", c29$b_rows, fixed = TRUE) && !grepl("Sawlog Spruce", c29$b_rows, fixed = TRUE) &&
       identical(c29$a_after, c29$a_before) && identical(c29$marks, 0L) && identical(n_err_notif(app), 0L)
     rec(browser_checks[25], if (ok29) PASS else FAIL,
         sprintf("from A: '%s'; broken file: '%s', Replace disabled %s | from B: species %s, ticked %s, Replace enabled %s | after Replace: dialog open %s, '%s' | B rows: %s | A unchanged %s | highlighted %s%s",
@@ -1701,7 +1701,7 @@ if (!browser_ok) {
                                  ".map(function(r){ return r.querySelector('.rt-td').textContent.trim(); }).join('|')"))
       shoot(app, "20_hpr_B_products")
       app$set_inputs(result_tabs = "logs", wait_ = FALSE); app$wait_for_idle()
-      app$set_inputs(tally_key = "spruce_140_sagtommer_gran", wait_ = FALSE); app$wait_for_idle()
+      app$set_inputs(tally_key = "spruce_gran_sagtommer", wait_ = FALSE); app$wait_for_idle()
       c33$radio <- js(app, "Array.from(document.querySelectorAll('#tally_scenario input')).map(function(i){ return i.value; }).join(',')")
       shoot(app, "21_hpr_B_tally_B_only")
       app$set_inputs(result_tabs = "summary", wait_ = FALSE); app$wait_for_idle()
@@ -1712,16 +1712,16 @@ if (!browser_ok) {
     ok33 <- !nzchar(e33) && grepl("No assortments in both scenarios.", c33$hdr, fixed = TRUE) &&
       identical(c33$shared_fig, 0L) && isTRUE(c33$type_fig >= 2L) &&
       length(rows33) >= 4L && !any(grepl("(type)", rows33, fixed = TRUE)) &&
-      any(grepl("140 Sagtømmer gran", rows33, fixed = TRUE)) && any(startsWith(rows33, "Spruce sawlog")) &&
+      any(grepl("Gran sagtømmer", rows33, fixed = TRUE)) && any(startsWith(rows33, "Spruce sawlog")) &&
       identical(c33$radio, "B") && identical(n_err_notif(app), 0L)
     rec(browser_checks[29], if (ok33) PASS else FAIL,
-        sprintf("value change: '%s' | value-change figure %s | type table rows %s | products rows: %s | tally 140 Sagtømmer gran: %s | error notifications %s%s",
+        sprintf("value change: '%s' | value-change figure %s | type table rows %s | products rows: %s | tally Gran sagtømmer: %s | error notifications %s%s",
                 trimws(c33$hdr), c33$shared_fig, c33$type_fig, paste(rows33, collapse = ", "),
                 c33$radio, n_err_notif(app), err_txt(e33)))
 
     # 31. .hpr stems (hpr Phase B), after the import into B (check 29): the
     # source stays NFI until chosen; then the imported file is used with the
-    # confirmed species map (groups with stems: FURU, GRAN, LAUV), the
+    # confirmed species map (groups with stems: Furu, Gran, Lauv), the
     # fixture's 13 stems give one line and the dropped-stem warnings; a run
     # compares A and B (B was imported) on the 5 stems, without Plot columns.
     c31 <- list()
@@ -1946,7 +1946,7 @@ if (!browser_ok) {
                 grepl("<ProductInstruction", or_default(c42$pin, ""), fixed = TRUE), c42$nerr, err_txt(e42)))
     # 43. Price tuning tab (roadmap 7, session 3): without .hpr stems only the
     # message; with the invented tuning fixture (120 spruce stems) as the stem
-    # source and its products imported into A, tune spruce 140 Sagtømmer gran with the
+    # source and its products imported into A, tune spruce Gran sagtømmer with the
     # even target for two iterations (OPTBUCK_TUNE_MAX_ITER); table, plot and
     # price-change table appear; Use tuned prices in scenario B replaces B with
     # A's assortments and the tuned prices.
@@ -1955,7 +1955,7 @@ if (!browser_ok) {
                 no_fig = FALSE, views = list(), kept = FALSE, cleared = FALSE, radio = "")
     e43 <- try_drv({
       fx43 <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_tuning_synthetic.hpr")
-      key43 <- "spruce_140_sagtommer_gran"
+      key43 <- "spruce_gran_sagtommer"
       app$set_inputs(tree_source = "nfi", wait_ = FALSE); app$wait_for_idle()
       app$set_inputs(main_nav = "tuning", wait_ = FALSE); app$wait_for_idle()
       c43$msg <- txt(app, "#tn_main")
@@ -2138,10 +2138,10 @@ if (!browser_ok) {
                 substr(or_default(c45$products, ""), 1, 90), paste(c45$xlsx_sheets, collapse = "/"), c45$nerr, err_txt(e45)))
 
     # 46. The target distribution view (restructure R2): the tuning fixture's
-    # spruce 140 Sagtømmer gran in Scenario A (check 43).
+    # spruce Gran sagtømmer in Scenario A (check 43).
     c46 <- list()
     e46 <- try_drv({
-      key46 <- "spruce_140_sagtommer_gran"
+      key46 <- "spruce_gran_sagtommer"
       cell <- function(r, c) js(app, sprintf("(function(){ var t = document.querySelectorAll('#dt_a .ht_master tbody tr')[%d]; return t ? t.querySelectorAll('td')[%d].innerText.trim() : ''; })()", r, c))
       bold <- function(r, c) isTRUE(js(app, sprintf("(function(){ var t = document.querySelectorAll('#dt_a .ht_master tbody tr')[%d]; return !!t && t.querySelectorAll('td')[%d].style.fontWeight === 'bold'; })()", r, c)))
       ncol_hot <- function() js(app, "HTMLWidgets.find('#dt_a').hot.countCols()")
@@ -2414,7 +2414,7 @@ if (!browser_ok) {
       })
       ok50 <- !nzchar(e50) && !c50$pos_col && identical(c50$run_before, 0L) && identical(c50$box, 0L) &&
         grepl("Sammenlign hogstmaskinens aptering", or_default(c50$intro, ""), fixed = TRUE) && grepl("^Fil: hpr_check_synthetic.hpr", or_default(c50$file_line, "")) && identical(c50$reset, 1L) &&
-        grepl("85,7", or_default(c50$text, ""), fixed = TRUE) && grepl("1 stammer er utelatt fra apteringsgraden (ufullstendige eller avvikende data, eller registrerte stokker uten pris).", or_default(c50$text, ""), fixed = TRUE) &&
+        grepl("99,4", or_default(c50$text, ""), fixed = TRUE) && grepl("1 stammer er utelatt fra apteringsgraden (ufullstendige eller avvikende data, eller registrerte stokker uten pris).", or_default(c50$text, ""), fixed = TRUE) &&
         grepl("Kvalitetskoder per sortiment", or_default(c50$text, ""), fixed = TRUE) && !grepl("Stammer som er utelatt eller merket|Kontroll mot hogstmaskinens|Min toppdiameter", or_default(c50$text, "")) &&
         identical(c50$summary, 0L) && identical(c50$dl, 1L) && identical(c50$dl_csv, 0L) && c50$fig && identical(c50$nerr, 0L)
       rec(grep("^Check 50:", browser_checks, value = TRUE), if (ok50) PASS else FAIL,

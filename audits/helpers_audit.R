@@ -98,9 +98,13 @@ init_audit_log <- function(log_path) {
     if (file.exists(f1)) {
       pm <- utils::read.csv(f1, encoding = "UTF-8", stringsAsFactors = FALSE, na.strings = character(0))
       slug <- function(x) gsub("^_+|_+$", "", gsub("[^a-z0-9]+", "_", tolower(trimws(x))))
+      # the assortment keys since 0.3.3 transliterate the Norwegian letters (assortment_slug())
+      tslug <- function(x) { x <- tolower(x); x <- gsub("\u00e6", "ae", x); x <- gsub("\u00f8", "o", x); x <- gsub("\u00e5", "a", x)
+                             slug(gsub("\u00fc", "u", x)) }
       ch <- pm[pm$orig_name != pm$new_name, , drop = FALSE]
       pairs <- rbind(data.frame(o = ch$orig_name, n = ch$new_name), data.frame(o = pm$orig_uid, n = pm$new_uid),
-                     data.frame(o = slug(ch$orig_name), n = slug(ch$new_name)))
+                     data.frame(o = slug(ch$orig_name), n = slug(ch$new_name)),
+                     data.frame(o = tslug(ch$orig_name), n = tslug(ch$new_name)))
       pairs <- pairs[pairs$o != pairs$n, , drop = FALSE]
       pairs <- pairs[order(-nchar(pairs$o)), , drop = FALSE]
       rules <- c(rules, lapply(seq_len(nrow(pairs)), function(i) list(pairs$o[i], pairs$n[i], TRUE)))

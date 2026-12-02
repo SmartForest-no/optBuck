@@ -1,5 +1,5 @@
 # ==============================================================================
-# scripts/make_hpr_grades_fixture.R
+# data-raw/make_hpr_grades_fixture.R
 #
 # Purpose : Build inputs/test_fixtures/hpr_grades_synthetic.hpr, the .hpr file
 #           audit 30 (stem grades, Phase 6) reads, from the committed
@@ -12,16 +12,16 @@
 #           grades. The script refuses to write a file containing coordinate
 #           or contact fields.
 #
-# Stems (all spruce, group 446, unless noted):
-#   101  grades 7 from 0, 2 from 300          (a rot butt: grade 7 below 3 m)
-#   102  grades 2 from 0, 3 from 500, 2 from 800
+# Stems (all spruce, group 22, unless noted):
+#   101  grades 6 from 0, 3 from 300          (a rot butt: grade 6 below 3 m)
+#   102  grades 3 from 0, 4 from 500, 3 from 800
 #   103  no StemGrade                         (StartGrade applies)
-#   104  grades 2 from 0, 7 from 295          (start snaps to 300)
-#   105  pine (445), grade 1 from 0
-# Product changes: "197 Massevirke" (group 446) loses its
+#   104  grades 3 from 0, 6 from 295          (start snaps to 300)
+#   105  pine (21), grade 2 from 0
+# Product changes: "Gran massevirke" (5201) loses its
 # PermittedGradesDefinition (permits all grades).
 #
-# Usage   : Rscript scripts/make_hpr_grades_fixture.R
+# Usage   : Rscript data-raw/make_hpr_grades_fixture.R
 # ==============================================================================
 
 root <- local({
@@ -29,14 +29,14 @@ root <- local({
   while (!file.exists(file.path(d, "R", "helpers_paths.R")) && dirname(d) != d) d <- dirname(d)
   d
 })
-src_file <- file.path(root, "inst", "extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr")
-out_file <- file.path(root, "inst", "extdata", "inputs", "test_fixtures", "hpr_grades_synthetic.hpr")
+src_file <- file.path(Sys.getenv("OPTBUCK_FIXTURE_DIR", file.path(root, "inst", "extdata", "inputs", "test_fixtures")), "hpr_example_synthetic.hpr")
+out_file <- file.path(Sys.getenv("OPTBUCK_FIXTURE_DIR", file.path(root, "inst", "extdata", "inputs", "test_fixtures")), "hpr_grades_synthetic.hpr")
 
 doc <- xml2::read_xml(src_file); xml2::xml_ns_strip(doc)
 m <- xml2::xml_find_first(doc, "./Machine")
 
-# Products: 197 Massevirke (spruce group 446) permits all grades.
-for (pd in xml2::xml_find_all(m, "./ProductDefinition[ProductKey='8015']"))
+# Products: Gran massevirke permits all grades.
+for (pd in xml2::xml_find_all(m, "./ProductDefinition[ProductKey='5201']"))
   xml2::xml_remove(xml2::xml_find_first(pd, "./ClassifiedProductDefinition/PermittedGradesDefinition"))
 
 # The profile of the old stem 1 (smooth spruce), then drop all old stems.
@@ -55,11 +55,11 @@ add_stem <- function(key, sgk, grades = NULL) {
                  key, sgk, g, dia_txt)
   xml2::xml_add_child(m, xml2::read_xml(txt))
 }
-add_stem(101L, "446", list(pos = c(0, 300), val = c(7, 2)))
-add_stem(102L, "446", list(pos = c(0, 500, 800), val = c(2, 3, 2)))
-add_stem(103L, "446")
-add_stem(104L, "446", list(pos = c(0, 295), val = c(2, 7)))
-add_stem(105L, "445", list(pos = 0, val = 1))
+add_stem(101L, "22", list(pos = c(0, 300), val = c(6, 3)))
+add_stem(102L, "22", list(pos = c(0, 500, 800), val = c(3, 4, 3)))
+add_stem(103L, "22")
+add_stem(104L, "22", list(pos = c(0, 295), val = c(3, 6)))
+add_stem(105L, "21", list(pos = 0, val = 2))
 
 tmp <- tempfile(fileext = ".hpr"); xml2::write_xml(doc, tmp)
 txt <- paste(readLines(tmp, warn = FALSE, encoding = "UTF-8"), collapse = "\n")

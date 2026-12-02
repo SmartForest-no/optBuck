@@ -7,7 +7,7 @@
 #           hpr_to_scenario()), R/helpers_pin_export.R, hpr_export_products(
 #           style = "pin"). Reads only the synthetic fixtures
 #           inputs/test_fixtures/pin_minimal_synthetic.pin and
-#           pin_full_synthetic.pin (scripts/make_pin_test_fixture.R) and
+#           pin_full_synthetic.pin (data-raw/make_pin_test_fixture.R) and
 #           variants of them written to tempfiles. No real file is used.
 #
 # Checks  :
@@ -111,44 +111,44 @@ mini <- import(MINI); full <- import(FULL)
 
 # ==============================================================================
 section("01. Both layouts import")
-names_mini <- c("Pine Sawlog", "Pine Pulpwood", "Spruce Sawlog", "Spruce Pulpwood")
+names_mini <- c("Pine Saw", "Pine Pulp", "Spruce Saw", "Spruce Pulp")
 names_full <- c("Pine Pulpwood Full", "Spruce Sawlog Full")
-g_ps <- grid_of(mini$s, "Pine Sawlog")
-r_ps <- row_of(mini$s, "Pine Sawlog")
+g_ps <- grid_of(mini$s, "Pine Saw")
+r_ps <- row_of(mini$s, "Pine Saw")
 g_pu <- grid_of(full$s, "Pine Pulpwood Full")
 g_ss <- grid_of(full$s, "Spruce Sawlog Full")
 r_ss <- row_of(full$s, "Spruce Sawlog Full")
 ok1a <- isTRUE(mini$s$ok) && identical(mini$h$kind, "pin") &&
   setequal(mini$s$defs$Name[mini$s$defs$Type != "waste"], names_mini) &&
   sum(mini$s$defs$Type == "waste") == 2L &&
-  r_ps$MinLength_cm == 310 && r_ps$MaxLength_cm == 430 && r_ps$MaxTopDiameter_cm == 50 &&
-  g_ps["18", "31"] == 62 && g_ps["25", "43"] == 72 && g_ps["32", "43"] == 74
+  r_ps$MinLength_cm == 320 && r_ps$MaxLength_cm == 440 && r_ps$MaxTopDiameter_cm == 52 &&
+  g_ps["17", "32"] == 81 && g_ps["24", "44"] == 91 && g_ps["33", "44"] == 98
 ok1b <- isTRUE(full$s$ok) && setequal(full$s$defs$Name[full$s$defs$Type != "waste"], names_full) &&
-  r_ss$MinTopDiameter_cm == 18 && r_ss$MaxTopDiameter_cm == 60 && r_ss$MaxButtDiameter_cm == 70 &&
+  r_ss$MinTopDiameter_cm == 17 && r_ss$MaxTopDiameter_cm == 58 && r_ss$MaxButtDiameter_cm == 66 &&
   r_ss$VolumeDiameterCategory == "Top cylinder" &&
   row_of(full$s, "Pine Pulpwood Full")$VolumeDiameterCategory == "All diameters (solid volume)" &&
   row_of(full$s, "Pine Pulpwood Full")$DiameterTopPosition_cm == 10 &&
-  g_pu["5", "33"] == 40 + 5 && g_pu["7", "36"] == 65 && g_ss["18", "31"] == 600 && g_ss["32", "43"] == 800
+  g_pu["6", "32"] == 136 && g_pu["8", "35"] == 160 && g_ss["17", "32"] == 812 && g_ss["33", "44"] == 1035
 rec("Check 01: Both layouts import (minimal and full): assortments, limits, lengths, volume methods and prices",
-    ok(ok1a && ok1b), sprintf("minimal %s (%d rows, Pine Sawlog %g-%g cm, price 18/31 = %s) | full %s (%d rows, Spruce Sawlog Full min top %g, max top %g, max butt %g, method %s)",
-                              ok1a, nrow(mini$s$defs), r_ps$MinLength_cm, r_ps$MaxLength_cm, g_ps["18", "31"],
+    ok(ok1a && ok1b), sprintf("minimal %s (%d rows, Pine Saw %g-%g cm, price 17/32 = %s) | full %s (%d rows, Spruce Sawlog Full min top %g, max top %g, max butt %g, method %s)",
+                              ok1a, nrow(mini$s$defs), r_ps$MinLength_cm, r_ps$MaxLength_cm, g_ps["17", "32"],
                               ok1b, nrow(full$s$defs), r_ss$MinTopDiameter_cm, r_ss$MaxTopDiameter_cm,
                               r_ss$MaxButtDiameter_cm, r_ss$VolumeDiameterCategory))
 
 # ==============================================================================
 section("02. Key fallbacks")
-no_uid <- variant(MINI, function(t) sub("<ProductUserID agency=\"Sample\">PS1</ProductUserID>", "", t, fixed = TRUE))
-rep_uid <- variant(MINI, function(t) sub("PP1</ProductUserID>", "PS1</ProductUserID>", t, fixed = TRUE))
+no_uid <- variant(MINI, function(t) sub("<ProductUserID agency=\"Other\">EXPS</ProductUserID>", "", t, fixed = TRUE))
+rep_uid <- variant(MINI, function(t) sub("EXPP</ProductUserID>", "EXPS</ProductUserID>", t, fixed = TRUE))
 same_name <- variant(MINI, function(t) {
-  t <- gsub("<ProductUserID agency=\"Sample\">[A-Z0-9]+</ProductUserID>", "", t)   # no IDs at all
-  gsub("<ProductName>Spruce (Sawlog|Pulpwood)</ProductName>", "<ProductName>Pine Sawlog</ProductName>", t)
+  t <- gsub("<ProductUserID agency=\"Other\">[A-Z0-9]+</ProductUserID>", "", t)   # no IDs at all
+  gsub("<ProductName>Spruce (Saw|Pulp)</ProductName>", "<ProductName>Pine Saw</ProductName>", t)
 })
 k_of <- function(f) names(read_product_file(f)$products)
 k_no <- k_of(no_uid); k_rep <- k_of(rep_uid); k_same <- k_of(same_name)
-ok2 <- identical(k_of(MINI), c("PS1", "PP1", "SS1", "SP1")) &&
-  identical(k_no, c("Pine Sawlog", "PP1", "SS1", "SP1")) &&
-  identical(k_rep, c("Pine Sawlog", "Pine Pulpwood", "SS1", "SP1")) &&
-  identical(k_same, c("Pine Sawlog", "Pine Pulpwood", "Pine Sawlog_2", "Pine Sawlog_3"))
+ok2 <- identical(k_of(MINI), c("EXPS", "EXPP", "EXSS", "EXSP")) &&
+  identical(k_no, c("Pine Saw", "EXPP", "EXSS", "EXSP")) &&
+  identical(k_rep, c("Pine Saw", "Pine Pulp", "EXSS", "EXSP")) &&
+  identical(k_same, c("Pine Saw", "Pine Pulp", "Pine Saw_2", "Pine Saw_3"))
 rec("Check 02: ProductUserID is the key; a missing or repeated one falls back to ProductName, a repeated name gets _2, _3",
     ok(ok2), sprintf("normal %s | no ID: %s | repeated ID: %s | no IDs, three equal names: %s",
                      paste(k_of(MINI), collapse = ","), paste(k_no, collapse = ","),
@@ -161,9 +161,9 @@ tab_f <- hpr_product_table(hp_full, guess_map(hp_full))
 pulp_cells <- hp_full$products[["PULP_Pine"]]$cells
 saw_cells <- hp_full$products[["SAW_Spruce"]]$cells
 ok3a <- all(tab_f$forbidden == 1L) &&                                    # one unavailable cell in each product
-  g_pu["3", "29"] %in% NA && !is.na(g_pu["3", "33"]) &&                  # (30 mm, 290 cm) manual: empty
-  !is.na(g_pu["5", "36"]) && g_pu["5", "36"] == 50 &&                    # (50 mm, 360 cm) excluded from apportionment: priced
-  is.na(g_ss["32", "31"]) && g_ss["32", "43"] == 800                     # (320 mm, 310 cm) forbidden: empty
+  g_pu["4", "28"] %in% NA && !is.na(g_pu["4", "32"]) &&                  # (40 mm, 280 cm) manual: empty
+  !is.na(g_pu["6", "35"]) && g_pu["6", "35"] == 141 &&                   # (60 mm, 350 cm) excluded from apportionment: priced
+  is.na(g_ss["33", "32"]) && g_ss["33", "44"] == 1035                    # (330 mm, 320 cm) forbidden: empty
 # The same on an .hpr (the fixture has manual-only cells in several products).
 hp <- read_hpr(HPRFX)
 map_h <- guess_map(hp)
@@ -173,23 +173,22 @@ n_forb <- vapply(hp$products, function(p) sum(p$cells$criteria == HPR_FORBIDDEN)
 n_man <- vapply(hp$products, function(p) sum(p$cells$criteria == HPR_MANUAL), 0L)
 ok3b <- identical(unname(tab_h$forbidden), unname(n_unavail[tab_h$key])) && sum(n_man) > 0L
 sh <- hpr_to_scenario(hp, map_h)
-k8019 <- assortment_table_keys(sh$defs)
 ok3c <- isTRUE(sh$ok)
 rec("Check 03: Manual-only and forbidden cells are left empty, 'excluded from apportionment' stays priced (.pin and .hpr)",
     ok(ok3a && ok3b && ok3c),
     sprintf(".pin: unavailable cells per product %s, manual cell empty %s, excluded cell priced %s, forbidden cell empty %s | .hpr fixture: %d manual-only cells in %d products, %d forbidden, product table counts both %s",
-            paste(tab_f$forbidden, collapse = "/"), is.na(g_pu["3", "29"]), !is.na(g_pu["5", "36"]), is.na(g_ss["32", "31"]),
+            paste(tab_f$forbidden, collapse = "/"), is.na(g_pu["4", "28"]), !is.na(g_pu["6", "35"]), is.na(g_ss["33", "32"]),
             sum(n_man), sum(n_man > 0L), sum(n_forb), ok3b))
 
 # ==============================================================================
 section("04. Species guess")
 sp_full <- guess_map(full$h); sp_mini <- guess_map(mini$h)
-unk <- variant(MINI, function(t) sub("<SpeciesGroupUserID agency=\"Sample\">Spruce</SpeciesGroupUserID>",
-                                      "<SpeciesGroupUserID agency=\"Sample\">SE1_Birk</SpeciesGroupUserID>", t, fixed = TRUE))
+unk <- variant(MINI, function(t) sub("<SpeciesGroupUserID agency=\"Other\">EX_Spruce</SpeciesGroupUserID>",
+                                      "<SpeciesGroupUserID agency=\"Other\">EX_Birk</SpeciesGroupUserID>", t, fixed = TRUE))
 hu <- read_product_file(unk); tu <- hpr_product_table(hu, guess_map(hu))
-ok4 <- identical(unname(sp_full[c("SE1_Tall_SoundKnot", "SE1_Gran_Sound")]), c("pine", "spruce")) &&
-  identical(unname(sp_mini[c("Pine", "Spruce")]), c("pine", "spruce")) &&
-  identical(unname(guess_map(hu)["SE1_Birk"]), "none") &&
+ok4 <- identical(unname(sp_full[c("EX_Tall_A", "EX_Gran_B")]), c("pine", "spruce")) &&
+  identical(unname(sp_mini[c("EX_Pine", "EX_Spruce")]), c("pine", "spruce")) &&
+  identical(unname(guess_map(hu)["EX_Birk"]), "none") &&
   all(!tu$default[tu$species == "none"]) && any(tu$species == "none")
 rec("Check 04: The species is guessed from SpeciesGroupUserID; an unknown ID is not imported by default",
     ok(ok4), sprintf("full: %s | minimal: %s | unknown ID: %s, default ticks %s",
@@ -201,14 +200,14 @@ section("05. Missing PriceDefinition and DiameterMINTop")
 mw <- c(mini$s$warnings, mini$s$info)
 ok5 <- all(mini$s$defs$VolumeDiameterCategory[mini$s$defs$Type != "waste"] == "Top cylinder") &&
   !any(grepl("Volume", c(mini$s$warnings, mini$s$info), fixed = TRUE)) && length(mini$s$warnings) == 0L &&
-  r_ps$MinTopDiameter_cm == 18 &&                                         # smallest diameter class (180 mm)
-  row_of(mini$s, "Pine Pulpwood")$MinTopDiameter_cm == 6 &&
-  row_of(full$s, "Pine Pulpwood Full")$MinTopDiameter_cm == 3             # 30 mm: no DiameterMINTop in the product
+  r_ps$MinTopDiameter_cm == 17 &&                                         # smallest diameter class (170 mm)
+  row_of(mini$s, "Pine Pulp")$MinTopDiameter_cm == 5 &&
+  row_of(full$s, "Pine Pulpwood Full")$MinTopDiameter_cm == 4             # 40 mm: no DiameterMINTop in the product
 rec("Check 05: A missing PriceDefinition gives 'Top cylinder' with no message; a missing DiameterMINTop gives the smallest class",
     ok(ok5), sprintf("methods %s | warnings %d, volume infos %d | min tops %g / %g / %g cm",
                      paste(unique(mini$s$defs$VolumeDiameterCategory[mini$s$defs$Type != "waste"]), collapse = ","),
                      length(mini$s$warnings), sum(grepl("Volume", mw, fixed = TRUE)),
-                     r_ps$MinTopDiameter_cm, row_of(mini$s, "Pine Pulpwood")$MinTopDiameter_cm,
+                     r_ps$MinTopDiameter_cm, row_of(mini$s, "Pine Pulp")$MinTopDiameter_cm,
                      row_of(full$s, "Pine Pulpwood Full")$MinTopDiameter_cm))
 
 # ==============================================================================
@@ -282,7 +281,7 @@ ok8 <- isTRUE(x8$ok) && x8$n_products == 2L && setequal(uids, c("PULP_Pine", "SA
   xml2::xml_attr(d8, "messageType") == "pin" &&
   n_grades == 2L && length(xml2::xml_find_all(d8, "//PermittedGradeNumber")) > 0L &&
   length(xml2::xml_find_all(d8b, "//PermittedGradeNumber")) == 0L &&   # the element is required; its grades only when present
-  setequal(sg, c("SE1_Tall_SoundKnot", "SE1_Gran_Sound")) &&   # the source's own SpeciesGroupUserIDs (R4 D6)
+  setequal(sg, c("EX_Tall_A", "EX_Gran_B")) &&   # the source's own SpeciesGroupUserIDs (R4 D6)
   !grepl("<ProductKey>|<SpeciesGroupKey>", txt8) && grepl("<ProductBuyer>", txt8, fixed = TRUE) && grepl("<Extension>", txt8, fixed = TRUE) &&
   !any(grepl("^Waste", xml2::xml_text(xml2::xml_find_all(d8, "//ProductName")))) &&
   identical(ids_dup, c("Same_name", "Same_name_2")) &&
