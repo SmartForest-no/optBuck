@@ -13,4 +13,4 @@ Check 11: valid against the StanForD 2010 HarvestedProduction schema 3.1,PASS,er
 "Check 12: no price matrix, demand matrix or product definition of the example or a fixture equals or is a scaled copy of one in the private files",PASS,"22 products against 94 of 8 private files: scaled or equal price blocks 0, equal demand rows 0, equal class definitions 0"
 Check 14: data-raw/make_test_fixtures.R reproduces every fixture byte-identically; no generator reads a private or real file,PASS,"14 fixtures, 14 rebuilt, differ: none | generator lines reading private files: 0"
 "Check 15: no product name, ID, group, grade name or date of the example or a fixture is one of the private files' (generic words apart)",PASS,107 distinct values against 412 in the private files; shared beyond the generic words: 0
-"Check 13: no buyer, company, landowner, file-name or place word of the original files in any tracked text file",PASS,42 words searched in 302 tracked files; files with a hit: 0
+"Check 13: no buyer, company, landowner, file-name or place word of the original files in any tracked text file",PASS,42 words searched in 304 tracked files; files with a hit: 0
