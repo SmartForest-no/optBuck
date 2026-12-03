@@ -4,7 +4,7 @@
 \alias{buck_stem}
 \title{Buck trees from their diameter and height}
 \usage{
-buck_stem(dbh_cm, height_m, species = "spruce", workers = 1L)
+buck_stem(dbh_cm, height_m, species = "spruce", workers = 1L, scenario = NULL)
 }
 \arguments{
 \item{dbh_cm}{Diameter at breast height over bark (cm), one value per tree.}
@@ -14,13 +14,17 @@ buck_stem(dbh_cm, height_m, species = "spruce", workers = 1L)
 \item{species}{"spruce" or "pine" (recycled).}
 
 \item{workers}{Number of workers (default 1).}
+
+\item{scenario}{\code{NULL} (\code{\link[=default_scenario]{default_scenario()}}) or a scenario from \code{\link[=read_scenario]{read_scenario()}}, or the path of a
+scenario file.}
 }
 \value{
-The result list of the backend (\code{selected_logs_all}, \code{tree_summary}, ...).
+The result list of the backend (\code{selected_logs_all}, \code{tree_summary}, ...) and \code{instruction}
+(the assortments and prices used).
 }
 \description{
 Stem profiles come from taperNOR (spruce or pine, Norwegian taper model); the best cutting pattern is
-found under the default products and the 2021 price matrices.
+found under a scenario, by default \code{\link[=default_scenario]{default_scenario()}}, whose price matrices are illustrative.
 }
 \examples{
 if (requireNamespace("taperNOR", quietly = TRUE)) {

@@ -19,8 +19,6 @@
 #           The results are cleared when the tuned scenario, the assortment
 #           selection or the stems change, not when the other scenario does.
 
-TUNE_MIN_LOGS <- 20L
-
 tuning_page <- nav_panel(
   t_("tab_tuning"), value = "tuning",
   card(card_body(p(class = "page-intro", t_("intro_tuning")),
@@ -269,59 +267,4 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
     for (k in r$used) new <- apply_grid_prices(list(pm = new), r$by[[k]]$grid, r$by[[k]]$Pb)$pm
     sc$replace_scenario(other(r$side), r$side, r$defs, new)
   })
-}
-
-#' The tuning on a prepared job (runs in this process): the original-price run of
-#' all stems, the tuning of the assortments with enough logs together on one
-#' sample, the run with the best prices. The targets are the assortments' own.
-#' @param ids ProductKeys of the assortments to tune.
-#' @return list(too_few = TRUE) or list(ids, used (tuned), skipped (too few
-#'   logs), by (per assortment: name, grid, W, P1, Pb (best prices), eligible,
-#'   S_orig / S_tuned (shares), fg_orig / fg_tuned (per class), fg_o / fg_t
-#'   (overall), vol_o / vol_t (price volume), fg_iter), orig / tuned (value at
-#'   original prices, sawlog volume), trace, best_iter, n, n_logs).
-tuning_run <- function(job, products, defs, ids, max_iter, grade_opts, on_iter = NULL) {
-  ids <- as.character(ids)
-  hp <- setNames(lapply(ids, function(k) tuning_hpr_info(defs, products$pm, k)), ids)
-  grids <- setNames(lapply(ids, function(k) tuning_grid(products, k, hp[[k]])), ids)
-  Ws <- lapply(grids, tuning_target, type = "real")
-  basis <- vapply(grids, function(g) if (g$basis_default == "volume") "volume" else "number", "")
-  P1 <- lapply(grids, function(g) g$price)
-  measure <- function(job_x, Pl) {
-    res <- finish_job(job_x, buck_job(job_x))
-    sl <- res$selected_logs_all
-    tal <- lapply(setNames(ids, ids), function(k) tally_grid(res, k, grids[[k]]))
-    sums <- function(Pm) sum(vapply(ids, function(k) { a <- !is.na(P1[[k]]); sum(tal[[k]]$v[a] * Pm[[k]][a]) }, 0))
-    list(tal = tal, fg = lapply(setNames(ids, ids), function(k) fg_grid(tal[[k]], Ws[[k]], basis[[k]])),
-         value = sum(res$tree_summary$total_value_nok) - sums(Pl) + sums(P1),
-         saw_vol = sum(sl$price_volume_m3[as.character(sl$ProductType) == "sawlog"]))
-  }
-  o <- measure(job, P1)
-  n_logs <- vapply(ids, function(k) sum(o$tal[[k]]$n), 0)
-  ok <- vapply(ids, function(k) n_logs[[k]] >= TUNE_MIN_LOGS &&
-                 any(colSums(o$tal[[k]]$n) >= TUNE_MIN_LOGS & colSums(!is.na(Ws[[k]])) > 0), logical(1))
-  if (!any(ok)) return(list(too_few = TRUE))
-  used <- ids[ok]
-  n <- max(vapply(used, function(k) tuning_sample_size(length(job$pvs), n_logs[[k]]), 0L))
-  tn <- tune_prices(job, products, used, "real", n = n, seed = 1, max_iter = max_iter,
-                    hpr = if (length(used) > 1L) hp[used] else hp[[used]], early_stop = FALSE, on_iter = on_iter)
-  Pb <- P1
-  # The best prices in whole NOK (R4): they are what the final all-stems evaluation uses, what "Use
-  # tuned prices" puts into the other scenario and what the .pin export writes (its prices are integers).
-  for (k in used) Pb[[k]] <- round(tn$by_product[[k]]$best_price)
-  cur <- products
-  for (k in used) cur <- apply_grid_prices(cur, grids[[k]], Pb[[k]])
-  t2 <- measure(swap_job_prices(job, cur), Pb)
-  by <- lapply(setNames(ids, ids), function(k) {
-    g <- grids[[k]]
-    list(name = products$pd$ProductName[match(k, products$pd$ProductKey)], grid = g, W = Ws[[k]], P1 = P1[[k]], Pb = Pb[[k]],
-         eligible = if (k %in% used) tn$by_product[[k]]$eligible else setNames(rep(FALSE, ncol(P1[[k]])), colnames(P1[[k]])),
-         n_orig = colSums(o$tal[[k]]$n), n_tuned = colSums(t2$tal[[k]]$n),
-         S_orig = o$fg[[k]]$S, S_tuned = t2$fg[[k]]$S, fg_orig = o$fg[[k]]$by_class, fg_tuned = t2$fg[[k]]$by_class,
-         fg_o = o$fg[[k]]$overall, fg_t = t2$fg[[k]]$overall, vol_o = sum(o$tal[[k]]$v), vol_t = sum(t2$tal[[k]]$v),
-         fg_iter = if (k %in% used) tn$by_product[[k]]$fg else NULL)
-  })
-  list(ids = ids, used = used, skipped = ids[!ok], by = by,
-       orig = list(value = o$value, saw_vol = o$saw_vol), tuned = list(value = t2$value, saw_vol = t2$saw_vol),
-       trace = tn$trace, best_iter = tn$best_iter, n = n, N = length(job$pvs), n_logs = n_logs)
 }

@@ -7,7 +7,8 @@
 write_pin(scenario, path)
 }
 \arguments{
-\item{scenario}{The result of \code{\link[=hpr_scenario]{hpr_scenario()}} (a list with \code{defs} and \code{pm}).}
+\item{scenario}{A scenario from \code{\link[=hpr_scenario]{hpr_scenario()}}, \code{\link[=read_scenario]{read_scenario()}} or \code{\link[=default_scenario]{default_scenario()}} (a list
+with \code{defs} and \code{pm}).}
 
 \item{path}{Output file.}
 }
@@ -15,7 +16,7 @@ write_pin(scenario, path)
 A list with \code{ok} and \code{path} (or \code{errors}).
 }
 \description{
-Write a scenario as a StanForD 2010 product instruction (.pin)
+\code{\link[=write_scenario]{write_scenario()}} writes the same file, or a scenario spreadsheet, by the extension of the path.
 }
 \examples{
 f <- system.file("extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr", package = "optBuck")

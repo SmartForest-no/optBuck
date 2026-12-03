@@ -26,7 +26,7 @@ Invisibly, the number of profile rows written.
 \description{
 The built-in NFI source needs taperNOR profiles of 101,156 trees. They are built on first use; this
 builds them in advance (about 3 minutes on one core, about 200 MB of parquet in
-\code{tools::R_user_dir("optBuck", "cache")}, or the folder in \code{options(optBuck.cache_dir)}).
+\code{tools::R_user_dir("optBuck", "cache")}, or the folder in \code{options(optbuck.cache_dir)}).
 }
 \examples{
 \dontrun{

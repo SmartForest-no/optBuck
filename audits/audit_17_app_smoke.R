@@ -376,7 +376,7 @@ if (!nzchar(helpers_err)) {
   defs0 <- H$APP_DEFS; pm0 <- H$APP_PM_DEFAULT
   pm_x <- pm0; pm_x$PriceNOKperM3 <- round(pm_x$PriceNOKperM3 * 1.2, 2)
   f_a  <- H$write_price_file(pm_x)
-  up_a <- H$upload_price_set(f_a, f_a, defs0, pm0)
+  up_a <- upload_price_set(f_a, f_a, defs0, pm0)
   file.remove(f_a)
   ok_a <- isTRUE(up_a$ok) && identical(up_a$pm, pm_minimal(pm_x)) &&
     isTRUE(scenarios_differ(defs0, pm0, defs0, up_a$pm))

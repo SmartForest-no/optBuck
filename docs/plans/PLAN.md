@@ -1260,3 +1260,46 @@ Decision (Lennart): implement `Skogforsk 2004` from the published source, not an
 - Every fixture in `inst/extdata/inputs/test_fixtures/` is regenerated from literals and formulas (`data-raw/make_test_fixtures.R`, generators moved from `scripts/` to `data-raw/`, `data-raw/README.md`). The base `.hpr` had copied species groups and products of the old optBuck `example.hpr`; both `.pin` fixtures shared IDs, a group name and dates with the owner's `.pin` samples. New species groups 21-24, products 5101-5401 with the same structural roles; audits 17, 25, 26, 30, 32-36, 41 and the unit tests updated. Audit 41 checks 12, 14, 15 compare the fixtures with the private files and rebuild them.
 - Audits 33 and 35 named file5 by a literal left over from the name scrub and skipped their file5 checks; they now use `private_hpr("file5")`. Running them again found: audit 35 check 09 still expected `DistributionAllowed` true without a demand matrix (0.3.3 rule: false); check 10 found a real defect: a stem without any log was exported without a `Log` element (schema invalid). Fixed: it gets one unclassified log over its measured length. Audit 33 check 14 stays REVIEW: its pre-R3.1 baseline file is not on this machine.
 - The new base fixture (first diameter class spanning two cm rows) exposed an app bug in the demand-matrix grid: it returns values rounded to 4 decimals, so untouched cells counted as edits and a single-cell edit after Even could be written back by another row of the same file class. Fixed (difference tolerance 1e-3, `inst/app/server_scenarios.R`; audit 17 check 46). The audits' name redaction now also covers the transliterated assortment keys.
+
+## SoftwareX preparation (2026-12-03, branches paper-api, paper-fixes, paper-tapernor, paper-docs, paper-check)
+
+Goal: every workflow of a SoftwareX paper runs through exported, documented functions. No tag, no version bump.
+
+### Proposed signatures (written before the code; names follow buck_stem() and buck_hpr())
+
+Scenarios (assortments, lengths, prices, targets):
+
+- `default_scenario()`: the default assortments and the default price matrices (illustrative prices).
+- `read_scenario(path, species_map = NULL, manual_ok = FALSE, base = default_scenario(), filename = basename(path))`:
+  a scenario `.xlsx` (sheet `assortments`), a price file (`.csv` or `.xlsx`, applied to `base`), or a StanForD
+  `.hpr`/`.pin` (also `.hpr.gz`, `.zip`). Returns `list(ok, defs, pm, errors, warnings, species_map)`, the shape of
+  `hpr_scenario()`. Targets are the hidden `Distribution` column of `pm` (xlsx, .hpr and .pin only: a price CSV
+  has none, it keeps the targets of `base` for the cells it does not replace).
+- `write_scenario(scenario, path)`: `.xlsx` or `.pin`, by the extension. `write_pin()` stays.
+
+Stems and bucking:
+
+- `buck_stem(dbh_cm, height_m, species = "spruce", workers = 1L, scenario = NULL)`
+- `buck_hpr(path, species_map = NULL, workers = NULL, scenario = NULL)`
+- `read_tree_list(path, filename = path)`: the table of a tree-list `.csv`/`.xlsx` as `list(data, errors)`.
+- `buck_tree_list(trees, scenario = NULL, workers = NULL)`: `trees` is a file, a data.frame or a
+  `read_tree_list()` result.
+- `select_nfi(species = c("spruce", "pine"), development_class = NULL, site_index = NULL, county = NULL,
+  altitude = NULL, n_plots = NULL, seed = 42L)`: any subset; `NULL` = no restriction (development class: 3 to 5,
+  as the app); `altitude = c(min, max)` with `NA` for an open end. Class `optbuck_nfi`.
+- `buck_nfi(selection = select_nfi(), scenario = NULL, workers = NULL, cache = TRUE)`: `cache = FALSE` builds the
+  profiles of the selected plots in a temporary folder instead of the persistent cache.
+
+Comparison and tuning (`stems`: a tree list (file, data.frame, `read_tree_list()`), a `select_nfi()` selection,
+or `.hpr` stems (file or `read_hpr_stems()` result)):
+
+- `compare_scenarios(stems, a, b, species_map = NULL, workers = NULL, cache = TRUE)`: `a`, `b` scenarios or files.
+  Returns `list(stems, logs, summary, assortments, a, b)`; the tables have columns `_a`, `_b`, `_diff` (B - A);
+  `a` and `b` are the full results.
+- `tune_scenario(stems, scenario = NULL, assortments = NULL, target = c("own", "even", "longer"),
+  max_iter = 30L, species_map = NULL, workers = NULL, cache = TRUE)`: the app's tuning (`tuning_run()`, moved from
+  `inst/app/tuning.R` to `R/`). Returns `list(scenario (tuned), trace, best_iter, assortments, totals, skipped,
+  n_stems, n_sample, details)`.
+
+Results of the `buck_*()` functions also carry `instruction` (the scenario used), which `write_hpr()` takes by default.
+
