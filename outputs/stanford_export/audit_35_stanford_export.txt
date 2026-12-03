@@ -1,6 +1,6 @@
 ============================================================= 
   Audit: StanForD exports (R4 D6)
-  Run: 2026-12-02 13:56:51.044874
+  Run: 2026-12-02 15:06:34.003099
 ============================================================= 
 
 --- 01. The schemas ---
@@ -16,7 +16,7 @@
   [PASS  ] Check 04: A copied assortment (same ProductUserID) gets _2; the original keeps its ID; all IDs are unique and the file is valid | ids PULP_Pine,SAW_Spruce,PULP_Pine_2 | XSD errors 0 
 
 --- 05. ModificationDate ---
-  [PASS  ] Check 05: Unchanged products keep the source ModificationDate; an edited price, an edited target or a missing fingerprint gives the export time | source 2001-02-03T04:05:06.007+01:00 / 2025-01-02T03:04:05.000+01:00 | price edited: 2026-12-02T13:56:52+01:00 / 2025-01-02T03:04:05.000+01:00 | target edited: 2001-02-03T04:05:06.007+01:00 / 2026-12-02T13:56:53+01:00 | no fingerprint: 2026-12-02T13:56:53+01:00 / 2026-12-02T13:56:53+01:00
+  [PASS  ] Check 05: Unchanged products keep the source ModificationDate; an edited price, an edited target or a missing fingerprint gives the export time | source 2001-02-03T04:05:06.007+01:00 / 2025-01-02T03:04:05.000+01:00 | price edited: 2026-12-02T15:06:35+01:00 / 2025-01-02T03:04:05.000+01:00 | target edited: 2001-02-03T04:05:06.007+01:00 / 2026-12-02T15:06:35+01:00 | no fingerprint: 2026-12-02T15:06:36+01:00 / 2026-12-02T15:06:36+01:00
 
 --- 06. The hidden source fields travel ---
   [PASS  ] Check 06: SourceXml and SourceFingerprint survive copy assortment, the scenario xlsx and a price edit; the copy exports the source ProductUserID | copied scenario ids Sawlog,Pulpwood,Sawlog_2,Pulpwood_2,SAW_Spruce | xlsx round trip TRUE | fingerprint after an unchanged grid write TRUE
@@ -28,7 +28,7 @@
   [PASS  ] Check 08: The exported diameter classes are the file's own classes (a class wider than 1 cm stays one class) | source 40/60/80 ; 170/240/330 | exported 40/60/80 ; 170/240/330
 
 --- 12. An invalid ModificationDate ---
-  [PASS  ] Check 12: A stored ModificationDate that is not a valid xs:dateTime ('vasket') is replaced by the export time; the export is valid | dates 2001-02-03T04:05:06.007+01:00 / 2026-12-02T13:56:54+01:00 | XSD errors 0 
+  [PASS  ] Check 12: A stored ModificationDate that is not a valid xs:dateTime ('vasket') is replaced by the export time; the export is valid | dates 2001-02-03T04:05:06.007+01:00 / 2026-12-02T15:06:37+01:00 | XSD errors 0 
   [PASS  ] Check 09: file5 import -> .pin export -> import gives identical prices, targets, classes and definitions; the .pin is valid; ProductUserIDs and ModificationDates survive | 21 assortments, identical cells 21, identical definitions 21 | ids from the source TRUE, unique | dates unchanged TRUE | XSD errors 0 
   [PASS  ] Check 10: A file5 run's .hpr export is valid against the .hpr schema and keeps the ProductUserIDs | 10200 stems, 22132 logs | 23 ProductUserIDs, the 21 imported products' IDs all there TRUE, unique TRUE | XSD errors 0 
   [PASS  ] Check 11: The exported file5 .pin has the file's own diameter classes (all classes with a priced cell, none that the file lacks) and a cell for every class and length | 21 products compared by ProductUserID, same classes 21, a cell per class and length 21
