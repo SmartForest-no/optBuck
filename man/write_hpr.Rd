@@ -20,7 +20,9 @@ A list with \code{ok}, \code{path}, \code{n_stems}, \code{n_logs}.
 }
 \description{
 The file is a copy of the source with the simulated logs instead of the recorded ones; stem
-coordinates are never written.
+coordinates are never written. Only results bucked from the measured stems of an .hpr file can be
+written: for any other result (single trees, a tree list, inventory trees) and for a \code{source} that
+holds none of the result's stems the function stops with an error.
 }
 \examples{
 if (requireNamespace("taperNOR", quietly = TRUE)) {

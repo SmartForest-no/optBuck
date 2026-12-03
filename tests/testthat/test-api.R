@@ -37,3 +37,27 @@ test_that("a stem without any log is exported as one unclassified log over its m
   expect_equal(xml2::xml_text(xml2::xml_find_all(doc, "//Log/ProductKey")), "999999")
   expect_equal(xml2::xml_text(xml2::xml_find_all(doc, "//LogLength")), "390")
 })
+
+test_that("write_hpr() stops on a result without .hpr stems", {
+  skip_if_not_installed("taperNOR")
+  f <- fixture("hpr_check_synthetic.hpr")
+  r <- buck_stem(dbh_cm = 28, height_m = 22)
+  out <- tempfile(fileext = ".hpr")
+  expect_error(write_hpr(r, f, out), "needs a result bucked from the stems")
+  expect_error(write_hpr(list(), f, out), "is not a bucking result")
+  expect_false(file.exists(out))
+  expect_error(write_hpr(buck_hpr(f, workers = 1), fixture("hpr_tuning_synthetic.hpr"), out),
+               "none of the result's stems")
+  expect_false(file.exists(out))
+})
+
+test_that("the NFI cache folder is set by optbuck.cache_dir; the old spelling still works with a message", {
+  old <- options(optbuck.cache_dir = "a/new", optBuck.cache_dir = NULL); on.exit(options(old))
+  expect_silent(expect_equal(nfi_cache_dir(), "a/new"))
+  options(optbuck.cache_dir = NULL, optBuck.cache_dir = "an/old")
+  .nfi_option_state$told <- FALSE
+  expect_message(expect_equal(nfi_cache_dir(), "an/old"), "deprecated")
+  expect_silent(nfi_cache_dir())                                   # once per session
+  options(optbuck.cache_dir = "a/new")
+  expect_equal(nfi_cache_dir(), "a/new")
+})

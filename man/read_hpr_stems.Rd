@@ -4,14 +4,8 @@
 \alias{read_hpr_stems}
 \title{Read the measured stems of an .hpr file}
 \usage{
-read_hpr_stems(
-  path,
-  filename = basename(path),
-  defs = NULL,
-  chunk_bytes = HPR_STEM_CHUNK_BYTES,
-  estimate_profiles = TRUE,
-  logs = NULL
-)
+read_hpr_stems(path, filename = basename(path), defs = NULL, chunk_bytes = HPR_STEM_CHUNK_BYTES,
+  estimate_profiles = TRUE, logs = NULL)
 }
 \arguments{
 \item{path, filename}{As for \code{\link[=read_hpr]{read_hpr()}}.}

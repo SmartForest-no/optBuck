@@ -74,7 +74,8 @@
       do.call(get(fun_name, envir = asNamespace("optBuck"), inherits = FALSE), args)
     }),
     globals = list(fun_name = fun_name, args = args, root = ROOT, dev = .optbuck_dev(),
-                   opts = list(optbuck.bark_model = getOption("optbuck.bark_model"))))
+                   opts = list(optbuck.bark_model = getOption("optbuck.bark_model"),
+                               optbuck.cache_dir = nfi_cache_option())))   # "" = no explicit folder
 }
 
 #' Read the stems of an .hpr file on a worker (read_hpr_stems(),

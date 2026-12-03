@@ -237,7 +237,9 @@ write_pin <- function(scenario, path) pin_export_scenario(scenario$defs, scenari
 #' Write the result of [buck_hpr()] as a StanForD 2010 .hpr
 #'
 #' The file is a copy of the source with the simulated logs instead of the recorded ones; stem
-#' coordinates are never written.
+#' coordinates are never written. Only results bucked from the measured stems of an .hpr file can be
+#' written: for any other result (single trees, a tree list, inventory trees) and for a `source` that
+#' holds none of the result's stems the function stops with an error.
 #'
 #' @param result The result of [buck_hpr()].
 #' @param source The .hpr file that was bucked.
@@ -252,10 +254,28 @@ write_pin <- function(scenario, path) pin_export_scenario(scenario$defs, scenari
 #' }
 #' @export
 write_hpr <- function(result, source, path, scenario = NULL) {
-  h <- read_hpr(source); smap <- .species_map_of(h)
+  .check_hpr_result(result)
+  h <- read_hpr(source); if (!isTRUE(h$ok)) stop(paste(h$errors, collapse = " "), call. = FALSE)
+  smap <- .species_map_of(h)
   if (is.null(scenario)) scenario <- hpr_scenario(source)
-  hpr_export_result(path, data.frame(path = source, name = basename(source), stringsAsFactors = FALSE),
-                    setNames(unname(smap), tolower(trimws(h$species$name))), result, scenario$defs, scenario$pm)
+  out <- hpr_export_result(path, data.frame(path = source, name = basename(source), stringsAsFactors = FALSE),
+                           setNames(unname(smap), tolower(trimws(h$species$name))), result, scenario$defs, scenario$pm)
+  if (isTRUE(out$ok) && out$n_stems == 0L) {
+    unlink(path)
+    stop("write_hpr(): none of the result's stems is in the source file; nothing was written. ",
+         "Give the .hpr file that was bucked.", call. = FALSE)
+  }
+  out
+}
+
+# write_hpr() copies the stems of an .hpr file, so only a result bucked from them can be written.
+.check_hpr_result <- function(result) {
+  if (is.list(result) && identical(result$tree_source, "hpr")) return(invisible(TRUE))
+  what <- if (!is.list(result) || is.null(result$selected_logs_all)) "is not a bucking result"
+          else if (identical(result$tree_source, "tree_list")) "was bucked from a tree list (or single trees)"
+          else "was bucked from inventory (NFI) trees"
+  stop("write_hpr() needs a result bucked from the stems of an .hpr file (see buck_hpr()); this one ",
+       what, ", so it has no .hpr stems to write.", call. = FALSE)
 }
 
 #' Build the NFI stem profile cache

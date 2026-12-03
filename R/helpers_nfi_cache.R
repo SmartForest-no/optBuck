@@ -18,9 +18,25 @@ NFI_CACHE_BLOCK_PLOTS    <- 500L
 NFI_CACHE_COLS <- c("plot_id_github", "treid", "sesong", "species_group", "dbh_cm", "height_m",
                     "z_m", "diameter_cm", "DiameterValue", "diameterPosition", "DBH")
 
+.nfi_option_state <- new.env(parent = emptyenv())
+
+# The explicit cache folder ("" if none): options(optbuck.cache_dir). The spelling
+# optBuck.cache_dir (read by 0.3.0-0.4.1) is still accepted, with a deprecation
+# message once per session; the documented name wins when both are set.
+nfi_cache_option <- function() {
+  o <- getOption("optbuck.cache_dir", "")
+  if (nzchar(o)) return(o)
+  old <- getOption("optBuck.cache_dir", "")
+  if (nzchar(old) && !isTRUE(.nfi_option_state$told)) {
+    .nfi_option_state$told <- TRUE
+    message("The option 'optBuck.cache_dir' is deprecated; use options(optbuck.cache_dir = ...).")
+  }
+  old
+}
+
 # Folder of the partitioned profile cache.
 nfi_cache_dir <- function(root = get_root_dir()) {
-  o <- getOption("optBuck.cache_dir", "")                       # an explicit folder (servers, tests)
+  o <- nfi_cache_option()                                       # an explicit folder (servers, tests)
   if (nzchar(o)) return(o)
   dev <- file.path(root, "outputs", "app_cache", "taper_profiles_by_plot_block_github")
   if (dir.exists(dev)) return(dev)                              # development: the cache the earlier scripts built
