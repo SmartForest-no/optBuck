@@ -891,6 +891,43 @@ apply_price_upload <- function(path, filename, scenario, default, pd, lc) {
 }
 
 
+# Merge an uploaded price file into one scenario and check the result.
+#
+# A wide upload replaces only the matrices it contains (and the flat prices
+# of the products in its flat_prices sheet); a long upload replaces the
+# scenario's whole price set. Scenarios A and B are independent (Phase 4d):
+# the same function serves both.
+#
+# @param defs,pm The scenario's assortment table and prices.
+# @return list(ok, pm (the scenario's new prices), layout, ids, errors,
+#   warnings).
+upload_price_set <- function(path, filename, defs, pm) {
+  keys <- assortment_table_keys(defs)
+  cur  <- pm_minimal(pm)
+  up <- read_price_matrix_upload(path, filename, cur,
+                                 matrix_keys = keys[defs$PriceType == "matrix"], alias = key_aliases(defs))
+  out <- list(ok = FALSE, pm = NULL, layout = up$layout, ids = up$ids,
+              errors = up$errors, warnings = character(0))
+  if (length(up$errors) > 0L) return(out)
+  cand <- if (identical(up$layout, "long")) up$long else {
+    flat_keys <- up$long$ProductKey[is.na(up$long$LengthClass_dm)]
+    drop <- (cur$ProductKey %in% up$ids & !is.na(cur$LengthClass_dm)) |
+            (is.na(cur$LengthClass_dm) & cur$ProductKey %in% flat_keys)
+    pm_bind(cur[!drop, , drop = FALSE], up$long[, PM_REQUIRED_COLS, drop = FALSE])
+  }
+  unknown <- setdiff(unique(as.character(up$long$ProductKey)), keys)
+  if (length(unknown) > 0L) {
+    out$errors <- sprintf("Not in this scenario: %s (add the assortment first).",
+                          paste(unknown, collapse = ", "))
+    return(out)
+  }
+  v <- check_price_set(defs, cand)
+  out$ok <- isTRUE(v$ok); out$pm <- v$pm
+  out$errors <- v$errors; out$warnings <- v$warnings
+  out
+}
+
+
 # ---- templates and export ---------------------------------------------------------
 
 # Long CSV of a full price matrix: the four required columns.

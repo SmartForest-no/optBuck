@@ -1,7 +1,7 @@
 # ==============================================================================
 # scripts/polish_manual_check.R (R4, end of the session, 2026-11-02)
 #
-# The Price tuning tab's computation (tuning_run() of app/tuning.R, seed 1) on
+# The Price tuning tab's computation (tuning_run() of R/helpers_price_tuning.R, seed 1) on
 # the built-in NFI stems, without the browser (D7): the selection of the R4
 # task (Gran og furu, HKL 5, bonitet 11/14/17, fylke 11 Rogaland, 0-1000 m:
 # 21 plots, 18 spruce and 131 pine trees), the default assortments and prices
@@ -21,9 +21,6 @@ root_dir <- local({
 Sys.setenv(OPTBUCK_ROOT = root_dir)
 suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
 
-# tuning_run() and its constant, without the app's UI code
-for (e in parse(file.path(root_dir, "inst", "app", "tuning.R"), keep.source = FALSE))
-  if (is.call(e) && identical(as.character(e[[1L]]), "<-") && as.character(e[[2L]]) %in% c("TUNE_MIN_LOGS", "tuning_run")) eval(e)
 
 out <- file.path(root_dir, "outputs", "restructure"); dir.create(out, recursive = TRUE, showWarnings = FALSE)
 log <- file.path(out, "polish_manual_check.txt"); unlink(log)

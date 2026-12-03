@@ -127,7 +127,12 @@ NULL
 #' sc$defs$Name
 #' @export
 hpr_scenario <- function(path, species_map = NULL, manual_ok = FALSE) {
-  h <- read_product_file(path, basename(path))
+  .product_scenario(path, basename(path), species_map, manual_ok)
+}
+
+# The scenario of a product file (.hpr, .pin, .hpr.gz or .zip); `filename` decides how it is read.
+.product_scenario <- function(path, filename, species_map = NULL, manual_ok = FALSE) {
+  h <- read_product_file(path, filename)
   if (!isTRUE(h$ok)) return(h)
   smap <- if (is.null(species_map)) .species_map_of(h) else species_map
   sc <- hpr_to_scenario(h, smap, manual_ok = manual_ok)
@@ -137,13 +142,17 @@ hpr_scenario <- function(path, species_map = NULL, manual_ok = FALSE) {
 
 #' Buck the measured stems of an .hpr file
 #'
-#' Finds the best cutting pattern of every measured stem under the file's own products and prices.
+#' Finds the best cutting pattern of every measured stem under the file's own products and prices, or
+#' under another scenario.
 #'
 #' @param path An .hpr file (gzipped or zipped also).
 #' @param species_map Named character: species group key -> "spruce", "pine" or "none"; default: guessed.
 #' @param workers Number of workers (default: all but one core; use 1 for none).
-#' @return The result list of the backend: `selected_logs_all`, `tree_summary`, `product_summary`,
-#'   `per_m3_summary` and more.
+#' @param scenario `NULL` (the file's own instruction, see [hpr_scenario()]) or a scenario from
+#'   [read_scenario()] / [default_scenario()], or the path of a scenario file.
+#' @return The result list of the backend: `selected_logs_all` (one row per log), `tree_summary` (one row
+#'   per stem), `product_summary`, `per_m3_summary` and more, and `instruction` (the assortments, prices
+#'   and species map used; [write_hpr()] takes them by default).
 #' @examples
 #' if (requireNamespace("taperNOR", quietly = TRUE)) {
 #'   f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
@@ -151,41 +160,42 @@ hpr_scenario <- function(path, species_map = NULL, manual_ok = FALSE) {
 #'   head(r$tree_summary)
 #' }
 #' @export
-buck_hpr <- function(path, species_map = NULL, workers = NULL) {
+buck_hpr <- function(path, species_map = NULL, workers = NULL, scenario = NULL) {
   if (!is.null(workers)) { old <- options(optbuck.workers = as.integer(workers)); on.exit(options(old), add = TRUE) }
   h <- read_hpr(path); if (!isTRUE(h$ok)) stop(paste(h$errors, collapse = " "), call. = FALSE)
   smap <- if (is.null(species_map)) .species_map_of(h) else species_map
   st <- read_hpr_stems(path, defs = h); if (!isTRUE(st$ok)) stop(paste(st$errors, collapse = " "), call. = FALSE)
-  sc <- hpr_to_scenario(h, smap); if (!isTRUE(sc$ok)) stop(paste(sc$errors, collapse = " "), call. = FALSE)
-  pm <- pm_minimal(sc$pm); pr <- products_from_defs(sc$defs, pm)
-  pp <- tempfile(fileext = ".csv"); on.exit(unlink(pp), add = TRUE); pm_export(pm, pp)
-  job <- prepare_hpr_stems_job(st, smap, price_matrix_path = pp, products = pr$pd, length_classes = pr$lc)
-  finish_job(job, buck_job(job))
+  if (is.null(scenario)) {
+    sc <- hpr_to_scenario(h, smap); if (!isTRUE(sc$ok)) stop(paste(sc$errors, collapse = " "), call. = FALSE)
+  } else sc <- .scenario_arg(scenario, "scenario")
+  s <- list(type = "hpr", obj = st)
+  .buck_one(s, sc, smap, .workers(NULL))
 }
 
 #' Buck trees from their diameter and height
 #'
 #' Stem profiles come from taperNOR (spruce or pine, Norwegian taper model); the best cutting pattern is
-#' found under the default products and the 2021 price matrices.
+#' found under a scenario, by default [default_scenario()], whose price matrices are illustrative.
 #'
 #' @param dbh_cm Diameter at breast height over bark (cm), one value per tree.
 #' @param height_m Total height (m).
 #' @param species "spruce" or "pine" (recycled).
 #' @param workers Number of workers (default 1).
-#' @return The result list of the backend (`selected_logs_all`, `tree_summary`, ...).
+#' @param scenario `NULL` ([default_scenario()]) or a scenario from [read_scenario()], or the path of a
+#'   scenario file.
+#' @return The result list of the backend (`selected_logs_all`, `tree_summary`, ...) and `instruction`
+#'   (the assortments and prices used).
 #' @examples
 #' if (requireNamespace("taperNOR", quietly = TRUE)) {
 #'   r <- buck_stem(dbh_cm = c(28, 34), height_m = c(22, 25), species = "spruce")
 #'   r$selected_logs_all[, c("treid", "ProductKey", "LogLength", "value_nok")]
 #' }
 #' @export
-buck_stem <- function(dbh_cm, height_m, species = "spruce", workers = 1L) {
+buck_stem <- function(dbh_cm, height_m, species = "spruce", workers = 1L, scenario = NULL) {
   n <- length(dbh_cm)
   df <- data.frame(tree_id = as.character(seq_len(n)), species = rep_len(species, n), dbh = as.character(dbh_cm),
                    height = as.character(rep_len(height_m, n)), stringsAsFactors = FALSE)
-  prep <- prepare_tree_list(df)
-  if (!isTRUE(prep$ok)) stop(paste(prep$errors, collapse = " "), call. = FALSE)
-  run_tree_list_bucking(prep, workers = workers)
+  .buck_one(.stems_arg(df), .scenario_or_default(scenario), NULL, .workers(workers))
 }
 
 #' Compare the harvester's bucking with the best possible bucking
@@ -224,7 +234,10 @@ NULL
 
 #' Write a scenario as a StanForD 2010 product instruction (.pin)
 #'
-#' @param scenario The result of [hpr_scenario()] (a list with `defs` and `pm`).
+#' [write_scenario()] writes the same file, or a scenario spreadsheet, by the extension of the path.
+#'
+#' @param scenario A scenario from [hpr_scenario()], [read_scenario()] or [default_scenario()] (a list
+#'   with `defs` and `pm`).
 #' @param path Output file.
 #' @return A list with `ok` and `path` (or `errors`).
 #' @examples
@@ -244,7 +257,8 @@ write_pin <- function(scenario, path) pin_export_scenario(scenario$defs, scenari
 #' @param result The result of [buck_hpr()].
 #' @param source The .hpr file that was bucked.
 #' @param path Output file.
-#' @param scenario The scenario the result was made with (default: [hpr_scenario()] of `source`).
+#' @param scenario The scenario the result was made with (default: the one stored in the result,
+#'   `result$instruction`, else [hpr_scenario()] of `source`).
 #' @return A list with `ok`, `path`, `n_stems`, `n_logs`.
 #' @examples
 #' if (requireNamespace("taperNOR", quietly = TRUE)) {
@@ -257,7 +271,10 @@ write_hpr <- function(result, source, path, scenario = NULL) {
   .check_hpr_result(result)
   h <- read_hpr(source); if (!isTRUE(h$ok)) stop(paste(h$errors, collapse = " "), call. = FALSE)
   smap <- .species_map_of(h)
-  if (is.null(scenario)) scenario <- hpr_scenario(source)
+  used <- result$instruction
+  if (!is.null(used$species_map) && setequal(names(used$species_map), names(smap))) smap <- used$species_map[names(smap)]
+  if (is.null(scenario)) scenario <- if (!is.null(used)) used else hpr_scenario(source, species_map = smap)
+  scenario <- .scenario_arg(scenario, "scenario")
   out <- hpr_export_result(path, data.frame(path = source, name = basename(source), stringsAsFactors = FALSE),
                            setNames(unname(smap), tolower(trimws(h$species$name))), result, scenario$defs, scenario$pm)
   if (isTRUE(out$ok) && out$n_stems == 0L) {

@@ -21,8 +21,6 @@ root_dir <- local({
 Sys.setenv(OPTBUCK_ROOT = root_dir)
 suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
 
-for (e in parse(file.path(root_dir, "inst", "app", "tuning.R"), keep.source = FALSE))
-  if (is.call(e) && identical(as.character(e[[1L]]), "<-") && as.character(e[[2L]]) %in% c("TUNE_MIN_LOGS", "tuning_run")) eval(e)
 skip_tuning <- "skip_tuning" %in% commandArgs(trailingOnly = TRUE)
 only <- sub("^only=", "", grep("^only=", commandArgs(trailingOnly = TRUE), value = TRUE))   # e.g. only=file5
 

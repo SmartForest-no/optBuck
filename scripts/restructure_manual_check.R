@@ -1,7 +1,7 @@
 # ==============================================================================
 # scripts/restructure_manual_check.R (restructure, end of session, 2026-10-30)
 #
-# The tuning tab's computation (tuning_run() of app/tuning.R, 30 iterations,
+# The tuning tab's computation (tuning_run() of R/helpers_price_tuning.R, 30 iterations,
 # seed 1) on the owner's file5, without the browser:
 #   1. spruce 140 Sagtømmer gran alone with its file target (as before the restructure:
 #      FG on all stems about 83 -> 94, value change about -0.2 %),
@@ -22,9 +22,6 @@ root_dir <- local({
 Sys.setenv(OPTBUCK_ROOT = root_dir)
 suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
 
-# tuning_run() and its constant, without the app's UI code
-for (e in parse(file.path(root_dir, "inst", "app", "tuning.R"), keep.source = FALSE))
-  if (is.call(e) && identical(as.character(e[[1L]]), "<-") && as.character(e[[2L]]) %in% c("TUNE_MIN_LOGS", "tuning_run")) eval(e)
 
 f5 <- "C:/optbuck_private/hpr/REDACTED28"
 stopifnot(file.exists(f5))

@@ -446,8 +446,6 @@ if (!all(file.exists(paths12))) {
 
 # ==============================================================================
 section("17. Tuned prices are whole NOK and are the prices evaluated and applied (R4)")
-for (e in parse(file.path(root_dir, "inst", "app", "tuning.R"), keep.source = FALSE))
-  if (is.call(e) && identical(as.character(e[[1L]]), "<-") && as.character(e[[2L]]) %in% c("TUNE_MIN_LOGS", "tuning_run")) eval(e)
 FX17 <- file.path(root_dir, "inst", "extdata", "inputs", "test_fixtures", "hpr_tuning_synthetic.hpr")
 h17 <- read_hpr(FX17); st17 <- read_hpr_stems(FX17)
 sc17 <- hpr_to_scenario(h17, setNames(guess_hpr_species(h17$species$name, h17$species$user_id), h17$species$key))
