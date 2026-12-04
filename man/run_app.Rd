@@ -16,9 +16,9 @@ Does not return while the app runs.
 }
 \description{
 Opens the app (five tabs: stems, assortments and prices, simulator, price tuning, bucking analysis).
-The app needs the packages in \code{Suggests} (shiny, bslib, reactable, rhandsontable, ggplot2, ragg,
-promises, later and others); NFI stem profiles are built on first use of the built-in NFI source
-(about 3 minutes, once).
+The packages the app needs are installed with optBuck (\code{Imports}); NFI stem profiles are built on
+first use of the built-in NFI source (about 3 minutes, once). Both scenarios start with the standard
+assortments, whose default price matrices are illustrative.
 }
 \examples{
 \dontrun{

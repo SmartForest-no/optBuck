@@ -1,8 +1,8 @@
 # ==============================================================================
 # R/helpers_price_tuning.R
 #
-# Purpose : Price-matrix tuning (roadmap 7, session 2; no UI). Steers one
-#           sawlog product's prices so that the share of logs (or volume) per
+# Purpose : Price-matrix tuning (roadmap 7; the app's tab 4, inst/app/tuning.R,
+#           and tune_scenario()). Steers sawlog products' prices so that the share of logs (or volume) per
 #           length class within each diameter class approaches a target, the
 #           fordelningsgrad (FG).
 #

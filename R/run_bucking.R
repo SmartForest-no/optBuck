@@ -1,48 +1,36 @@
 # ==============================================================================
 # R/run_bucking.R (was scripts/app_backend/01_run_sampled_plot_bucking.R before the package conversion)
 #
-# Purpose : Sampled-plot bucking backend for optBuck (Shiny app v1 support).
-#           Exposes a single function:
-#             run_sampled_plot_bucking(params, price_matrix_path, root)
+# Purpose : The bucking backend of the package: the runners for inventory (NFI)
+#           trees (run_sampled_plot_bucking()), tree lists
+#           (run_tree_list_bucking()) and .hpr stems (run_hpr_bucking()), each
+#           as prepare_*_job() -> buck_job() -> finish_job(). The app and the
+#           exported functions (R/api.R, R/api_workflows.R) call these.
 #
-# Design principles (from interface inspection 2026-07-01):
-#   - Tree filtering matches script 11 exactly: dbh_cm >= 5.0 AND
-#     height_m >= 4.5. No tilstand filter (matching prototype convention).
-#   - Taper profiles are loaded from the precomputed cache:
-#       outputs/app_cache/taper_profiles_github/taper_profiles_github.parquet
-#     Generate this file by running:
-#       Rscript scripts/app_backend/00_precompute_taper_profiles_github.R
-#     taperNOR is NOT called during normal backend runs.
+# Design principles:
+#   - NFI tree filtering: dbh_cm >= 5.0 AND height_m >= 4.5, no tilstand filter.
+#   - NFI taper profiles are read from the cache (R/helpers_nfi_cache.R), built
+#     on first use; tree lists call taperNOR at run time; .hpr stems use the
+#     measured (or estimated) profile.
 #   - plot_id_github is renamed to plot_id before all helper calls, and
 #     renamed back before any data is returned. No returned object contains
 #     a column named plot_id.
 #   - Prices come from lookup_prices() (R/helpers_valuation.R): matrix
 #     products by 3 keys, flat products by 1 key; each matrix product's
 #     price-diameter class is capped at its matrix's largest class.
-#   - Products (Phase 4b): `products` / `length_classes` give the run's
-#     product set (base products plus custom assortments); NULL loads the
+#   - products / length_classes give the run's product set; NULL loads the
 #     default files. validate_products() errors stop the run.
-#   - Data is loaded from data_processed_github/ by default.
-#   - This script never writes output files.
-#   - Bark (2026-10-12): profiles are over bark (taperNOR cache); an
-#     under-bark profile is added per tree with the bark model in
-#     R/helpers_bark.R (barkNOR, B >= 0, provisional). Products with
-#     DiameterUnderBark = TRUE use it for limits, price class and price volume.
-#   - Outputs (Phase 3): NOK per m3 of commercial volume under bark
+#   - The backend writes no output files.
+#   - Profiles are over bark; an under-bark profile is added per tree
+#     (R/helpers_bark.R). Products with DiameterUnderBark = TRUE use it for
+#     limits, price class and price volume.
+#   - Outputs: NOK per m3 of commercial volume under bark
 #     (R/helpers_commercial_volume.R), total, by species and by assortment.
 #     No per-ha or plot-level outputs: results describe the selected trees
 #     only. Plots are still how NFI trees are sampled.
-#
-# Usage:
-#   library(optBuck)
-#   result <- run_sampled_plot_bucking(
-#     params = list(species_group = "spruce", hogstkl = 41L, abonitet = 17L,
-#                   n_plots = 10L, seed = 42L),
-#     price_matrix_path = "default_2021"
-#   )
 # ==============================================================================
 
-# (The helpers are the other files of this package; the library() calls and the sourcing loop of the script version are gone.)
+# (The helpers are the other files of this package.)
 
 # ---- constants ---------------------------------------------------------------
 BACKEND_MIN_DBH_CM               <- NFI_MIN_DBH_CM     # R/helpers_tree_selection.R

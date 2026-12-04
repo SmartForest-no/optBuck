@@ -1,4 +1,10 @@
-# optBuck
+# optBuck: former partner guide (outdated)
+
+> **Outdated. Do not rely on this text.** It describes an earlier version of the app (before the package, the
+> five tabs, the bucking analysis and the exported functions). In particular, recorded logs of `.hpr` files are
+> used by the bucking analysis, `.hpr` stems use the file's bark function where it is supported, the packages and
+> start instructions have changed, and the demo files are in `inst/extdata/demo/`. The current user guide is
+> [README.md](../README.md) and the package help.
 
 optBuck is a bucking simulator for Norway spruce and Scots pine. For each stem,
 it finds the cutting pattern that gives the highest value under your product

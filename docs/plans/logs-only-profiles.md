@@ -1,6 +1,6 @@
 # Stem profiles for logs-only .hpr files: investigation (2026-11-19)
 
-Status: investigation and validation only; nothing is implemented in the app. This reopens the 2026-11-16 decision ("no profiles from log diameters") at Lennart's request. Scripts are scratch work outside the repository (they would become `R/helpers_hpr_profile.R` if this goes ahead).
+Status: **implemented since 0.4.0** (`R/helpers_hpr_profile.R`, variant (c) below; taperNOR from CRAN >= 0.2.1 since 2026-12-03). The text below is the investigation as written before the implementation. At that time: investigation and validation only; nothing was implemented in the app. This reopens the 2026-11-16 decision ("no profiles from log diameters") at Lennart's request. Scripts are scratch work outside the repository (they would become `R/helpers_hpr_profile.R` if this goes ahead).
 
 ## 1. What taperNOR 0.1.0 offers
 - `taperNOR(h, dbh, h_top, sp, with_bark)`: profile from DBH and total height (spruce, pine, birch).

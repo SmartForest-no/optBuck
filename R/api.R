@@ -12,6 +12,11 @@
 #' profile), compares the harvester's recorded bucking with the best possible one, and offers a Shiny
 #' app ([run_app()]) for comparing two sets of assortments and prices.
 #'
+#' The workflows as functions: scenarios ([read_scenario()], [write_scenario()], [default_scenario()]),
+#' bucking ([buck_stem()], [buck_tree_list()], [buck_nfi()], [buck_hpr()]), comparison of two scenarios
+#' ([compare_scenarios()]), price tuning ([tune_scenario()]) and the evaluation of a production file
+#' ([bucking_check()]). The default price matrices are illustrative.
+#'
 #' @keywords internal
 "_PACKAGE"
 
@@ -24,9 +29,9 @@
 #' Start the optBuck app
 #'
 #' Opens the app (five tabs: stems, assortments and prices, simulator, price tuning, bucking analysis).
-#' The app needs the packages in `Suggests` (shiny, bslib, reactable, rhandsontable, ggplot2, ragg,
-#' promises, later and others); NFI stem profiles are built on first use of the built-in NFI source
-#' (about 3 minutes, once).
+#' The packages the app needs are installed with optBuck (`Imports`); NFI stem profiles are built on
+#' first use of the built-in NFI source (about 3 minutes, once). Both scenarios start with the standard
+#' assortments, whose default price matrices are illustrative.
 #'
 #' @param launch.browser Passed to [shiny::runApp()].
 #' @param ... Further arguments of [shiny::runApp()], for example `port`.

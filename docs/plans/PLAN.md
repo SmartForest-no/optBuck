@@ -1248,6 +1248,24 @@ Decision (Lennart): .hpr stems use the harvester's own bark deduction. **What th
 
 Decision (Lennart): implement `Skogforsk 2004` from the published source, not an empirical fit (Hannrup 2004, Skogforsk Arbetsrapport 575, p. 31-32: `Sf_gran`, `Sf_tall`). **Spruce** `db = 0.46146 + 0.01386 dbh + 0.03571 dbh (d/dbh)` (mm, at least 2 mm; dbh = over-bark profile at 1.3 m) is implemented and reproduces the recorded Top/Mid/Butt ub of file3 and file4 (12,205 and 6,954 spruce logs each point): mean residual 0.00 mm, sd 0.29 mm, max 0.50-0.56 mm = rounding. **Pine** (`Sf_tall`, latitude 60 from the file, `h` in cm above ground; `h` from the cut tried too; dbh capped at 590 mm) does **not** reproduce the recorded diameters: FURU, file3 (4,484 logs) Butt/Mid/Top mean residual -1.19 / -0.89 / -0.56 mm, sd 1.28 / 1.21 / 0.96, max 10-11 mm; file4 (475 logs) -1.37 / -1.01 / -0.64, sd 1.34 / 1.26 / 0.97, max 6-10 mm (recorded minus predicted under bark; the cut-based height gives sd 0.75-0.95). Nothing was tuned: pine, and the other species groups of these files that use the pine function (LAUV, ANNET, BIOVIRKE), stay on the barkNOR fallback with the tab-1 message. Possible causes (not investigated): the harvester's implementation differs from the report (height reference, dbh used, latitude handling). **Results** (barkNOR for pine, file's function for spruce; file3 / file4 / file5): `Top` ratio 0.927 / 0.941 / 1.002 (unchanged, the Top products are pine), all products 0.976 -> 0.986 / 0.990 -> 0.999 / 1.000, yield index 91.34 -> 91.05 % / 92.94 -> 92.69 % / 93.15 %.
 
+### optBuck 0.3.6 (2026-11-16, tag v0.3.6)
+
+Section added 2026-12-03 from the git history. John Deere reader hang fixed, with clear messages for files with
+definitions only and for failed checks; clearer message for stems without a stem profile; decision of that day not
+to build profiles from log diameters (reopened on 2026-11-19); tab 4 without the degree-of-fit figure.
+
+### optBuck 0.4.0 (2026-11-23, tag v0.4.0)
+
+Section added 2026-12-03 from the git history. Estimated stem profiles for files with logs but no StemDiameters
+(`docs/plans/logs-only-profiles.md`), following the species chosen in tab 1; stem grade positions read in dm where
+a file writes dm; "DBH" in the texts; tab 5 notes as a short list; stems with unpriced recorded logs left out of the
+yield index; ORCID in the citation files. After the tag: NEWS.md removed, README rewritten as a user guide.
+
+### optBuck 0.4.1 (2026-12-03, tag v0.4.1)
+
+Section added 2026-12-03 from the git history. Fully synthetic example file and test fixtures, two fixes (.hpr export
+of stems without logs, demand-matrix editing); the two sections below are its content.
+
 ### Synthetic example file (2026-12-02, branch `synthetic-example`)
 
 - `inst/extdata/example.hpr` is now **fully synthetic**, built by `data-raw/make_example_hpr.R` (seed 20300101; base R and taperNOR; reads no file). It replaces the anonymised extract of file5 (2026-11-09); `scripts/make_example_hpr.R` is removed. The two sections above describe the old file.

@@ -26,8 +26,8 @@
 #   only decide which options tie). The stored value is the chosen option's
 #   own total, so the reported value is always the sum of the selected logs;
 #   at most DP_TIE_TOL_NOK is given up per position.
-#   The app's fast optimizer (.optimize_dp_fast in
-#   scripts/app_backend/01_run_sampled_plot_bucking.R) implements the same
+#   The fast optimizer (.optimize_dp_fast in
+#   R/run_bucking.R) implements the same
 #   rule; audits 16 (checks 14-15) and 19 assert they agree exactly.
 #
 # Usage:
