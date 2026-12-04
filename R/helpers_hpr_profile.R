@@ -12,7 +12,7 @@
 #           the DBH of the file (H between the highest measured point + 0.1 m and 55 m);
 #           (2) taperNOR::kublin_nor() (TapeR calibration on all diameters, mHt = H)
 #           gives the profile on the 10 cm grid. kublin_nor uses the spruce parameters
-#           for every species (known taperNOR issue); hfromd() was not used because it
+#           for every species (sp = 1; taperNOR >= 0.2.1 has pine parameters, not used here); hfromd() was not used because it
 #           fails on short stems (heights of several hundred metres).
 # Range   : from the felling cut to the top of the last recorded log + 10 cm, rounded
 #           up to 10 cm (where the John Deere profiles end), and not above H.

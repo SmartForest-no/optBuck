@@ -41,7 +41,7 @@ Imports:
     shiny,
     stats,
     systemfonts,
-    taperNOR,
+    taperNOR (>= 0.2.1),
     tools,
     utils,
     writexl,
@@ -55,7 +55,6 @@ Suggests:
     testthat (>= 3.0.0),
     zip
 Remotes:
-    SmartForest-no/taperNOR,
     lennartnoordermeer/fieldPlot
 Config/testthat/edition: 3
 Encoding: UTF-8

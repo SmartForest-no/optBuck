@@ -120,7 +120,7 @@ generate_taper_profile_one_tree <- function(treid, plot_id = NA_character_,
                                              sesong = NA) {
   if (!requireNamespace("taperNOR", quietly = TRUE))
     stop("Package 'taperNOR' is required. ",
-         "Install: devtools::install_git('https://github.com/SmartForest-no/taperNOR')")
+         "Install: install.packages('taperNOR')")
 
   z_vec <- seq(profile_step_m, height_m, by = profile_step_m)
   if (length(z_vec) == 0L)

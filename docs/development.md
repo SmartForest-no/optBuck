@@ -394,7 +394,7 @@ kills them, and kills the process trees of its own children if interrupted.
 install.packages(c("arrow", "readr", "dplyr", "shiny", "bslib", "reactable",
                    "rhandsontable", "readxl", "writexl", "future", "promises", "later",
                    "xml2"))   # xml2: .hpr import
-devtools::install_git("https://github.com/SmartForest-no/taperNOR")
+install.packages("taperNOR")                       # CRAN, >= 0.2.1
 remotes::install_github("lennartnoordermeer/fieldPlot")   # tree-list heights (nlme)
 # Audit 17 only:
 install.packages(c("shinytest2", "chromote"))   # plus Chrome
