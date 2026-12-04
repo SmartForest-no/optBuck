@@ -55,7 +55,8 @@ diameter class is 100 - half the sum of |share - target| (percent); diameter cla
 20 logs are not steered. Only prices change; lengths, targets and other assortments do not.
 }
 \examples{
-f <- system.file("extdata", "inputs", "test_fixtures", "hpr_tuning_synthetic.hpr", package = "optBuck")
+f <- system.file("extdata", "inputs", "test_fixtures",
+  "hpr_tuning_synthetic.hpr", package = "optBuck")
 t1 <- tune_scenario(f, max_iter = 3, workers = 1)   # the file's instruction and its own targets
 t1$trace[, c("r", "fg", "value_orig")]
 t1$assortments

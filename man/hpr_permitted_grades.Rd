@@ -16,6 +16,7 @@ A data.frame with one row per product, species group and permitted grade (grade 
 Permitted quality grades of each product of an .hpr file
 }
 \examples{
-f <- system.file("extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr", package = "optBuck")
+f <- system.file("extdata", "inputs", "test_fixtures",
+  "hpr_example_synthetic.hpr", package = "optBuck")
 head(hpr_permitted_grades(read_hpr(f)))
 }

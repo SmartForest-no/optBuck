@@ -27,7 +27,8 @@ under another scenario.
 }
 \examples{
 if (requireNamespace("taperNOR", quietly = TRUE)) {
-  f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
+  f <- system.file("extdata", "inputs", "test_fixtures",
+    "hpr_check_synthetic.hpr", package = "optBuck")
   r <- buck_hpr(f, workers = 1)
   head(r$tree_summary)
 }
