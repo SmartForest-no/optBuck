@@ -1321,3 +1321,19 @@ or `.hpr` stems (file or `read_hpr_stems()` result)):
 
 Results of the `buck_*()` functions also carry `instruction` (the scenario used), which `write_hpr()` takes by default.
 
+### Progress log (2026-12-03/04)
+
+- `paper-fixes`: `write_hpr()` stops for a result without .hpr stems and for a source holding none of its stems; the
+  NFI cache option is `optbuck.cache_dir` (`optBuck.cache_dir` deprecated, with a message), also passed to the app's
+  workers. Audits 17, 31, 36 PASS.
+- `paper-api`: the functions above (`R/api_workflows.R`); `tuning_run()` and `upload_price_set()` moved from
+  `inst/app/` into `R/`. Audits 16, 17, 24-26, 28, 31, 32, 39 PASS, 33 REVIEW (check 14 baseline absent).
+- `paper-tapernor`: taperNOR `>= 0.2.1` from CRAN. `taperNOR()`, `barkNOR()` and `kublin_nor(sp = 1)` identical to
+  0.1.0 on 1,500 trees and 300 calibrations; `kublin_nor()` of 0.2.1 has pine parameters, not used by optBuck.
+  Audits 14, 18-22, 26, 36, 37, 41 and the performance check PASS, 15 REVIEW.
+- `paper-docs`: LICENSE.txt; README; default prices labelled illustrative; the 12 documentation discrepancies;
+  partner guide marked outdated, development notes updated. Audits 17, 28, 38, 39, 41 PASS.
+- `paper-check`: `R CMD check --as-cran` (with a temporary TinyTeX and the pandoc of RStudio): 0 errors, 1 warning
+  (CRAN incoming: new submission, `Remotes`, fieldPlot not in a mainstream repository; stays while fieldPlot is
+  taken from GitHub), notes: future timestamps not verifiable, `tune_scenario` example over 5 s, no HTML Tidy.
+- Not changed: version (0.4.1) and tags. The citation files name release 0.4.1; these changes are unreleased.
