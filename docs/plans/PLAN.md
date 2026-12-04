@@ -1337,3 +1337,5 @@ Results of the `buck_*()` functions also carry `instruction` (the scenario used)
   (CRAN incoming: new submission, `Remotes`, fieldPlot not in a mainstream repository; stays while fieldPlot is
   taken from GitHub), notes: future timestamps not verifiable, `tune_scenario` example over 5 s, no HTML Tidy.
 - Not changed: version (0.4.1) and tags. The citation files name release 0.4.1; these changes are unreleased.
+- Full suite on the tip (2026-12-04): 27 PASS, 2 REVIEW (15: prototype reference outputs absent; 33 check 14: stored
+  baseline absent), 0 FAIL.
