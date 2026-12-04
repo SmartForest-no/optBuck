@@ -45,7 +45,7 @@ prices and target distributions, as \code{\link[=hpr_scenario]{hpr_scenario()}}.
 demo <- function(name) system.file("extdata", "demo", name, package = "optBuck")
 a <- read_scenario(demo("scenario_A.xlsx"))
 a$defs[, c("Name", "Species", "PriceType")]
-b <- read_scenario(demo("prices_B.xlsx"))          # a price file, applied to the default assortments
+b <- read_scenario(demo("prices_B.xlsx"))     # a price file, applied to the default assortments
 b$ok
 f <- system.file("extdata", "example.hpr", package = "optBuck")
 h <- read_scenario(f)                              # the instruction of a harvester file

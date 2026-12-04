@@ -29,6 +29,7 @@ stem profiles with taperNOR and finds the best cutting pattern of every tree. Tr
 f <- system.file("extdata", "demo", "tree_list_example.csv", package = "optBuck")
 r <- buck_tree_list(f, workers = 1)
 r$per_m3_summary
-trees <- data.frame(tree_id = 1:2, species = c("spruce", "pine"), dbh = c(27, 31), height = c(21, 20))
+trees <- data.frame(tree_id = 1:2, species = c("spruce", "pine"),
+                    dbh = c(27, 31), height = c(21, 20))
 buck_tree_list(trees, workers = 1)$tree_summary[, c("treid", "total_value_nok")]
 }

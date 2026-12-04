@@ -42,8 +42,11 @@ yield index (apteringsgrad) is the recorded value divided by the best possible v
 }
 \examples{
 if (requireNamespace("taperNOR", quietly = TRUE)) {
-  f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
+  f <- system.file("extdata", "inputs", "test_fixtures",
+    "hpr_check_synthetic.hpr", package = "optBuck")
+  old <- options(optbuck.workers = 1)   # in this process; default: all but one core
   x <- bucking_check(f)
-  x$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")]
+  print(x$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")])
+  options(old)
 }
 }

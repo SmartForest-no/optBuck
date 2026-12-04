@@ -19,7 +19,8 @@ Species groups, products, price matrices, permitted grades and length distributi
 2010 harvester production file. The stems, coordinates, dates and names of the file are not read.
 }
 \examples{
-f <- system.file("extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr", package = "optBuck")
+f <- system.file("extdata", "inputs", "test_fixtures",
+  "hpr_example_synthetic.hpr", package = "optBuck")
 h <- read_hpr(f)
 h$ok
 h$species

@@ -27,7 +27,8 @@ holds none of the result's stems the function stops with an error.
 }
 \examples{
 if (requireNamespace("taperNOR", quietly = TRUE)) {
-  f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
+  f <- system.file("extdata", "inputs", "test_fixtures",
+    "hpr_check_synthetic.hpr", package = "optBuck")
   r <- buck_hpr(f, workers = 1)
   write_hpr(r, f, tempfile(fileext = ".hpr"))$ok
 }

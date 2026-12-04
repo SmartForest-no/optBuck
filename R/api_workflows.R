@@ -82,7 +82,7 @@ default_scenario <- function() {
 #' demo <- function(name) system.file("extdata", "demo", name, package = "optBuck")
 #' a <- read_scenario(demo("scenario_A.xlsx"))
 #' a$defs[, c("Name", "Species", "PriceType")]
-#' b <- read_scenario(demo("prices_B.xlsx"))          # a price file, applied to the default assortments
+#' b <- read_scenario(demo("prices_B.xlsx"))     # a price file, applied to the default assortments
 #' b$ok
 #' f <- system.file("extdata", "example.hpr", package = "optBuck")
 #' h <- read_scenario(f)                              # the instruction of a harvester file
@@ -262,7 +262,8 @@ NULL
 #' f <- system.file("extdata", "demo", "tree_list_example.csv", package = "optBuck")
 #' r <- buck_tree_list(f, workers = 1)
 #' r$per_m3_summary
-#' trees <- data.frame(tree_id = 1:2, species = c("spruce", "pine"), dbh = c(27, 31), height = c(21, 20))
+#' trees <- data.frame(tree_id = 1:2, species = c("spruce", "pine"),
+#'                     dbh = c(27, 31), height = c(21, 20))
 #' buck_tree_list(trees, workers = 1)$tree_summary[, c("treid", "total_value_nok")]
 #' @export
 buck_tree_list <- function(trees, scenario = NULL, workers = NULL) {
@@ -536,7 +537,8 @@ compare_scenarios <- function(stems, a, b, species_map = NULL, workers = NULL, c
 #'   * `skipped`: assortments with too few logs; `n_stems`, `n_sample`;
 #'   * `details`: target, shares, fit per diameter class and prices of every assortment.
 #' @examples
-#' f <- system.file("extdata", "inputs", "test_fixtures", "hpr_tuning_synthetic.hpr", package = "optBuck")
+#' f <- system.file("extdata", "inputs", "test_fixtures",
+#'   "hpr_tuning_synthetic.hpr", package = "optBuck")
 #' t1 <- tune_scenario(f, max_iter = 3, workers = 1)   # the file's instruction and its own targets
 #' t1$trace[, c("r", "fg", "value_orig")]
 #' t1$assortments

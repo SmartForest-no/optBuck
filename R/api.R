@@ -56,7 +56,8 @@ run_app <- function(launch.browser = TRUE, ...) {
 #' @usage read_hpr(path, filename = basename(path))
 #' @return A list with `ok`, `errors`, `warnings`, `species`, `products`, `unclassified_keys`, `grade_names`.
 #' @examples
-#' f <- system.file("extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr", package = "optBuck")
+#' f <- system.file("extdata", "inputs", "test_fixtures",
+#'   "hpr_example_synthetic.hpr", package = "optBuck")
 #' h <- read_hpr(f)
 #' h$ok
 #' h$species
@@ -75,11 +76,12 @@ NULL
 #' @param estimate_profiles If the file has recorded logs but no `StemDiameters`, estimate the stem profiles from
 #'   the log diameters and DBH (taperNOR/TapeR); the stems are then marked in `stems$estimated`.
 #' @param logs The file's recorded logs ([read_hpr_logs()]`$logs`), if already read (used for the estimate).
-#' @usage read_hpr_stems(path, filename = basename(path), defs = NULL, chunk_bytes = HPR_STEM_CHUNK_BYTES,
-#'   estimate_profiles = TRUE, logs = NULL)
+#' @usage read_hpr_stems(path, filename = basename(path), defs = NULL,
+#'   chunk_bytes = HPR_STEM_CHUNK_BYTES, estimate_profiles = TRUE, logs = NULL)
 #' @return A list with `ok`, `stems` (one row per stem), `species` and the points of the profiles.
 #' @examples
-#' f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
+#' f <- system.file("extdata", "inputs", "test_fixtures",
+#'   "hpr_check_synthetic.hpr", package = "optBuck")
 #' st <- read_hpr_stems(f)
 #' st$ok
 #' nrow(st$stems)
@@ -94,10 +96,12 @@ NULL
 #'
 #' @name read_hpr_logs
 #' @param path,filename,defs,chunk_bytes As for [read_hpr_stems()].
-#' @usage read_hpr_logs(path, filename = basename(path), defs = NULL, chunk_bytes = HPR_STEM_CHUNK_BYTES)
+#' @usage read_hpr_logs(path, filename = basename(path), defs = NULL,
+#'   chunk_bytes = HPR_STEM_CHUNK_BYTES)
 #' @return A list with `ok` and `logs` (a data.frame).
 #' @examples
-#' f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
+#' f <- system.file("extdata", "inputs", "test_fixtures",
+#'   "hpr_check_synthetic.hpr", package = "optBuck")
 #' lg <- read_hpr_logs(f)
 #' table(lg$logs$manual)
 #' @export
@@ -110,7 +114,8 @@ NULL
 #' @usage hpr_permitted_grades(hpr)
 #' @return A data.frame with one row per product, species group and permitted grade (grade `NA`: all grades).
 #' @examples
-#' f <- system.file("extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr", package = "optBuck")
+#' f <- system.file("extdata", "inputs", "test_fixtures",
+#'   "hpr_example_synthetic.hpr", package = "optBuck")
 #' head(hpr_permitted_grades(read_hpr(f)))
 #' @export
 NULL
@@ -126,7 +131,8 @@ NULL
 #' @param manual_ok Also price the cells marked "Only logs bucked manually allowed".
 #' @return A list with `ok`, `defs` (assortments), `pm` (prices), `species_map`, `warnings`.
 #' @examples
-#' f <- system.file("extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr", package = "optBuck")
+#' f <- system.file("extdata", "inputs", "test_fixtures",
+#'   "hpr_example_synthetic.hpr", package = "optBuck")
 #' sc <- hpr_scenario(f)
 #' sc$ok
 #' sc$defs$Name
@@ -160,7 +166,8 @@ hpr_scenario <- function(path, species_map = NULL, manual_ok = FALSE) {
 #'   and species map used; [write_hpr()] takes them by default).
 #' @examples
 #' if (requireNamespace("taperNOR", quietly = TRUE)) {
-#'   f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
+#'   f <- system.file("extdata", "inputs", "test_fixtures",
+#'     "hpr_check_synthetic.hpr", package = "optBuck")
 #'   r <- buck_hpr(f, workers = 1)
 #'   head(r$tree_summary)
 #' }
@@ -230,9 +237,12 @@ buck_stem <- function(dbh_cm, height_m, species = "spruce", workers = 1L, scenar
 #'   file cannot be checked.
 #' @examples
 #' if (requireNamespace("taperNOR", quietly = TRUE)) {
-#'   f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
+#'   f <- system.file("extdata", "inputs", "test_fixtures",
+#'     "hpr_check_synthetic.hpr", package = "optBuck")
+#'   old <- options(optbuck.workers = 1)   # in this process; default: all but one core
 #'   x <- bucking_check(f)
-#'   x$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")]
+#'   print(x$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")])
+#'   options(old)
 #' }
 #' @export
 NULL
@@ -246,7 +256,8 @@ NULL
 #' @param path Output file.
 #' @return A list with `ok` and `path` (or `errors`).
 #' @examples
-#' f <- system.file("extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr", package = "optBuck")
+#' f <- system.file("extdata", "inputs", "test_fixtures",
+#'   "hpr_example_synthetic.hpr", package = "optBuck")
 #' out <- write_pin(hpr_scenario(f), tempfile(fileext = ".pin"))
 #' out$ok
 #' @export
@@ -267,7 +278,8 @@ write_pin <- function(scenario, path) pin_export_scenario(scenario$defs, scenari
 #' @return A list with `ok`, `path`, `n_stems`, `n_logs`.
 #' @examples
 #' if (requireNamespace("taperNOR", quietly = TRUE)) {
-#'   f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
+#'   f <- system.file("extdata", "inputs", "test_fixtures",
+#'     "hpr_check_synthetic.hpr", package = "optBuck")
 #'   r <- buck_hpr(f, workers = 1)
 #'   write_hpr(r, f, tempfile(fileext = ".hpr"))$ok
 #' }

@@ -4,8 +4,8 @@
 \alias{read_hpr_stems}
 \title{Read the measured stems of an .hpr file}
 \usage{
-read_hpr_stems(path, filename = basename(path), defs = NULL, chunk_bytes = HPR_STEM_CHUNK_BYTES,
-  estimate_profiles = TRUE, logs = NULL)
+read_hpr_stems(path, filename = basename(path), defs = NULL,
+  chunk_bytes = HPR_STEM_CHUNK_BYTES, estimate_profiles = TRUE, logs = NULL)
 }
 \arguments{
 \item{path, filename}{As for \code{\link[=read_hpr]{read_hpr()}}.}
@@ -27,7 +27,8 @@ Streams the file in chunks and returns the measured stem profiles (positions and
 felling cut), never the stems' coordinates, dates or names.
 }
 \examples{
-f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
+f <- system.file("extdata", "inputs", "test_fixtures",
+  "hpr_check_synthetic.hpr", package = "optBuck")
 st <- read_hpr_stems(f)
 st$ok
 nrow(st$stems)

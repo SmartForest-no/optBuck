@@ -197,6 +197,6 @@ k$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")]
   release; the main branch can hold later changes.
 * Code: MIT, copyright NIBIO ([`LICENSE.txt`](LICENSE.txt)). NFI data: CC BY 4.0
   ([`inst/extdata/nfi/LICENSE-data.md`](inst/extdata/nfi/LICENSE-data.md)). Fonts: Inter, SIL Open Font License.
-* Funded by SFI SmartForest ([www.smartforest.no](https://www.smartforest.no)), Centre for Research-based Innovation. Developed at NIBIO.
+* Funded by SFI SmartForest ([smartforest.no](https://smartforest.no/)), Centre for Research-based Innovation. Developed at NIBIO.
 * Contact: Lennart Noordermeer, NIBIO. Questions and errors:
   [GitHub issues](https://github.com/SmartForest-no/optBuck/issues).

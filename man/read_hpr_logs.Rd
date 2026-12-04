@@ -4,7 +4,8 @@
 \alias{read_hpr_logs}
 \title{Read the recorded logs of an .hpr file}
 \usage{
-read_hpr_logs(path, filename = basename(path), defs = NULL, chunk_bytes = HPR_STEM_CHUNK_BYTES)
+read_hpr_logs(path, filename = basename(path), defs = NULL,
+  chunk_bytes = HPR_STEM_CHUNK_BYTES)
 }
 \arguments{
 \item{path, filename, defs, chunk_bytes}{As for \code{\link[=read_hpr_stems]{read_hpr_stems()}}.}
@@ -18,7 +19,8 @@ lengths), length, cutting reason, volumes and diameters; recorded waste is the f
 product; a cut is manual unless its reason is "Automatic" or "Spinning".
 }
 \examples{
-f <- system.file("extdata", "inputs", "test_fixtures", "hpr_check_synthetic.hpr", package = "optBuck")
+f <- system.file("extdata", "inputs", "test_fixtures",
+  "hpr_check_synthetic.hpr", package = "optBuck")
 lg <- read_hpr_logs(f)
 table(lg$logs$manual)
 }

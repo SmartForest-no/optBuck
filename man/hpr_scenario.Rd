@@ -22,7 +22,8 @@ Turns the products and prices of a harvester file into an assortment table and a
 form the simulator and \code{\link[=write_pin]{write_pin()}} use.
 }
 \examples{
-f <- system.file("extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr", package = "optBuck")
+f <- system.file("extdata", "inputs", "test_fixtures",
+  "hpr_example_synthetic.hpr", package = "optBuck")
 sc <- hpr_scenario(f)
 sc$ok
 sc$defs$Name

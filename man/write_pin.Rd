@@ -19,7 +19,8 @@ A list with \code{ok} and \code{path} (or \code{errors}).
 \code{\link[=write_scenario]{write_scenario()}} writes the same file, or a scenario spreadsheet, by the extension of the path.
 }
 \examples{
-f <- system.file("extdata", "inputs", "test_fixtures", "hpr_example_synthetic.hpr", package = "optBuck")
+f <- system.file("extdata", "inputs", "test_fixtures",
+  "hpr_example_synthetic.hpr", package = "optBuck")
 out <- write_pin(hpr_scenario(f), tempfile(fileext = ".pin"))
 out$ok
 }
