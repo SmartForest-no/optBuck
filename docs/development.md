@@ -14,190 +14,52 @@ earlier optBuck package, see PLAN.md B8); the local folder can be renamed freely
 
 ## Status
 
-| Component | Status |
-|-----------|--------|
-| Prototype scripts 00–15 | Accepted and frozen in `scripts/prototype_reference/` |
-| Core engine helpers (`R/`) | Regression-tested: audit 15 PASS (23/23) |
-| First-helper validation | Audit 14 PASS (28/28); zero-priced waste accepted 2026-10-12 |
-| App backend | Audit 16 PASS (15/15), including fast vs. reference optimizer equivalence |
-| Bark model and NOK/m³ denominator | Audit 18 PASS (13/13): barkNOR wrapper, B ≥ 0 floor, swappable model, synthetic stems, price independence |
-| Tie-breaking and price scenarios | Audit 19 PASS (26/26): synthetic ties, order independence, matrix helpers, long and wide uploads (class gaps rejected), pattern comparison |
-| Custom assortments and volume methods (Phase 4b) | Audit 20 PASS (43/43): volume methods by hand (Mid included), custom assortments winning and losing, default results identical to the pre-Phase-4b baseline (with the pre-Phase-4c limits), validation, upload round trips, per-product price cap, prices kept when an assortment is edited |
-| Tree lists and height imputation (Phase 5) | Audit 21 PASS (28/28): FinnHoyde curves and calibration by hand, fieldPlot wrapper (single species, time limit), validation of broken files, NFI trees as a tree list give identical results, end-to-end runs |
-| Shiny app (Phase 4d layout) | Audit 17 (headless shinytest2 smoke test with screenshots): two tabs, Scenarios A and B side by side, "optBuck" name, B states, rows and columns, automatic comparison when B differs, paged result tables, simplified assortment form without a blurred backdrop, a custom assortment through the form, an uploaded tree list, B's own assortments (rule change, B-only, removed from B only, comparison, A downloaded and uploaded to B), Run disabled with progress while a run task runs |
-| Assortment table and price sets A/B (Phase 4c) | Audit 23 PASS (10/10): base products through the table and back, default limits, derived Priority, lengths from the matrix columns, row/column helpers, class gaps, B states, xlsx round trip, B with its own lengths in the backend |
-| Scenarios A and B (Phase 4d) | Audit 24 PASS (11/11): derived rounding/step/type, assortment only in B, a B rule change alone makes the scenarios differ, removed from B only, make equal (one assortment, whole scenario), backend comparison with B's own rules and a matrix-priced pulpwood in B, renamed Waste unchanged, scenario file round trip, demo files, price type per scenario and copy_prices() |
-| Import from .hpr (hpr Phase A) | Audit 25 PASS (16/16, incl. an imported Mid product): reading the synthetic fixture (only the part before the first stem; .gz, .zip, whole-file fallback), product definitions, species guess, best-grade filter, mapping onto the assortment table, lengths rounded up, forbidden cells empty, a fully forbidden inner class as empty rows, price volume on the class lower limit, file errors and partial-problem warnings, a tree-list run with the imported scenario, scenario file round trip and comparison |
-| .hpr stems (hpr Phase B) | Audit 26 PASS (checks 1-13; 13, 2026-10-28: several files, unique keys, doubled counts, same per-stem results as one file, failing files, no file names): reading the fixture's 13 stems (chunk size and extractor independent), unusual XML, DBH at 1.3 m above ground from the profile (not the file), the measured-only 10 cm grid, stump 0, nothing above the last measured point, barkNOR, species mapping and dropped stems, .gz/.zip, files without profiles or stems, no coordinates or names in any output, an A/B run, workers; audit 17 check 31 |
-| Result tables (log tally, DBH classes) | Audit 27 PASS (10/10): tally totals equal the run's per assortment and in total (waste not tallied), the price-grid layout with unpriced cells, logs above the cap in the top class, flat-priced per length, B − A (common axes, one-sided, matrix vs flat), DBH class limits and totals, xlsx/CSV downloads, B − A in the xlsx only for shared assortments, type groups (Sawlog, Pulpwood, Other) for scenarios with different assortments, the Products table (`assortment_summary()`: sums, contributions add up to NOK/m³, "–" for a missing assortment); audit 17 checks 14–17, 27 and 33 (four result tabs since 2026-10-23) |
-| Norwegian language option (roadmap Phase 1) | Audit 28 PASS (7/7): the translation table (ids, placeholders, conflicts), every id in the code, no English string literals left in the app, every message template round-trips, 68 real backend messages (tree list, .hpr import, .hpr stems, prices) translate without a miss, downloads per language, tree counts; audit 17 checks 34–39 drive a Norsk session |
-| Bulk editing of price matrices (roadmap Phase 4) | Audit 29 PASS (5/5): range + amount, range %, row price + length correction (2 decimals, never below 0), forbidden cells stay empty in all three and the scenario stays valid; the app (shinytest2): a range +10 NOK/m³ in A changes those cells only and not B, the fill dialog; screenshots in outputs/app_smoke/review/audit29/ (gitignored, cleared by each run) |
-| Performance (vectorised core, comparisons, workers, ExtendedTask) | Audit 22 PASS (8/8): 1 vs 15 workers and chunk sizes identical, a comparison equals two separate runs, all cases equal main before the phase (with the pre-Phase-4c limits), the app's background job equals the backend |
+The package with its exported functions (`NAMESPACE`) and the app with five tabs and Help. Release numbers are in
+`DESCRIPTION` and the git tags; what each release changed is in [PLAN.md](plans/PLAN.md). The state of the checks
+is what the last full run committed under `outputs/`: `testthat` (`tests/testthat/`), the audits 14 to 41 and
+`scripts/performance_check.R`. Audits 15 and 33 (check 14) are REVIEW where their stored reference outputs are not
+on the machine, and several audits are REVIEW without the private files.
 
-The 31 dm sawlog price gap was filled by interpolation on 2026-08-03
-(a one-off script removed in the 2026-10 cleanup, see git history). Rows are flagged
-`PriceSource = "Interpolated"`.
+The 31 dm sawlog price gap of the default prices was filled by interpolation on 2026-08-03 (a one-off script
+removed in the 2026-10 cleanup, see git history). Rows are flagged `PriceSource = "Interpolated"`. The default
+prices are illustrative.
 
 ---
 
 ## Repository layout
 
-The repository is the R package `optBuck` (roadmap 8, step 8): `DESCRIPTION`, `NAMESPACE` (roxygen2 from `R/api.R`),
-`LICENSE` (MIT, NIBIO), `README.md`, `CITATION.cff`, `inst/CITATION`, `man/`, `tests/testthat/`, `.Rbuildignore`
-(the folders below that are not part of the package: `audits/`, `scripts/`, `docs/`, `outputs/`, `figures/`, `logs/`,
-`data_raw/`, `data_processed/`). Check it with `R CMD build .` and `R CMD check --no-manual optBuck_*.tar.gz`; run the
-audits with `Rscript scripts/run_audits.R` (they use `pkgload::load_all()`).
+The repository is the R package `optBuck`: `DESCRIPTION`, `NAMESPACE` and `man/` (roxygen2 from `R/api.R` and
+`R/api_workflows.R`), `LICENSE` and `LICENSE.md` (for R), `LICENSE.txt` (the full MIT text), `README.md`,
+`CITATION.cff`, `inst/CITATION`, `tests/testthat/`, `.Rbuildignore` (what is not part of the package: `audits/`,
+`scripts/`, `data-raw/`, `docs/`, `outputs/`, `figures/`, `logs/`, `data_raw/`, `data_processed/`). Check it with
+`R CMD build .` and `R CMD check --as-cran optBuck_*.tar.gz`.
 
 ```
+R/                          The package; one file per subject, the header of each says what it holds
+  api.R, api_workflows.R    The exported functions with their help
+  run_bucking.R             Backend runners and jobs (prepare -> buck -> finish)
+  helpers_*.R               Optimiser, candidates, volumes, valuation, bark, taper, products, price matrices,
+                            price tuning, comparison, result tables, tree lists, heights, NFI selection and cache,
+                            .hpr/.pin reading, .hpr stems, logs and estimated profiles, bucking check,
+                            .hpr and .pin export, translations, workers, paths
 inst/app/                    Shiny app, files sourced explicitly by app.R
-  app.R                     Entry point: loads the package (load_all() in development), attaches its internals,
-                            sources the files below, calls shinyApp(ui, server)
-  setup.R                   Data, default assortments and prices (APP_DEFS, APP_PM_DEFAULT),
-                            HKL/bonitet/county choices, all plots (OPTBUCK_N_PLOTS for tests),
-                            tree counts for the large-run note, APP_VERSION
-  theme.R                   Design tokens, chart colours, bslib (Bootstrap 5) theme
-  helpers_ui.R              Cards, summary boxes, reactable tables (columns sized
-                            to content), server-side paged tables, base-R plots (A/B bars),
-                            grid renderers; APP_DISPLAY_NAME ("optBuck")
-  helpers_validation.R      Inputs -> backend params; stratum plot and tree counts; run-time estimate
-  helpers_upload.R          Price files for the runs; a price upload merged into one scenario
-  helpers_jobs.R            Runs as background jobs: promise chain over the workers
-                            (shiny::ExtendedTask), progress per chunk
-  app_ui.R                  `ui`: page_navbar with Assortment specifications and prices, Simulator
-                            (not ui.R: Shiny treats ui.R + app.R as two app formats)
-  server_scenarios.R        scenario_server(): the Assortment specifications and prices tab (Scenarios A and B)
-  app_server.R              `server`: Simulator (tree sources, runs, results)
-  www/
-    optbuck.css               Component styles (option 3 "Combination" look)
-    optbuck.js                Shows the progress bar as soon as Run is clicked; the language
-                            switch (static texts by data-i18n id, remembered per browser)
-    optbuck-icon.svg          App icon and favicon (original artwork)
-    fonts/                  Inter and Source Serif 4 (.woff2, SIL OFL 1.1; licences alongside);
-                            Inter .ttf (400/600) for the ggplot2 figures (registered with systemfonts)
-
-R/                          Core engine helpers
-  helpers_paths.R           Project root and path utilities (get_root_dir())
-  helpers_i18n.R            Norsk / English: tr(), tr_msg(), tr_value(), number formats and
-                            result CSVs per language (inst/extdata/inputs/i18n/translations.csv)
-  helpers_products.R        Product definitions, assumption checks, the assortment table
-                            (defs_from_products(), products_from_defs()), validate_products()
-  helpers_volume_methods.R  Price-volume methods (Top cylinder, Top frustum, solid volume, Norwegian mid, Mid)
-  helpers_valuation.R       Price matrix loading, validation, price lookup with per-product class cap
-  helpers_audit.R           Audit logging framework
-  helpers_taper.R           Taper profiles (wraps taperNOR)
-  helpers_candidate_generation.R  Candidate log geometry, eligibility and volume
-  helpers_dp_optimizer.R    Reference dynamic-programming bucking optimizer
-  helpers_bucking_core.R    Backend per-tree core: candidates, pricing and DP on vectors,
-                            one candidate pass for the runs of a comparison
-  helpers_parallel.R        Workers (optbuck.workers), chunks, futures; the core shipped to workers
-  helpers_bark.R            Swappable bark model (default taperNOR::barkNOR, B >= 0 floor)
-  helpers_commercial_volume.R  NOK/m3 denominator and per-m3 summaries
-  helpers_price_matrix.R    Price matrices: grids, diff, rows/columns, upload (long/wide), export;
-                            two scenarios (assortment_diff(), scenarios_differ(),
-                            copy_assortment(), copy_prices()), check_price_set(), scenario xlsx I/O
-                            (scenario_export()/_import()); Phase 4b definition format (performance cases)
-  helpers_comparison.R      A vs. B: pattern changes, NOK/m3 comparison
-  helpers_heights.R         Height imputation for tree lists (fieldPlot wrapper, FinnHoyde curves)
-  helpers_tree_list.R       Tree lists: read, validate, impute heights, taperNOR range, template
-  helpers_hpr.R             StanForD 2010 .hpr: species groups, products, price matrices -> a scenario (Import from .hpr)
-  helpers_hpr_stems.R       .hpr stems (hpr Phase B): streamed stem reader, checks, measured profiles (stump 0)
-  helpers_hpr_export.R      .hpr export (Phase 5a): a scenario's result as a StanForD 2010 .hpr, copied from the source, no coordinates
-  helpers_pin_export.R      .pin export (Phase 5b): a scenario as a StanForD 2010 .pin (fixed minimal header, no coordinates)
-  helpers_hpr_logs.R        Recorded logs of an .hpr file (bucking check, roadmap 8): chunked whitelist reader, permitted grades
-  helpers_check.R           Bucking check (tab 5): recorded logs valued like candidates, best possible bucking, the tables; bucking_check(stage = )
-  helpers_nfi_cache.R       NFI stem profiles built on first use (progress callback), same profiles as the precompute script
-  helpers_result_tables.R   Log tally per price matrix (stocknota) and value by DBH class
-  helpers_price_tuning.R    Price-matrix tuning (roadmap 7, no UI yet): grid, target, FG, price update, tune_prices()
-  helpers_tree_selection.R  NFI trees of a run (stratum, plots, dbh/height filter): select_nfi_trees(),
-                            used by the backend and the app's live tree counts
-
-audits/
-  audit_14_validate_first_helpers.R          Products, valuation, price-matrix validation
-  audit_15_core_engine_helpers_regression.R  Regression of all engine helpers
-  audit_16_sampled_plot_backend_smoke.R      Backend smoke + fast/reference optimizer equivalence
-  audit_17_app_smoke.R                       Headless app smoke test (shinytest2)
-  audit_18_bark_and_commercial_volume.R      Bark model and commercial-volume denominator
-  audit_19_ties_and_scenarios.R              Tie-breaking, price-matrix scenarios, pattern comparison
-  audit_20_assortments_and_volume_methods.R  Volume methods, custom assortments, per-product price cap
-  audit_21_tree_lists_and_heights.R          Tree lists, height imputation, tree-list runs
-  audit_22_performance_equivalence.R         Workers, chunking, comparisons, main baseline, app jobs
-  audit_23_assortment_table_and_price_sets.R Assortment table, default limits, rows/columns, price set B
-  audit_24_scenarios.R                       Scenarios A and B with their own assortments; demo files
-  audit_25_hpr_import.R                      Import from .hpr (parser, mapping, price lengths, errors, warnings, run)
-  audit_26_hpr_stems.R                       .hpr stems (reader, profiles, stump 0, drops, privacy, A/B run)
-  audit_27_result_tables.R                   Log tally and value by DBH class (totals, grid layout, cap, flat, B − A, downloads, type groups)
-  audit_28_translations.R                    Translation table, ids in the code, no English left, backend messages, downloads per language
-  audit_31_hpr_export.R                      .hpr export (round trip, stems copied unchanged, no coordinates, product keys, two files, re-bucking)
-  audit_32_pin_import_export.R               .pin import and export (both layouts, key fallbacks, BuckingCriteria, species guess, round trip, no coordinates, errors)
-  audit_29_price_bulk_edit.R                 Bulk editing of price matrices (range +/- NOK or %, row price + length fill, empty cells, app)
-  audit_36_bucking_check.R                   Bucking check on the synthetic fixture (reader, valuation, waste zones, broken top, used products only, stages, NFI profiles on demand)
-  audit_37_check_vs_old.R                    Reader, profiles and permitted grades against the saved old optBuck output, private files (REVIEW when absent)
-  audit_38_check_texts.R                     Texts of tab 5 and of the NFI profile build in both languages
-  audit_39_name_and_paths.R               The tool name (no old name left but Norwegian words and the remote's address) and the path rules (read-only: system.file(), writable: R_user_dir())
-  audit_40_install_gate.R                    The install gate: fresh library and working directory, no root variables, run_app(), six tabs, tab 5 three times, NFI run, PDF in both languages
-  audit_41_example_hpr.R                     The synthetic example file inst/extdata/example.hpr: reproduced byte for byte by its generator, neutral header, readers, bucking check, tuning, round trips, schema, nothing like the private price lists
-  audit_30_stem_grades.R                     .hpr stem grades and cut at grade changes (grade grid, StartGrade fallback, permitted grades, forced cuts, workers)
-  prototype_reference/      Frozen audits 05–12
-
-data-raw/
-  make_example_hpr.R                      Builds inst/extdata/example.hpr, the fully synthetic example file (fixed seed; base R and taperNOR)
-  make_test_fixtures.R                    Builds every fixture in inst/extdata/inputs/test_fixtures/ (data-raw/README.md)
-
-scripts/
-  98_create_github_safe_processed_data.R  Sanitizes data_processed/ into inst/extdata/nfi/
-  run_prototype_00_prepare_nfi_data.R     Runs the frozen Oracle extraction under the current root
-  phase4b_save_default_baseline.R         Saved the pre-Phase-4b default results (run once on e8b1f05; do not rerun)
-  performance_save_main_baseline.R        Saved main's results before the Performance phase (run once on 3fa0a9d; do not rerun)
-  performance_tree_lists.R                Seeded synthetic tree lists (100, 1000, 5000 trees)
-  performance_cases.R                     Run cases shared by the baseline, check, benchmark and audit 22
-  performance_check.R                     Quick check of every case against the main baseline
-  run_audits.R                            Runs a set of audits in parallel processes (PASS/FAIL per audit, exit status)
-  performance_profile.R                   Per-tree stage profile (step 1 of the phase)
-  performance_benchmark.R                 Benchmark timings (outputs/performance/benchmarks.csv)
-  phase4c_limits_change_report.R          What the Phase 4c default diameter limits change against the baselines
-  make_demo_files.R                       Writes demo/ (scenario and price files, example tree list)
-  hpr_stems_benchmark.R                   Time and memory of reading and an A/B run on real .hpr files (local only; output never committed)
-  app_backend/
-    00_precompute_taper_profiles_github.R     Precomputes the taper profile cache for the app
-    (01_run_sampled_plot_bucking.R is now R/run_bucking.R)  Backend used by the app (fast DP optimizer): NFI
-                                              runs (all plots, or a sample) and tree-list runs
-                                              (run_tree_list_bucking())
-    02_benchmark_dp_optimizer_alternatives.R  DP optimizer benchmark (v3 adopted)
-  prototype_reference/      Frozen prototype scripts 00–15
-
-inst/extdata/inputs/
-  ProductData_spruce_pine_default.csv     Product definitions
-  LengthClasses_spruce_pine_default.csv   Allowed log lengths per product
-  price_matrices/           PriceMatrix_long and per-product matrices (default 2021)
-  price_matrix_sources/     Source spreadsheets for the price matrices
-  i18n/translations.csv     The one translation table (Norsk / English) of the app
-  test_fixtures/            hpr_example_synthetic.hpr: audits 25 and 26's .hpr file (definitions, prices, invented stems)
-
-inst/extdata/nfi/      Sanitized NFI sample used by the app (committed)
-  nfi_plots_github.parquet
-  nfi_tree_plot_stratum_ready_github.parquet
-  sanitization_manifest.txt Record of what was removed or replaced
-
-outputs/
-  helper_validation/        Audit 14 results
-  core_engine_helpers_regression/  Audit 15 results and regression reference data
-  sampled_plot_backend_smoke/      Audit 16 results
-  app_smoke/                Audit 17 results
-  commercial_volume/        Audit 18 results
-  scenario_comparison/      Audit 19 results
-  assortments/              Audits 20 and 23 results and the pre-Phase-4b default-results baseline
-  tree_lists/               Audit 21 results
-  performance/              Audit 22 results, main baseline, profile, benchmarks, Phase 4c limits report
-  app_cache/                Taper profile cache (local, regenerated by app_backend/00)
-  stratum_availability/     Species/hogstkl/abonitet/fylnr combinations with enough plots
-
-demo/                       Demo files for the app (scripts/make_demo_files.R; audit 24)
-
-VERSION                     Release number (internal since Phase 4c; bump by hand)
-
-docs/
-  development.md            This file
-  plans/                    Roadmap (PLAN.md)
+  app.R                     Entry point
+  setup.R, theme.R          Data and constants; design tokens and theme
+  app_ui.R, app_server.R    UI (tabs 1 to 5 and Help); stems, simulator and results
+  server_scenarios.R        Tab 2 (scenarios A and B)
+  tuning.R, check.R, check_report.R, help.R   Tabs 4 and 5, the PDF report, Help
+  helpers_ui.R, helpers_validation.R, helpers_upload.R, helpers_jobs.R
+  www/                      CSS, JavaScript, icon, logo, fonts
+inst/extdata/
+  inputs/                   Default products, lengths and prices, translations.csv, synthetic test fixtures
+  nfi/                      Sanitized NFI tables (CC BY 4.0) and the sanitization manifest
+  demo/                     Demo scenario and price files and a tree list (scripts/make_demo_files.R)
+  example.hpr               Synthetic example file (data-raw/make_example_hpr.R)
+tests/testthat/             Unit tests
+data-raw/                   Generators of the synthetic example file and fixtures (data-raw/README.md)
+audits/                     audit_14 ... audit_41 (each script's header says what it checks), prototype_reference/
+scripts/                    run_audits.R, performance_*.R, data preparation, diagnostics, prototype_reference/
+outputs/                    Audit results (tracked), caches and logs (ignored)
 ```
 
 ### Not in the repository
@@ -338,7 +200,8 @@ name unchanged keeps the stored name, so the key stays.
 
 Run from the project root, or set `OPTBUCK_ROOT`. Each audit writes a CSV and a
 text log under `outputs/` and ends with a verdict: PASS, ACCEPTED WITH
-REVIEW, or FAIL. Re-run all audits (14–28) at the end of every development phase.
+REVIEW, or FAIL. Run the full suite (every audit from 14 up and the performance check) at the end of every
+development phase.
 
 **Conventions (cleanup phase, 2026-10-28)**
 
@@ -427,6 +290,7 @@ Chrome or set `CHROMOTE_CHROME` to a Chromium-based browser.
 | 38 — check texts | `Rscript audits/audit_38_check_texts.R` | none |
 | 39 — name and paths | `Rscript audits/audit_39_name_and_paths.R` | git (falls back to every file) |
 | 40 — install gate | `Rscript audits/audit_40_install_gate.R` | Chrome, shinytest2, processx; the owner's file 1 in `C:/optbuck_private/hpr/` (REVIEW without it); about 10 minutes |
+| 29, 33–35 | price editing (app), price tuning, distributions, StanForD export | Chrome (29); private files and XSDs for some checks (REVIEW without them) |
 | 41 — example file | `Rscript audits/audit_41_example_hpr.R` | xml2, taperNOR; the XSD and private files in `C:/optbuck_private/` (REVIEW without them) |
 | 32 — pin import and export | `Rscript audits/audit_32_pin_import_export.R` | xml2; `inst/extdata/inputs/test_fixtures/pin_minimal_synthetic.pin`, `pin_full_synthetic.pin` |
 
@@ -478,6 +342,7 @@ summary in `outputs/performance/profile_summary.txt`.
 |--------|---------|---------|
 | `optbuck.workers` | `parallel::detectCores() - 1` | Parallel workers. 1 runs in the calling process without `future`. |
 | `optbuck.chunk_size` | `max(25, ceiling(n / (4 × workers)))` | Trees per chunk |
+| `optbuck.cache_dir` | `tools::R_user_dir("optBuck", "cache")`, in development `outputs/app_cache/` when it exists | Folder of the NFI stem profile cache. The spelling `optBuck.cache_dir` is deprecated |
 
 The `cores − 1` default assumes **one** R process on the machine. On a
 multi-user server with several R processes (e.g. several app processes, or
@@ -617,6 +482,11 @@ These keep the old name on purpose:
 | This file, CLAUDE.md | "formerly nfiBuck" notes |
 
 ---
+
+## Phase notes (historical)
+
+The sections below record how the parts were built, at the time of each phase. Names of tabs, files and numbers in
+them are those of that time; the current behaviour is in the help pages, [CLAUDE.md](../CLAUDE.md) and the code.
 
 ## Phase 4c: interface and default limits
 

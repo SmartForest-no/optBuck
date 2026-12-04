@@ -10,11 +10,9 @@
 #   - Positions in cm above terrain
 #   - Profile step default 0.10 m
 #   - height_m = beregnet_hoyde / 10 when beregnet_hoyde is in decimetres
-#   - No bark correction; no under-bark conversion
+#   - Profiles are over bark; under-bark diameters are added later (R/helpers_bark.R)
 #
-# Usage   : source("R/helpers_paths.R")
-#           source("R/helpers_taper.R")
-#           profile <- generate_taper_profile_one_tree(
+# Usage   : profile <- generate_taper_profile_one_tree(
 #                        treid="242251", plot_id="C64024",
 #                        species_group="spruce", dbh_cm=50.1, height_m=20.0)
 #           pvs     <- profiles_to_profile_vectors(profile)

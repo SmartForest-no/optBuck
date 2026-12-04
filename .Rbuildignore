@@ -11,6 +11,7 @@
 ^app$
 ^CLAUDE\.md$
 ^LICENSE\.md$
+^LICENSE\.txt$
 ^CITATION\.cff$
 ^\.claude$
 ^\.github$

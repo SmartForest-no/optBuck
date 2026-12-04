@@ -15,8 +15,10 @@
 #   - Stems the run dropped or cleaned out are left out. Keys stay as written.
 #   - Streamed: the source is read in chunks of complete stem records (as
 #     read_hpr_stems() does), so memory stays low on large files.
-#   - Coordinates never reach the output: the writer removes them, and a check
-#     on the written file deletes it if any coordinate element is left.
+#   - Coordinates never reach the output: the writer removes them from
+#     everything it copies. It does not scan the written file (since 0.3.3);
+#     .hpr_export_has_coordinates() is run by the .pin writer and by audits 31
+#     and 32.
 #   Product definitions keep the metadata (buyer, organisation, ...) of the
 #   original product with the same ProductKey (the assortment's hidden
 #   HprProductKey); other products get new keys above the existing ones.
@@ -27,7 +29,7 @@
 HPR_EXPORT_COORD_TAGS <- c("StemCoordinates", "DefaultCoordinate",
                            "GeographicalRestriction", "RestrictionPoint")
 
-# Any of these left in the written file makes the export fail.
+# Elements that must not be in a written file (.hpr_export_has_coordinates()).
 HPR_EXPORT_COORD_CHECK <- paste0("<(?:Latitude|Longitude|Altitude|StemCoordinates|",
                                  "DefaultCoordinate|RestrictionPoint|GeographicalRestriction)[\\s>/]")
 

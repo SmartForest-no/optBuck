@@ -9,14 +9,28 @@ It works for Norway spruce and Scots pine. It does three things:
 * **Tune** a price matrix so that bucking follows a buyer's demand matrix at the lowest loss of value.
 * **Evaluate** a harvester's production file: compare the recorded bucking with the best possible bucking.
 
-## Quick start
+## Installation
+
+optBuck needs R 4.1 or later. Install it from GitHub:
 
 ```r
 install.packages("remotes")
 remotes::install_github("SmartForest-no/optBuck", upgrade = "never")
+```
 
+The taper functions come from [taperNOR](https://cran.r-project.org/package=taperNOR) on CRAN (0.2.1 or later;
+if an older version is installed, run `install.packages("taperNOR")` first). The height models for tree lists come
+from [fieldPlot](https://github.com/lennartnoordermeer/fieldPlot), which the command above installs from GitHub.
+
+## Quick start
+
+```r
 optBuck::run_app()
 ```
+
+> **The default prices are illustrative.** The default price matrices, which a run uses when no prices are loaded,
+> contain interpolated and temporary values. They are not a buyer's price list, and results computed with them say
+> nothing about a market. Load your own prices for any real comparison.
 
 To try it, use `example.hpr`, a synthetic harvester file that comes with the package: 610 invented stems
 (spruce, pine and a few broadleaf) with stem grades, invented assortments, prices and demand matrices, and the
@@ -41,8 +55,8 @@ confirm which species group is spruce or pine, and the tab says why any stem was
 <img src="man/figures/app-assortments.png" width="100%" alt="Tab 2: scenarios A and B with assortments and price matrices">
 
 Two scenarios, A and B, each with its own assortments (limits, lengths, volume rule, flat or matrix price) and
-price matrices. Load them from an `.hpr` or `.pin` file or a spreadsheet, or edit them by hand. B starts as a
-copy of A, and differences between the two are highlighted. Each scenario can be downloaded as a spreadsheet or
+price matrices. Load them from an `.hpr` or `.pin` file or a spreadsheet, or edit them by hand; until then both
+hold the standard assortments with illustrative prices. B starts as a copy of A, and differences between the two are highlighted. Each scenario can be downloaded as a spreadsheet or
 a `.pin` instruction, and for `.hpr` stems as an `.hpr` file with the simulated logs.
 
 ### 3 Simulator
@@ -71,32 +85,99 @@ PDF report.
 
 ## Using optBuck from R
 
+Every workflow of the app is an exported function; the help page of each has a runnable example on data that
+comes with the package.
+
+| Task | Functions |
+|------|-----------|
+| Scenario (assortments, lengths, prices, targets) | `default_scenario()`, `read_scenario()`, `write_scenario()`, `hpr_scenario()`, `write_pin()` |
+| Buck single trees, a tree list, inventory trees or harvester stems | `buck_stem()`, `buck_tree_list()`, `select_nfi()` with `buck_nfi()`, `buck_hpr()` |
+| Compare two scenarios on the same stems | `compare_scenarios()` |
+| Tune sawlog prices towards a target distribution | `tune_scenario()` |
+| Evaluate a harvester's bucking | `bucking_check()` |
+| Read and write harvester files | `read_tree_list()`, `read_hpr()`, `read_hpr_stems()`, `read_hpr_logs()`, `hpr_permitted_grades()`, `write_hpr()` |
+
+### Scenarios
+
+A scenario is a list with the assortment table (`defs`: species, diameter limits, lengths, volume rule, price type)
+and the prices (`pm`, one row per diameter and length class, with the target distribution where there is one).
+
 ```r
 library(optBuck)
 f <- system.file("extdata", "example.hpr", package = "optBuck")
+demo <- function(name) system.file("extdata", "demo", name, package = "optBuck")
 
-defs <- read_hpr(f)                      # products, prices and species groups of the file
-x <- bucking_check(f)                    # recorded against best possible bucking (about 15 s)
-x$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")]
+sc <- read_scenario(f)                       # products, prices and targets of a harvester file (or .pin)
+a  <- read_scenario(demo("scenario_A.xlsx")) # a scenario spreadsheet
+b  <- read_scenario(demo("scenario_B.xlsx"))
+p  <- read_scenario(demo("prices_B.xlsx"))   # a price file (.xlsx or .csv) on the standard assortments
 
-r <- buck_hpr(f, workers = 1)            # best bucking of the measured stems under the file's instruction
-r$product_summary
-
-sc <- hpr_scenario(f)                    # the file's assortments and prices as a scenario
-write_pin(sc, tempfile(fileext = ".pin"))     # as a product instruction for the harvester
-write_hpr(r, f, tempfile(fileext = ".hpr"), scenario = sc)   # simulated logs as an .hpr
+b$pm$PriceNOKperM3 <- b$pm$PriceNOKperM3 * 1.02     # edit as any data.frame
+write_scenario(b, tempfile(fileext = ".xlsx"))
+write_scenario(sc, tempfile(fileext = ".pin"))      # a product instruction for the harvester
 ```
 
-`?bucking_check`, `?buck_hpr`, `?buck_stem` (a single tree from DBH and height) and the other help pages have
-more examples.
+### Bucking
+
+```r
+buck_stem(dbh_cm = c(28, 34), height_m = c(22, 25), species = "spruce", scenario = a)$selected_logs_all
+
+r <- buck_tree_list(demo("tree_list_example.csv"), scenario = a, workers = 1)
+r$per_m3_summary
+
+sel <- select_nfi("spruce", development_class = 4, site_index = 17, n_plots = 5)   # any subset of the stratum
+n <- buck_nfi(sel, scenario = a, workers = 1, cache = FALSE)
+n$product_summary
+
+h <- buck_hpr(f, workers = 1)                # the file's own instruction; or scenario = a
+write_hpr(h, f, tempfile(fileext = ".hpr"))  # the simulated logs as an .hpr
+```
+
+Without `cache = FALSE`, the first inventory run builds the stem profiles of all inventory trees (about 3 minutes,
+about 200 MB, in `tools::R_user_dir("optBuck", "cache")` or the folder in `options(optbuck.cache_dir)`).
+
+### Comparing two scenarios
+
+```r
+x <- compare_scenarios(demo("tree_list_example.csv"), a, b, workers = 1)  # or a select_nfi() selection, or an .hpr
+x$summary            # logs, value, kr per m3, volumes, sawlog share: A, B, difference
+head(x$stems)        # the same per stem
+head(x$logs)         # per log: in both, only in A or only in B
+x$assortments        # per assortment
+```
+
+### Tuning prices
+
+```r
+t1 <- tune_scenario(f, max_iter = 10, workers = 1)   # the file's instruction, towards its demand matrices
+t1$trace[, c("r", "fg", "value_orig")]               # degree of fit and value at the original prices
+t1$assortments                                       # before and after, per assortment
+write_scenario(t1$scenario, tempfile(fileext = ".xlsx"))
+```
+
+### Evaluating a harvester file
+
+```r
+k <- bucking_check(f)                        # recorded against best possible bucking
+k$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")]
+```
 
 ## Methods in brief
 
 * **Optimiser.** For each stem, dynamic programming (backward induction) over a 10 cm grid finds the log
   sequence with the highest total value. Ties go to fewer logs, then the higher-priority assortment, then the
   longer log. Results do not depend on the number of cores.
-* **Stems.** NFI and tree-list stems are modelled with `taperNOR` (Norwegian taper and bark functions). `.hpr`
+* **Stems.** Inventory and tree-list stems are modelled with `taperNOR` (Norwegian taper functions). `.hpr`
   stems use the harvester's measured profile, with positions counted from the felling cut.
+* **Estimated profiles.** Some `.hpr` files record logs but no stem profiles. For their stems the profile is
+  estimated from the DBH and the log diameters: the tree height is fitted with `taperNOR`, and the profile is then
+  calibrated to all diameters (`taperNOR::kublin_nor()`, with the spruce parameters for every species). The profile
+  ends at the last log. Results from such stems are labelled; compared with measured profiles, diameters differ by
+  about 7 mm (root mean square) and the bucking yield index is about 0.01 lower.
+* **Bark.** Limits, price classes and volumes are under bark. `.hpr` stems use the bark function stated in the file
+  where it is supported (Swedish Zacco, no deduction, and Skogforsk 2004 for Norway spruce). Otherwise, and for
+  inventory and tree-list stems, the Norwegian bark function of `taperNOR` (`barkNOR()`) is used, with the bark
+  thickness never below zero.
 * **Rules from the file.** Limits, length classes, price diameter class and the price-volume method (for example
   top cylinder, Norwegian mid, StanForD mid) are taken from the product definition, so the price list and the
   volume rule steer the result as they do in the machine.
@@ -105,14 +186,16 @@ more examples.
   can exceed it, because the harvester cuts at any centimetre within a length class. The best possible bucking
   uses the same price list, volume rule and diameter as the recorded logs, so the two differ only in where the
   stem was cut. Stems with incomplete or unpriced recorded logs are left out and counted.
-* **Price tuning.** Prices of the selected sawlog assortments are raised or lowered per diameter and length
-  class in steps, bucking the sample again each time, until the share of logs in each class is close to the
-  target or no further improvement is found. The best iteration is returned.
+* **Price tuning.** Prices of the selected sawlog assortments are raised or lowered per diameter and length class
+  in steps, bucking a sample of the stems (about 1,000 logs) again each time, towards the target share of logs or
+  volume. The app runs 30 iterations; the prices of the iteration with the best fit are rounded to whole NOK and
+  evaluated on all stems. Diameter classes with fewer than 20 logs are not steered.
 
 ## Citation, licence and contact
 
-* Cite as in [`CITATION.cff`](CITATION.cff), or run `citation("optBuck")`.
-* Code: MIT, copyright NIBIO ([`LICENSE`](LICENSE)). NFI data: CC BY 4.0
+* Cite as in [`CITATION.cff`](CITATION.cff), or run `citation("optBuck")`. The citation files name the last
+  release; the main branch can hold later changes.
+* Code: MIT, copyright NIBIO ([`LICENSE.txt`](LICENSE.txt)). NFI data: CC BY 4.0
   ([`inst/extdata/nfi/LICENSE-data.md`](inst/extdata/nfi/LICENSE-data.md)). Fonts: Inter, SIL Open Font License.
 * Funded by SFI SmartForest ([www.smartforest.no](https://www.smartforest.no)), Centre for Research-based Innovation. Developed at NIBIO.
 * Contact: Lennart Noordermeer, NIBIO. Questions and errors:
