@@ -3,7 +3,7 @@
 #
 # Purpose : The bucking check (tab 5, roadmap 8): the recorded logs of an .hpr file against the
 #           best possible bucking (R/helpers_hpr_logs.R, R/helpers_check.R). Runs on the invented
-#           fixture inputs/test_fixtures/hpr_check_synthetic.hpr (data-raw/make_hpr_check_fixture.R:
+#           fixture inputs/test_fixtures/hpr_check_synthetic.hpr (data-raw/make_test_fixtures.R:
 #           8 stems with recorded logs; stems 1 and 6 are recorded as the best bucking, 2 is worse,
 #           3 has no recorded StartPos, 4 has a log in a "manual only" cell and a log without a
 #           price, 5 ends thick, 7 is multi-tree, 8 is pine). The owner's real files are not used.

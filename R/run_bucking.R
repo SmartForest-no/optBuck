@@ -1,5 +1,5 @@
 # ==============================================================================
-# R/run_bucking.R (was scripts/app_backend/01_run_sampled_plot_bucking.R before the package conversion)
+# R/run_bucking.R
 #
 # Purpose : The bucking backend of the package: the runners for inventory (NFI)
 #           trees (run_sampled_plot_bucking()), tree lists

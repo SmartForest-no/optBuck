@@ -1,6 +1,9 @@
 # ==============================================================================
-# NOTE (roadmap 8): after this script, scripts/sanitize_nfi_table.R drops unused columns and permutes treid.
-# scripts/98_create_github_safe_processed_data.R
+# data-raw/nfi/02_sanitize.R
+#
+# Next    : 03_permute_tree_ids.R drops unused columns and permutes treid; 04_permute_plot_ids.R
+#           permutes the plot IDs. The output folder is inst/extdata/nfi/ (called
+#           data_processed_github/ in older texts below).
 #
 # Purpose : Create a sanitized copy of selected data_processed/ files that
 #           can be committed to the private GitHub repository.
@@ -45,7 +48,7 @@
 #   All .rds variants                     (parquet versions sufficient)
 #
 # Usage:
-#   Rscript scripts/98_create_github_safe_processed_data.R
+#   Rscript data-raw/nfi/02_sanitize.R
 #   Source interactively from project root.
 #
 # Safety:

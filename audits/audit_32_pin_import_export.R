@@ -7,7 +7,7 @@
 #           hpr_to_scenario()), R/helpers_pin_export.R, hpr_export_products(
 #           style = "pin"). Reads only the synthetic fixtures
 #           inputs/test_fixtures/pin_minimal_synthetic.pin and
-#           pin_full_synthetic.pin (data-raw/make_pin_test_fixture.R) and
+#           pin_full_synthetic.pin (data-raw/make_test_fixtures.R) and
 #           variants of them written to tempfiles. No real file is used.
 #
 # Checks  :

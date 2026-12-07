@@ -1,5 +1,5 @@
 # ==============================================================================
-# scripts/sanitize_nfi_table.R  (roadmap 8, step 2, 2026-11-04)
+# data-raw/nfi/03_permute_tree_ids.R  (roadmap 8, step 2, 2026-11-04)
 #
 # Purpose : Prepare the NFI tables in data_processed_github/ for publication.
 #           - drops the columns the app never reads (volm, volu, plot_area_m2);
@@ -16,7 +16,7 @@
 #           C:/optbuck_private/nfi_id_map.rds (never committed); the original
 #           tables are copied to C:/optbuck_private/nfi_original/ first.
 #
-# Usage   : Rscript scripts/sanitize_nfi_table.R   (run once; refuses to run twice)
+# Usage   : Rscript data-raw/nfi/03_permute_tree_ids.R   (run once; refuses to run twice)
 # ==============================================================================
 root_dir <- local({
   is_root <- function(d) file.exists(file.path(d, "R", "helpers_paths.R"))

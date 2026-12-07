@@ -3,7 +3,7 @@
 #
 # Purpose : Stem grades and cut at grade changes for .hpr stems (roadmap
 #           Phase 6, 2026-10-28). On inputs/test_fixtures/hpr_grades_synthetic.hpr
-#           (invented stems, data-raw/make_hpr_grades_fixture.R):
+#           (invented stems, data-raw/make_test_fixtures.R):
 #   1  The parser reads StemGrade/GradeValue (start, value) per stem; the grade
 #      grid on the 10 cm profile grid (a start of 295 snaps to 300).
 #   2  A stem without StemGrade gets the species group's StartGrade (also

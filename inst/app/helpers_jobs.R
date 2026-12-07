@@ -5,7 +5,7 @@
 #           while a run is on the workers (R/helpers_parallel.R).
 #
 #           A job is the backend's prepare -> buck -> finish
-#           (scripts/app_backend/01_run_sampled_plot_bucking.R), as a chain
+#           (R/run_bucking.R), as a chain
 #           of promises:
 #             prepare  NFI: prepare_sampled_job() on a worker (which sources
 #                      the backend once); tree list: taperNOR in chunks on

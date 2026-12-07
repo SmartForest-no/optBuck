@@ -6,7 +6,7 @@
 #           permitted grades) and turns it into a scenario (assortment table
 #           and prices). Runs on inputs/test_fixtures/hpr_example_synthetic.hpr
 #           (invented species groups, products and prices;
-#           data-raw/make_hpr_test_fixture.R) and on small broken variants of it.
+#           data-raw/make_test_fixtures.R) and on small broken variants of it.
 #
 # Checks  :
 #  1.  Reading: 4 species groups (21 Furu, 22 Gran, 23 Lauv, 24 Flis; best

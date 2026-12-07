@@ -1,8 +1,8 @@
 # ==============================================================================
-# scripts/readme_screenshots.R: screenshots for README.md (man/figures/).
+# data-raw/readme_screenshots.R: screenshots for README.md (man/figures/).
 # Uses only the synthetic inst/extdata/example.hpr. 2x device scale, cropped to
 # the relevant panel; scenario B has a flat spruce sawlog price so the comparison shows.
-#   Rscript scripts/readme_screenshots.R
+#   Rscript data-raw/readme_screenshots.R
 # ==============================================================================
 root <- normalizePath(getwd(), winslash = "/")
 stopifnot(file.exists(file.path(root, "R", "helpers_paths.R")))

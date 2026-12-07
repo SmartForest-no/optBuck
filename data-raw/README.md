@@ -1,29 +1,34 @@
-# data-raw: generators of the shipped example and test files
+# data-raw: how the shipped data files are made
 
-Every `.hpr` and `.pin` file in the package is synthetic and made by a script in this folder. No script reads a
-real harvester file, and no value in these files is taken from one. Private files may only be used to check the
-results (realistic summary statistics, nothing alike).
+Nothing here is part of the installed package. Run the scripts from the repository root.
+
+## Example and test files (all synthetic)
+
+Every `.hpr` and `.pin` file in the package is made by one of two scripts. Neither reads a real harvester file,
+and no value in these files is taken from one. Private files may only be used to check the results (realistic
+summary statistics, nothing alike).
 
 ```
 Rscript data-raw/make_example_hpr.R       # inst/extdata/example.hpr (the user-facing example)
-Rscript data-raw/make_test_fixtures.R     # all of inst/extdata/inputs/test_fixtures/
+Rscript data-raw/make_test_fixtures.R     # all of inst/extdata/inputs/test_fixtures/ (one section per file)
+Rscript data-raw/make_demo_files.R        # inst/extdata/demo/, from the default products and prices
+Rscript data-raw/readme_screenshots.R     # man/figures/, from the example file (needs Chrome)
 ```
 
 Audit 41 rebuilds the example and the fixtures and compares them byte for byte. Change a file only through its
-generator. `.gitattributes` keeps the line endings.
+script. `.gitattributes` keeps the line endings.
 
-| Generator | Fixture(s) in `inst/extdata/inputs/test_fixtures/` | Purpose |
-|---|---|---|
-| `make_hpr_test_fixture.R` | `hpr_example_synthetic.hpr` | base file: invented species groups, products and stems (import, stem reader, export, translations) |
-| `make_hpr_check_fixture.R` | `hpr_check_synthetic.hpr` | stems with recorded logs (bucking check) |
-| `make_hpr_grades_fixture.R` | `hpr_grades_synthetic.hpr` | stem grades |
-| `make_hpr_gradeunit_fixture.R` | `hpr_gradeunit_{cm,dm,dm_version}.hpr` | grade positions in cm or dm (seed 7). The version string `TimbermaticH 1.27.17` is the trigger the reader knows |
-| `make_hpr_tuning_fixture.R` | `hpr_tuning_synthetic.hpr` | 120 spruce stems for price tuning |
-| `make_reader_fixtures.R` | `hpr_cp1252_synthetic.hpr`, `hpr_marker_synthetic.hpr` | a windows-1252 byte in a file declared UTF-8; the text `<U+FEFF>` before the XML declaration |
-| `make_hpr_logsonly_fixture.R` | `hpr_logsonly_synthetic.hpr` | recorded logs but no stem profiles |
-| `make_distribution_fixture.R` | `distribution_synthetic.{hpr,pin}` | demand matrices |
-| `make_pin_test_fixture.R` | `pin_{minimal,full}_synthetic.pin` | the two `.pin` layouts |
+## NFI tables (`nfi/`)
 
-Definitions-only files are made on the fly by the tests from the base fixture.
+The sanitized tables in `inst/extdata/nfi/` (CC BY 4.0). The first step needs access to the NFI database.
 
-`inst/extdata/demo/` is made by `scripts/make_demo_files.R` from the package's default products and prices.
+| Script | Does |
+|---|---|
+| `nfi/01_extract.R` | extracts trees and plots into `data_processed/` (private, ignored by git) |
+| `nfi/02_sanitize.R` | writes `inst/extdata/nfi/` without coordinates, with synthetic plot IDs |
+| `nfi/03_permute_tree_ids.R` | drops unused columns, permutes the tree numbers (run once) |
+| `nfi/04_permute_plot_ids.R` | permutes the plot IDs (run once) |
+
+## Price sources (`prices/`)
+
+The spreadsheets behind the default price matrices in `inst/extdata/inputs/price_matrices/` (illustrative prices).

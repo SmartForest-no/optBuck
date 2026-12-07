@@ -2,7 +2,7 @@
 # R/helpers_bucking_core.R
 #
 # Purpose : The per-tree bucking core shared by both backend runners
-#           (scripts/app_backend/01_run_sampled_plot_bucking.R): candidate
+#           (R/run_bucking.R): candidate
 #           geometry, pricing and the DP for a set of trees, for one run or
 #           several runs at once (Performance phase, 2026-10-13).
 #

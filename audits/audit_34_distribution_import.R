@@ -10,7 +10,7 @@
 #           (pm_minimal(), pm_prices(), pm_bind(), pm_from_grid(), ...),
 #           R/helpers_hpr_export.R, R/helpers_pin_export.R, app/helpers_upload.R.
 #           Fixtures: inputs/test_fixtures/distribution_synthetic.hpr/.pin
-#           (data-raw/make_distribution_fixture.R). Checks 20-29 read the owner's
+#           (data-raw/make_test_fixtures.R). Checks 20-29 read the owner's
 #           private files in C:/optbuck_private (read in place, never copied;
 #           printed as file1..file5, hand.pin, real.pin) and are skipped with a
 #           note when a file is missing.

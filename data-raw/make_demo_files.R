@@ -1,7 +1,7 @@
 # ==============================================================================
-# scripts/make_demo_files.R
+# data-raw/make_demo_files.R
 #
-# Purpose : The demo files in demo/ (Phase 4d), for showing the app:
+# Purpose : The demo files in inst/extdata/demo/, for showing the app:
 #   scenario_A.xlsx       Scenario A: the default assortments and prices
 #                         (upload under Scenario A, "Upload scenario").
 #   scenario_B.xlsx       Scenario B: spruce sawlog min top diameter 14 cm
@@ -13,7 +13,7 @@
 #                         15 of 26 spruce heights measured (fieldPlot), 4 of
 #                         14 pine heights measured (FinnHoyde x ratio).
 #
-# Usage   : Rscript scripts/make_demo_files.R
+# Usage   : Rscript data-raw/make_demo_files.R
 #           Audit 24 uploads and runs every file.
 # ==============================================================================
 
