@@ -18,10 +18,6 @@ wallet/
 *.key
 *.pem
 
-# ── Raw NFI input data (private, accessed from Oracle — not stored here) ───────
-data_raw/*
-!data_raw/README.md
-
 # ── Processed NFI data (private, ~15 MB, local-only — see README) ──────────────
 data_processed/
 

@@ -1,10 +1,8 @@
 # ==============================================================================
 # scripts/performance_cases.R
 #
-# Purpose : The run cases of the Performance phase, shared by the main
-#           baseline (scripts/performance_save_main_baseline.R), the profile
-#           and benchmark scripts and audit 22, so they all run the same
-#           inputs. See the baseline script for the list of cases.
+# Purpose : The run cases of the Performance phase, shared by performance_check.R
+#           and audit 22, so they run the same inputs as the stored main baseline.
 #
 # Needs   : the backend (scripts/app_backend/01_run_sampled_plot_bucking.R)
 #           and scripts/performance_tree_lists.R, sourced first.

@@ -4,17 +4,12 @@
 ^scripts$
 ^docs$
 ^outputs$
-^figures$
 ^logs$
-^data_raw$
 ^data_processed$
-^app$
 ^CLAUDE\.md$
-^LICENSE\.md$
 ^LICENSE\.txt$
 ^CITATION\.cff$
 ^\.claude$
 ^\.github$
-^README_files$
 ^data-raw$
 ^\.gitattributes$

@@ -5,8 +5,7 @@
 #           as a tree source (R/helpers_hpr_stems.R, run_hpr_bucking()). Runs
 #           on inputs/test_fixtures/hpr_example_synthetic.hpr (13 invented
 #           stems; data-raw/make_hpr_test_fixture.R) and on variants of it
-#           written to tempfiles. The owner's real files are never used here
-#           (scripts/hpr_stems_benchmark.R, local only).
+#           written to tempfiles. The owner's real files are never used here.
 #
 # Checks  :
 #  1.  Reading: 13 stems with kind, diameter category and points as written;
