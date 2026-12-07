@@ -13,6 +13,6 @@ What the tables contain: synthetic plot numbers (`plot_id_github`), county code 
 (`abonitet`) and, per tree, a random tree number (`treid`, a permutation without any link to the
 NFI database), species group, diameter (cm) and height. There are no coordinates, municipality
 codes or original plot or tree identifiers. See `sanitization_manifest.txt` and
-`scripts/sanitize_nfi_table.R`.
+`data-raw/nfi/03_permute_tree_ids.R`.
 
 The software in this repository is licensed separately (MIT, see the LICENSE file at the top level).

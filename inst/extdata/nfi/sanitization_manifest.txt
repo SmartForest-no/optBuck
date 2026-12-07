@@ -61,13 +61,13 @@ Destination : S:/Prosjekter/52106_SFI_SmartForest/optBuck/nfiBuck/data_processed
   'plot_id_github' present in both outputs: TRUE
 
 === Second sanitisation step (roadmap 8, 2026-11-04) ===
-  Script   : scripts/sanitize_nfi_table.R (set.seed(20261104))
+  Script   : data-raw/nfi/03_permute_tree_ids.R (set.seed(20261104))
   DROPPED  : volm, volu, plot_area_m2   (not read by the app; plot_area_m2 was always 250)
   REPLACED : treid (original NFI tree number) -> random permutation of 1..N (integer), so a tree
              cannot be looked up in the NFI database. The old -> new map is kept only in a
              private location outside the repository.
   REPLACED : plot_id_github -> random permutation of the 6348 plot numbers (P000001 ... P006348;
-             scripts/permute_plot_ids.R, set.seed(20261105)), because the sequential numbers followed
+             data-raw/nfi/04_permute_plot_ids.R, set.seed(20261105)), because the sequential numbers followed
              the alphabetical order of the original plot codes. The map is kept only in a private
              location outside the repository. The backend's seeded plot sample (n_plots, seed) draws
              from the sorted IDs and now picks other plots; the three sampled NFI baseline cases

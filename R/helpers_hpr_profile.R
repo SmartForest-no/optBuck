@@ -5,7 +5,7 @@
 #           StemDiameters (older John Deere files, some others). The profile of each
 #           single-tree stem is calibrated on the diameters the file does give: DBH at
 #           DBHHeight, and per log Mid ob (log middle), Top ob (log top) and, where the
-#           file has it, Butt ob (log start). docs/plans/logs-only-profiles.md has the
+#           file has it, Butt ob (log start). docs/profile-estimation.md has the
 #           validation (profile RMSE 6.7 mm, yield index about 0.01 lower than with
 #           measured profiles, 14 files with real profiles).
 # Method  : (1) total height H: bounded 1-D least squares of taperNOR::taperNOR() at

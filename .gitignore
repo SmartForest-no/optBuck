@@ -1,6 +1,5 @@
 # ==============================================================================
 # .gitignore — optBuck
-# Private GitHub repository
 # ==============================================================================
 
 # ── R session artefacts (matched in any subdirectory) ────────────────────────
@@ -18,36 +17,19 @@ wallet/
 *.key
 *.pem
 
-# ── Processed NFI data (private, ~15 MB, local-only — see README) ──────────────
+# ── Processed private NFI data (data-raw/nfi/) ─────────────────────────────────
 data_processed/
-
-# ── Sanitized NFI data safe for private GitHub (NO exact coordinates) ─────────
-# data_processed_github/ is intentionally NOT ignored — these files may be
-# committed once sanitization has been verified (see scripts/98_create_github_safe_processed_data.R).
-# Uncomment the line below ONLY if you need to temporarily block the folder.
-# data_processed_github/
 
 # ── Log files ──────────────────────────────────────────────────────────────────
 logs/
 *.log
 
-# ── App backend cache (derived, local-only until size/content verified) ────────
-outputs/app_cache/
-
 # ── General temporary / build artefacts ───────────────────────────────────────
 *.tmp
 *.bak
 
-# ── Presentation figures (local-only, not committed) ──────────────────────────
-figures/presentation_2026-10/
-
 # ── Rounded plot coordinates (presentation exception) — never commit ─────────
 plot_coords*.csv
-
-# ── Review screenshots: one folder, emptied at the start of each phase ────────
-# Audit 17 writes review/audit17/ (cleared on every run); ad-hoc phase
-# screenshots go directly in review/.
-outputs/app_smoke/review/
 
 # ── Local-only files (never committed) ─────────────────────────────────────────
 .claude/
@@ -56,14 +38,5 @@ scripts/local_only/
 # ── Design reference screenshots (contain personal details) — never commit ──
 docs/design_reference/
 
-# ── Logs of scripts/run_audits.R ───────────────────────────────────────────────
-outputs/audit_runs/
-
-# Roadmap 7 preparation: timing and product-class tables (local output)
-outputs/roadmap7/
-
-# Restructure session: derived numbers from private files (never committed)
-outputs/restructure/
-
-# Old location of the app (a locked font file of a running app kept the folder; delete it once it is free)
-/app/
+# ── Everything under outputs/ is local: audit results and logs, review screenshots, the NFI profile cache ──
+outputs/

@@ -6,9 +6,6 @@
 #           a run on the built-in NFI source that finds no cache builds it (about 3 minutes on
 #           one core, 0.3 minutes on 8 workers, about 200 MB of parquet), with a progress
 #           callback, and never at load/start. Nothing is built for tree lists or .hpr stems.
-#           scripts/app_backend/00_precompute_taper_profiles_github.R still builds the same cache
-#           (plus a single-file copy); both use generate_taper_profiles_for_trees() at the same
-#           0.10 m step, so the profiles are identical (audit 36 check 14).
 # The cache : outputs/app_cache/taper_profiles_by_plot_block_github/, a parquet dataset
 #           partitioned by plot_block = "B%03d" of floor((plot number - 1) / 500).
 # ==============================================================================

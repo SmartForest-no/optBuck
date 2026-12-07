@@ -80,7 +80,7 @@ Sys.setenv(OPTBUCK_ROOT = root_dir)
 suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
 source(file.path(root_dir, "audits", "helpers_audit.R"))
 
-source(file.path(root_dir, "scripts", "performance_tree_lists.R"))
+source(file.path(root_dir, "audits", "performance_tree_lists.R"))
 source(file.path(root_dir, "inst", "app", "helpers_upload.R"))     # upload_price_set()
 
 out_dir <- path_output("assortments", root_dir = root_dir)

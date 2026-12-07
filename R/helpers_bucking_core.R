@@ -2,7 +2,7 @@
 # R/helpers_bucking_core.R
 #
 # Purpose : The per-tree bucking core shared by both backend runners
-#           (scripts/app_backend/01_run_sampled_plot_bucking.R): candidate
+#           (R/run_bucking.R): candidate
 #           geometry, pricing and the DP for a set of trees, for one run or
 #           several runs at once (Performance phase, 2026-10-13).
 #
@@ -20,7 +20,7 @@
 #     backend DP (.optimize_dp_fast() is its data.frame wrapper). Result rows
 #     are built only for the selected logs.
 #   - Results equal those of the per-tree data.frame loop this replaces
-#     (audit 22; main baseline outputs/performance/baseline_main_3fa0a9d.rds).
+#     (audit 22; main baseline audits/baselines/baseline_main_3fa0a9d_newids.rds).
 #   - No RNG and no global state: a tree's result depends only on the tree,
 #     so trees can be processed in any chunking or on any worker.
 # ==============================================================================

@@ -4,7 +4,7 @@
 # Purpose : hpr Phase B (2026-10-21): the stems of a StanForD 2010 .hpr file
 #           as a tree source (R/helpers_hpr_stems.R, run_hpr_bucking()). Runs
 #           on inputs/test_fixtures/hpr_example_synthetic.hpr (13 invented
-#           stems; data-raw/make_hpr_test_fixture.R) and on variants of it
+#           stems; data-raw/make_test_fixtures.R) and on variants of it
 #           written to tempfiles. The owner's real files are never used here.
 #
 # Checks  :

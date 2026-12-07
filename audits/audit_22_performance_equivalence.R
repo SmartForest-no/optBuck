@@ -18,8 +18,8 @@
 #  4.  Runs whose shared products are defined differently get their own
 #      candidate pass (.prepare_runs() makes two groups) and still equal
 #      separate runs
-#  5.  Every case of scripts/performance_cases.R equals the main baseline
-#      (outputs/performance/baseline_main_3fa0a9d.rds, taken on 3fa0a9d
+#  5.  Every case of audits/performance_cases.R equals the main baseline
+#      (audits/baselines/baseline_main_3fa0a9d_newids.rds, taken on 3fa0a9d
 #      before the phase; rows sorted, since main bucked trees in arrow's
 #      read order; identical, or within 1e-12 for sums over trees). All
 #      cases run with the pre-Phase-4c base products (pre_phase4c_limits():
@@ -67,8 +67,8 @@ Sys.setenv(OPTBUCK_ROOT = root_dir)
 suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
 source(file.path(root_dir, "audits", "helpers_audit.R"))
 
-source(file.path(root_dir, "scripts", "performance_tree_lists.R"))
-source(file.path(root_dir, "scripts", "performance_cases.R"))
+source(file.path(root_dir, "audits", "performance_tree_lists.R"))
+source(file.path(root_dir, "audits", "performance_cases.R"))
 
 out_dir <- path_output("performance", root_dir = root_dir)
 ensure_dir(out_dir)
@@ -95,8 +95,7 @@ TABLES <- names(PERF_TABLE_KEYS)
 # so every case runs with the pre-Phase-4c base products.
 cases  <- perf_cases(root_dir, limits = "pre_phase4c")
 # Roadmap 8: the baseline with the NFI tree numbers translated to the permuted ids (values untouched).
-base_f <- file.path(root_dir, "outputs", "performance", "baseline_main_3fa0a9d_newids.rds")
-if (!file.exists(base_f)) base_f <- file.path(root_dir, "outputs", "performance", "baseline_main_3fa0a9d.rds")
+base_f <- file.path(root_dir, "audits", "baselines", "baseline_main_3fa0a9d_newids.rds")
 base   <- readRDS(base_f)
 
 # Result tables identical, unsorted; names of the tables that differ.

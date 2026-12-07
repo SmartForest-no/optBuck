@@ -6,7 +6,7 @@
 #           permitted grades) and turns it into a scenario (assortment table
 #           and prices). Runs on inputs/test_fixtures/hpr_example_synthetic.hpr
 #           (invented species groups, products and prices;
-#           data-raw/make_hpr_test_fixture.R) and on small broken variants of it.
+#           data-raw/make_test_fixtures.R) and on small broken variants of it.
 #
 # Checks  :
 #  1.  Reading: 4 species groups (21 Furu, 22 Gran, 23 Lauv, 24 Flis; best
@@ -100,7 +100,7 @@ Sys.setenv(OPTBUCK_ROOT = root_dir)
 suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
 source(file.path(root_dir, "audits", "helpers_audit.R"))
 
-source(file.path(root_dir, "scripts", "performance_tree_lists.R"))
+source(file.path(root_dir, "audits", "performance_tree_lists.R"))
 
 out_dir <- path_output("hpr_import", root_dir = root_dir)
 ensure_dir(out_dir)

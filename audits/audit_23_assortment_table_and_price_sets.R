@@ -74,7 +74,7 @@ Sys.setenv(OPTBUCK_ROOT = root_dir)
 suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
 source(file.path(root_dir, "audits", "helpers_audit.R"))
 
-source(file.path(root_dir, "scripts", "performance_tree_lists.R"))
+source(file.path(root_dir, "audits", "performance_tree_lists.R"))
 
 out_dir <- path_output("assortments", root_dir = root_dir)
 ensure_dir(out_dir)
@@ -138,8 +138,7 @@ section("03. AllowAsFirstLog / AllowAsTopLog removed")
 csv_cols <- names(read.csv(file.path(root_dir, "inst", "extdata", "inputs", "ProductData_spruce_pine_default.csv"),
                            nrows = 1L, check.names = FALSE))
 live <- c(list.files(file.path(root_dir, "R"), "\\.R$", full.names = TRUE),
-          list.files(file.path(root_dir, "inst", "app"), "\\.R$", full.names = TRUE),
-          list.files(file.path(root_dir, "scripts", "app_backend"), "\\.R$", full.names = TRUE))
+          list.files(file.path(root_dir, "inst", "app"), "\\.R$", full.names = TRUE))
 hits <- live[vapply(live, function(f) any(grepl("AllowAs(First|Top)Log", readLines(f, warn = FALSE))),
                     logical(1))]
 rec("Check 03: AllowAs columns gone from the ProductData file and the live code",

@@ -3,7 +3,7 @@
 #
 # Purpose : Result tables (2026-10-22, R/helpers_result_tables.R): the log
 #           tally per price matrix (stocknota) and value by DBH class, on a
-#           100-tree list run (scripts/performance_tree_lists.R) at the
+#           100-tree list run (audits/performance_tree_lists.R) at the
 #           default prices (A) and with spruce sawlog capped at 20 cm and x1.3
 #           (B), plus small synthetic tallies for B - A.
 #
@@ -76,7 +76,7 @@ Sys.setenv(OPTBUCK_ROOT = root_dir)
 suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
 source(file.path(root_dir, "audits", "helpers_audit.R"))
 
-source(file.path(root_dir, "scripts", "performance_tree_lists.R"))
+source(file.path(root_dir, "audits", "performance_tree_lists.R"))
 
 out_dir <- path_output("result_tables", root_dir = root_dir)
 ensure_dir(out_dir)

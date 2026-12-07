@@ -1,13 +1,9 @@
 # ==============================================================================
-# R/helpers_audit.R
+# audits/helpers_audit.R
 #
 # Purpose : Shared audit utilities for optBuck audit scripts.
 #
-# Usage   : source("R/helpers_audit.R")
-#
-# Note    : Existing audit scripts 05-12 are NOT modified. This helper is used
-#           only by new audit scripts (audit_14 onwards). Once all audits are
-#           migrated, the inline copies in old audits can be removed.
+# Usage   : source(file.path(root_dir, "audits", "helpers_audit.R"))
 # ==============================================================================
 
 
@@ -388,7 +384,7 @@ audit_app_driver <- function(...) {
 #' backend's own run of the same trees (in this process, workers = 1).
 #' Audits 16 and 19 solve these inputs with .optimize_dp_fast() and the
 #' reference optimize_one_tree_dp() and compare with the backend's result.
-#' Needs the backend (scripts/app_backend/01_run_sampled_plot_bucking.R).
+#' Needs the backend (R/run_bucking.R).
 #'
 #' @param params Sampled-run params (run_sampled_plot_bucking()).
 #' @param root   Project root.
