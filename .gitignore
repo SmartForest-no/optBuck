@@ -31,24 +31,8 @@ data_processed/
 logs/
 *.log
 
-# ── Archived prototype outputs (large, redundant after cleanup) ────────────────
-outputs/_archive/
-_archive/
-
-# ── Prototype-phase large outputs (scripts 00-12 run artefacts) ────────────────
-# These are too large or derived from private NFI data.
-# Re-generate by running the corresponding prototype_reference scripts locally.
-outputs/mixed_species_example_bucking/
-outputs/optimizer_tests/
-outputs/selected_stratum_summary/
-outputs/stratum_tests/
-outputs/stem_profiles/
-
 # ── App backend cache (derived, local-only until size/content verified) ────────
 outputs/app_cache/
-
-# ── Binary RDS cache files under inputs/ (regeneratable from CSV sources) ──────
-inputs/*.rds
 
 # ── General temporary / build artefacts ───────────────────────────────────────
 *.tmp
