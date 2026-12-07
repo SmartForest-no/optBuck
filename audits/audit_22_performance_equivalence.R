@@ -92,8 +92,7 @@ cat(paste(rep("=", 61), collapse = ""), "\n", file = audit_txt, append = TRUE)
 N_WORKERS <- min(15L, max(2L, parallel::detectCores() - 1L))
 TABLES <- names(PERF_TABLE_KEYS)
 # Phase 4c changed the default diameter limits; the baseline predates them,
-# so every case runs with the pre-Phase-4c base products (scripts/
-# phase4c_limits_change_report.R reports what the new limits change).
+# so every case runs with the pre-Phase-4c base products.
 cases  <- perf_cases(root_dir, limits = "pre_phase4c")
 # Roadmap 8: the baseline with the NFI tree numbers translated to the permuted ids (values untouched).
 base_f <- file.path(root_dir, "outputs", "performance", "baseline_main_3fa0a9d_newids.rds")

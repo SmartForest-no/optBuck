@@ -1,13 +1,12 @@
 # ==============================================================================
 # audits/audit_14_validate_first_helpers.R
 #
-# Purpose : Audit of R/14_validate_first_helpers.R outputs and the four helper
-#           files it exercises.
+# Purpose : Audit of the first helper files: loading the default products, lengths
+#           and prices, and the price-matrix helpers.
 #
 # Checks  :
 #  1.  Helper files exist (helpers_paths, helpers_products, helpers_valuation,
 #      helpers_audit)
-#  2.  Script 14 output files exist
 #  3.  ProductData loads successfully (non-empty)
 #  4.  LengthClasses loads successfully (non-empty)
 #  5.  PriceMatrix_long loads successfully (non-empty)
@@ -28,15 +27,17 @@
 #      PASS when every REVIEW is a zero-price item and every zero-price row
 #      belongs to a waste product (accepted as intentional 2026-10-12);
 #      REVIEW for the 31 dm gap or zero prices on non-waste products
-# 19.  Accepted scripts 00-12 exist (no deletions detected)
-# 20.  Accepted scripts 00-12 are unmodified (modified times are pre-today)
+# 19.  data-raw/nfi/01_extract.R holds the Oracle placeholders, not the real
+#      service alias and user name
+# (Check 2 and the checks of the prototype scripts went with the prototype,
+# 2026-12-07; the other numbers are unchanged.)
 #
 # Verdict :
 #   PASS                   -- all checks pass
 #   ACCEPTED WITH REVIEW   -- only REVIEW items are a 31 dm gap or a zero price
 #                             on a non-waste product (check 18)
 #   FAIL                   -- any helper function produces wrong results,
-#                             required files missing, or accepted scripts changed
+#                             or required files missing
 #
 # Note (2026-08-03): the 31 dm sawlog gap was resolved by interpolation
 # (a one-off script, since removed). Checks 11-12 now assert that
@@ -100,7 +101,7 @@ FAIL   <- "FAIL"
 
 # Write header to log
 cat(paste(rep("=", 61), collapse = ""), "\n", file = audit_txt, append = TRUE)
-cat("  Audit: R/14_validate_first_helpers.R\n", file = audit_txt, append = TRUE)
+cat("  Audit: first helpers\n", file = audit_txt, append = TRUE)
 cat(sprintf("  Run: %s\n", Sys.time()), file = audit_txt, append = TRUE)
 cat(paste(rep("=", 61), collapse = ""), "\n", file = audit_txt, append = TRUE)
 
@@ -120,26 +121,6 @@ helper_files <- c(
 for (fn in helper_files) {
   fp <- file.path(root_dir, fn)
   rec(sprintf("Helper exists: %s", fn),
-      if (file.exists(fp)) PASS else FAIL,
-      if (file.exists(fp)) "found" else "NOT FOUND")
-}
-
-
-# ---- 2. Script 14 output files ----
-
-cat("\n--- 2. Script 14 output files ---\n", file = audit_txt, append = TRUE)
-cat("\n--- 2. Script 14 output files ---\n")
-
-s14_outputs <- c(
-  "helper_product_check.csv",
-  "helper_price_support_by_product.csv",
-  "helper_unsupported_sawlog_lengths.csv",
-  "helper_price_matrix_validation_summary.txt"
-)
-
-for (fn in s14_outputs) {
-  fp <- file.path(out_dir, fn)
-  rec(sprintf("Output exists: %s", fn),
       if (file.exists(fp)) PASS else FAIL,
       if (file.exists(fp)) "found" else "NOT FOUND")
 }
@@ -392,86 +373,18 @@ if (!is.null(pd) && !is.null(lc) && !is.null(pm)) {
 }
 
 
-# ---- 19-20. Accepted scripts integrity ----
+# ---- 19. No Oracle credentials in the extraction script ----
 
-cat("\n--- 19-20. Accepted scripts integrity ---\n", file = audit_txt, append = TRUE)
-cat("\n--- 19-20. Accepted scripts integrity ---\n")
+cat("
+--- 19. Oracle placeholders ---
+", file = audit_txt, append = TRUE)
+cat("
+--- 19. Oracle placeholders ---
+")
 
-accepted_script_names <- paste0(sprintf("%02d", 0:12),
-  c("_prepare_nfi_2024_data",
-    "_test_stratum_selection",
-    "_generate_stem_profiles",
-    "_define_products_and_volume",
-    "_import_or_define_price_matrices",
-    "_test_candidate_log_valuation",
-    "_test_one_tree_bucking_optimizer",
-    "_test_batch_bucking_optimizer",
-    "_run_bucking_on_example_sample",
-    "_test_pine_bucking_smoke",
-    "_run_mixed_species_example_bucking",
-    "_run_bucking_on_selected_stratum",
-    "_summarise_selected_stratum_bucking"), ".R")
-
-# Search in both original R/ location and scripts/prototype_reference/ (post-cleanup)
-find_accepted_script <- function(name) {
-  candidates <- c(
-    file.path(root_dir, "R", name),
-    file.path(root_dir, "scripts", "prototype_reference", name)
-  )
-  found <- candidates[file.exists(candidates)]
-  if (length(found) > 0L) found[1L] else NA_character_
-}
-
-accepted_scripts <- vapply(accepted_script_names, find_accepted_script, character(1))
-
-n_exist   <- sum(!is.na(accepted_scripts))
-n_missing <- sum( is.na(accepted_scripts))
-
-rec("All accepted scripts 00-12 exist",
-    if (n_missing == 0L) PASS else FAIL,
-    sprintf("%d present, %d missing", n_exist, n_missing))
-
-# Modification time check: accepted scripts 00-12 should not have been
-# modified AFTER R/14_validate_first_helpers.R was created (i.e. after this
-# cleanup phase began). We compare each script's mtime against the mtime of
-# script 14 as the freeze boundary.  Scripts legitimately created earlier
-# today (e.g. script 12, completed before helper work began) will pass.
-# Script 14 may now live in scripts/prototype_reference/ after cleanup
-s14_fp    <- if (file.exists(file.path(root_dir, "R", "14_validate_first_helpers.R"))) {
-  file.path(root_dir, "R", "14_validate_first_helpers.R")
-} else {
-  file.path(root_dir, "scripts", "prototype_reference",
-            "14_validate_first_helpers.R")
-}
-s14_mtime <- if (file.exists(s14_fp)) file.info(s14_fp)$mtime else Sys.time()
-
-n_modified_after <- 0L
-modified_names   <- character(0)
-
-# Roadmap 8 (2026-11-05): script 00 was edited once on purpose: the Oracle alias and user name were replaced by the
-# placeholders ORACLE_SERVICE / ORACLE_USER (publication check); it is exempt from the freeze check, its content is checked below.
-for (fp in accepted_scripts[!is.na(accepted_scripts) & basename(accepted_scripts) != "00_prepare_nfi_2024_data.R"]) {
-  mtime <- file.info(fp)$mtime
-  if (!is.na(mtime) && mtime > s14_mtime) {
-    n_modified_after <- n_modified_after + 1L
-    modified_names   <- c(modified_names, basename(fp))
-  }
-}
-
-rec("Accepted scripts 00-12 not modified after script 14 was created",
-    if (n_modified_after == 0L) PASS else FAIL,
-    if (n_modified_after == 0L)
-      sprintf("none of %d scripts modified after script 14 (boundary: %s)",
-              length(accepted_scripts),
-              format(s14_mtime, "%Y-%m-%d %H:%M:%S"))
-    else
-      sprintf("%d modified after script 14: %s",
-              n_modified_after, paste(modified_names, collapse = ", ")))
-
-
-s00 <- accepted_scripts[basename(accepted_scripts) == "00_prepare_nfi_2024_data.R"]
-t00 <- if (length(s00) && !is.na(s00)) readLines(s00, warn = FALSE) else character(0)
-rec("Frozen script 00 holds the Oracle placeholders (dbname = \"ORACLE_SERVICE\"); the real alias and user name are not named in any tracked file",
+s00 <- file.path(root_dir, "data-raw", "nfi", "01_extract.R")
+t00 <- if (file.exists(s00)) readLines(s00, warn = FALSE) else character(0)
+rec("data-raw/nfi/01_extract.R holds the Oracle placeholders (dbname = \"ORACLE_SERVICE\"); the real alias and user name are not named in any tracked file",
     if (any(grepl("ORACLE_SERVICE", t00, fixed = TRUE)) && any(grepl("ORACLE_USER", t00, fixed = TRUE)) &&
         any(grepl("dbname\\s*=\\s*\"ORACLE_SERVICE\"", t00))) PASS else FAIL,
     sprintf("%d lines read", length(t00)))

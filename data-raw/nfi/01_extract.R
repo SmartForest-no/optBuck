@@ -1,10 +1,13 @@
 # ==============================================================================
-# 00_prepare_nfi_2024_data.R
+# data-raw/nfi/01_extract.R  (formerly 00_prepare_nfi_2024_data.R of the prototype)
 #
 # Purpose : Read NFI (National Forest Inventory) tree and plot data from the
 #           Oracle database for the 2024 period (full 2020-2024 cycle), clean
-#           and filter the data, and export it for use in the nfiBuck bucking
-#           simulation tool.
+#           and filter the data, and export it for use in optBuck.
+#
+# Requires: Oracle access (ROracle; a keyring entry, set your own service and user
+#           name in place of ORACLE_SERVICE / ORACLE_USER and never commit them).
+# Usage   : Rscript data-raw/nfi/01_extract.R   (from the repository root)
 #
 #           NORGE_TRE_2024_V and NORGE_FLA_2024_V cover the full 2020-2024
 #           cycle.  All seasons in those tables are kept – no sesong filter.
@@ -34,11 +37,10 @@ library(dplyr)
 library(arrow)
 library(janitor)
 
-root_dir           <- "S:/Prosjekter/52106_SFI_SmartForest/optBuck/nfiBuck"
+root_dir           <- if (file.exists("DESCRIPTION")) "." else stop("run from the repository root")
 data_processed_dir <- file.path(root_dir, "data_processed")
 logs_dir           <- file.path(root_dir, "logs")
 
-dir.create(file.path(root_dir, "data_raw"), showWarnings = FALSE, recursive = TRUE)
 dir.create(data_processed_dir,              showWarnings = FALSE, recursive = TRUE)
 dir.create(logs_dir,                        showWarnings = FALSE, recursive = TRUE)
 

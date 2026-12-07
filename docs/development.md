@@ -29,9 +29,9 @@ prices are illustrative.
 ## Repository layout
 
 The repository is the R package `optBuck`: `DESCRIPTION`, `NAMESPACE` and `man/` (roxygen2 from `R/api.R` and
-`R/api_workflows.R`), `LICENSE` and `LICENSE.md` (for R), `LICENSE.txt` (the full MIT text), `README.md`,
+`R/api_workflows.R`), `LICENSE` (for R), `LICENSE.txt` (the full MIT text), `README.md`,
 `CITATION.cff`, `inst/CITATION`, `tests/testthat/`, `.Rbuildignore` (what is not part of the package: `audits/`,
-`scripts/`, `data-raw/`, `docs/`, `outputs/`, `figures/`, `logs/`, `data_raw/`, `data_processed/`). Check it with
+`scripts/`, `data-raw/`, `docs/`, `outputs/`, `figures/`, `logs/`, `data_processed/`). Check it with
 `R CMD build .` and `R CMD check --as-cran optBuck_*.tar.gz`.
 
 ```
@@ -66,7 +66,6 @@ outputs/                    Audit results (tracked), caches and logs (ignored)
 
 | Item | Reason |
 |------|--------|
-| `data_raw/` | Raw NFI data are read directly from Oracle |
 | `data_processed/` | Processed private NFI data (~15 MB); local only |
 | Oracle credentials, `.Renviron` | Never committed |
 | `outputs/stem_profiles/`, `optimizer_tests/`, `selected_stratum_summary/`, `mixed_species_example_bucking/`, `stratum_tests/` | Derived from private NFI trees or large; regenerate locally |
