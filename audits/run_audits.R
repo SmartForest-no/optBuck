@@ -1,15 +1,15 @@
 # ==============================================================================
-# scripts/run_audits.R
+# audits/run_audits.R
 #
-# Purpose : Run a set of audits (and scripts/performance_check.R) as separate
+# Purpose : Run a set of audits (and audits/performance_check.R) as separate
 #           Rscript processes, a few at a time, and print one result line per
 #           item plus the total time. Exit status 1 if anything FAILs.
 #           (2026-10-28, speedup: the sequential full run took 9 min 39 s.)
 #
-# Usage   : Rscript scripts/run_audits.R [options] [what ...]
+# Usage   : Rscript audits/run_audits.R [options] [what ...]
 #
 #   what        audit numbers (16 20), ranges (14-20), names (audit_16_...),
-#               `perf` (scripts/performance_check.R) or `all`.
+#               `perf` (audits/performance_check.R) or `all`.
 #               Default: all = every audits/audit_NN_*.R from 14 up and perf.
 #   --jobs N    processes at a time (default 3, audit 17 included; audit 40, the install gate, always runs alone and last)
 #   --workers N future workers per process (default max(2, (cores - 1) %/%
@@ -73,7 +73,7 @@ files <- files[as.integer(sub("^audit_([0-9]+)_.*", "\\1", files)) >= 14L]   # 1
 items <- data.frame(name = sub("[.]R$", "", files), num = as.integer(sub("^audit_([0-9]+)_.*", "\\1", files)),
                     script = file.path(root_dir, "audits", files), stringsAsFactors = FALSE)
 items <- rbind(items, data.frame(name = "performance_check", num = NA_integer_,
-                                 script = file.path(root_dir, "scripts", "performance_check.R"),
+                                 script = file.path(root_dir, "audits", "performance_check.R"),
                                  stringsAsFactors = FALSE))
 # Typical times (s, 2026-10-28), for the longest-first order.
 weight <- c(`16` = 90, `22` = 68, `19` = 41, performance_check = 24, `25` = 18, `26` = 15)

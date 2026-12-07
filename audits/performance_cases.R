@@ -1,11 +1,11 @@
 # ==============================================================================
-# scripts/performance_cases.R
+# audits/performance_cases.R
 #
 # Purpose : The run cases of the Performance phase, shared by performance_check.R
 #           and audit 22, so they run the same inputs as the stored main baseline.
 #
-# Needs   : the backend (scripts/app_backend/01_run_sampled_plot_bucking.R)
-#           and scripts/performance_tree_lists.R, sourced first.
+# Needs   : the package (pkgload::load_all())
+#           and audits/performance_tree_lists.R, sourced first.
 # ==============================================================================
 
 #' The three NFI strata of audits 16 and 20.

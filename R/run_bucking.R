@@ -418,16 +418,16 @@ prepare_sampled_job <- function(params, price_matrix_path = "default_2021",
   cache_schema  <- names(cache_ds)
   if ("plot_id" %in% cache_schema)
     stop("SAFETY: cached taper profiles contain 'plot_id'. ",
-         "Regenerate the cache with 00_precompute_taper_profiles_github.R")
+         "Delete the folder ", taper_cache_dir, " and rebuild it with build_nfi_cache()")
   if (!"plot_id_github" %in% cache_schema)
     stop("SAFETY: cached taper profiles missing 'plot_id_github'. ",
-         "Regenerate the cache with 00_precompute_taper_profiles_github.R")
+         "Delete the folder ", taper_cache_dir, " and rebuild it with build_nfi_cache()")
   if (!"plot_block" %in% cache_schema)
     stop("SAFETY: cached taper profiles missing 'plot_block' partition column. ",
-         "Regenerate the cache with 00_precompute_taper_profiles_github.R")
+         "Delete the folder ", taper_cache_dir, " and rebuild it with build_nfi_cache()")
 
   # Compute the plot_block values that cover the sampled plots.
-  # Mirrors the formula used in 00_precompute: B = floor((numeric_id-1)/500).
+  # Mirrors nfi_cache_write(): B = floor((numeric_id-1)/500).
   sampled_treids <- as.character(trees_valid$treid)
   numeric_ids    <- as.integer(substr(sampled_plots, 2L, nchar(sampled_plots)))
   needed_blocks  <- unique(sprintf("B%03d", floor((numeric_ids - 1L) / 500L)))
@@ -456,8 +456,8 @@ prepare_sampled_job <- function(params, price_matrix_path = "default_2021",
   if (n_trees_missing > 0L)
     stop("Precomputed taper profiles missing for ", n_trees_missing,
          " sampled valid tree(s). ",
-         "Regenerate the full cache:\n  ",
-         "Rscript scripts/app_backend/00_precompute_taper_profiles_github.R")
+         "Delete the folder ", taper_cache_dir,
+         " and rebuild it with build_nfi_cache()")
   t_taper_profiles <- .pt(t0_taper_profiles)
 
   # Rename plot_id_github -> plot_id for profiles_to_profile_vectors().

@@ -50,7 +50,7 @@ file_class_of_cm <- function(cm, d_file) {
 
 # The distribution info of one .hpr product, for tuning_grid(hpr =).
 #
-# @param dst A read_hpr_distribution() result (scripts/roadmap7_helpers.R).
+# @param dst A read_hpr_distribution() result (audits/helpers_hpr_distribution.R).
 # @param key The product's ProductKey in the file (assortment HprProductKey).
 hpr_tuning_info <- function(dst, key)
   list(cells = dst$cells[[key]],

@@ -4,7 +4,7 @@
 # Purpose : R3 (roadmap 8, task 2): the new reader, profiles and permitted grades against the SAVED
 #           output of the old optBuck (C:/optbuck_private/optbuck_reference/, never re-run), on the owner's
 #           private files file1, file3, file4 and file5 (patched copy file5p). Private files: REVIEW
-#           when they are absent. The work is scripts/verify_r3.R (parts a-d; part e, the ablation on
+#           when they are absent. The work is audits/verify_r3.R (parts a-d; part e, the ablation on
 #           file4, is a report there and not asserted); this audit runs it and asserts:
 #
 # Checks  :
@@ -75,7 +75,7 @@ if (!all(file.exists(need))) {
   for (ck in checks) rec(ck, REVIEW, "the private files (C:/optbuck_private/hpr, C:/optbuck_private/optbuck_reference) are not here")
 } else {
   Sys.setenv(R3_SOURCE_ONLY = "1")
-  res <- tryCatch({ source(file.path(root_dir, "scripts", "verify_r3.R"), local = TRUE); NULL }, error = function(e) e)
+  res <- tryCatch({ source(file.path(root_dir, "audits", "verify_r3.R"), local = TRUE); NULL }, error = function(e) e)
   Sys.setenv(R3_SOURCE_ONLY = "")
   if (!inherits(res, "error") || !grepl("R3 functions loaded", conditionMessage(res))) {
     for (ck in checks) rec(ck, FAIL, paste("verify_r3.R did not load:", if (inherits(res, "error")) conditionMessage(res) else "no stop"))

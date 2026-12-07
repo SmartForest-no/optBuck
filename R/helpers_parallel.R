@@ -25,7 +25,7 @@
 # ==============================================================================
 
 # Number of parallel workers: option optbuck.workers, else the env var
-# OPTBUCK_WORKERS (how scripts/run_audits.R gives each audit process its share
+# OPTBUCK_WORKERS (how audits/run_audits.R gives each audit process its share
 # of the cores), else detectCores() - 1 (at least 1).
 optbuck_workers <- function() {
   w <- getOption("optbuck.workers")

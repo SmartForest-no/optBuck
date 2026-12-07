@@ -1,5 +1,5 @@
 # ==============================================================================
-# scripts/verify_r3.R  (roadmap 8, task 2, 2026-11-04)
+# audits/verify_r3.R  (roadmap 8, task 2, 2026-11-04)
 #
 # Purpose : Verification of the new reader and valuation against the SAVED output of the old optBuck
 #           (C:/optbuck_private/optbuck_reference/<file>/, nothing is re-run), on the owner's private
@@ -12,7 +12,7 @@
 #                toward the old total (report, no threshold)
 # Output  : C:/optbuck_private/diag/r3_verification.txt (printed too) and r3_*.csv with the listed differences
 #           (private; stem keys). Only aggregates go into PLAN.md.
-# Usage   : Rscript scripts/verify_r3.R [a b c d e] [file1 file3 file4 file5]
+# Usage   : Rscript audits/verify_r3.R [a b c d e] [file1 file3 file4 file5]
 # ==============================================================================
 root_dir <- local({
   is_root <- function(d) file.exists(file.path(d, "R", "helpers_paths.R"))

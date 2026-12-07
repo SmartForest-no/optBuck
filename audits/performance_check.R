@@ -1,13 +1,13 @@
 # ==============================================================================
-# scripts/performance_check.R
+# audits/performance_check.R
 #
 # Purpose : Quick check during the Performance phase: runs every case of
-#           scripts/performance_cases.R, compares it with the main baseline
-#           (outputs/performance/baseline_main_3fa0a9d.rds) and prints the
+#           audits/performance_cases.R, compares it with the main baseline
+#           (audits/baselines/baseline_main_3fa0a9d_newids.rds) and prints the
 #           run times. Audit 22 is the formal check; this is the loop used
 #           after each optimisation step.
 #
-# Usage   : Rscript scripts/performance_check.R [workers]
+# Usage   : Rscript audits/performance_check.R [workers]
 # ==============================================================================
 
 root_dir <- local({
@@ -30,16 +30,15 @@ root_dir <- local({
 })
 Sys.setenv(OPTBUCK_ROOT = root_dir)
 suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
-source(file.path(root_dir, "scripts", "performance_tree_lists.R"))
-source(file.path(root_dir, "scripts", "performance_cases.R"))
+source(file.path(root_dir, "audits", "performance_tree_lists.R"))
+source(file.path(root_dir, "audits", "performance_cases.R"))
 
 args <- commandArgs(trailingOnly = TRUE)
 extra <- if (length(args) > 0L) list(workers = as.integer(args[1L])) else list()
 
 # Roadmap 8 (2026-11-04): the NFI tree numbers were replaced by a random permutation; the
 # baseline with only those ids translated (values untouched).
-b_file <- file.path(root_dir, "outputs", "performance", "baseline_main_3fa0a9d_newids.rds")
-if (!file.exists(b_file)) b_file <- file.path(root_dir, "outputs", "performance", "baseline_main_3fa0a9d.rds")
+b_file <- file.path(root_dir, "audits", "baselines", "baseline_main_3fa0a9d_newids.rds")
 b <- readRDS(b_file)
 cases <- perf_cases(root_dir, limits = "pre_phase4c")   # the baseline predates Phase 4c
 all_ok <- TRUE

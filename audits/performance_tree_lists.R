@@ -1,5 +1,5 @@
 # ==============================================================================
-# scripts/performance_tree_lists.R
+# audits/performance_tree_lists.R
 #
 # Purpose : Seeded synthetic tree lists for the Performance phase (baseline,
 #           profiling, benchmarks, audit 22). Spruce and pine mixed, DBH
@@ -7,7 +7,7 @@
 #           effect, as audit 21's generator), so no height model is fitted
 #           and the lists are identical on every machine.
 #
-# Usage   : source("scripts/performance_tree_lists.R")
+# Usage   : source("audits/performance_tree_lists.R")
 #           up <- perf_tree_list_upload(1000)        # upload format
 #           p  <- perf_tree_list(1000)               # prepare_tree_list() result
 #           Needs R/helpers_tree_list.R (sourced by the backend script).

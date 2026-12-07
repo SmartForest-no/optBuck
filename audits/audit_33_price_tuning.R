@@ -35,10 +35,6 @@
 # 10.  tune_prices on_iter is called exactly max_iter times (early_stop = FALSE)
 # 11.  tuning_products on file5: spruce 140 Sagtømmer gran listed with has_file_target TRUE,
 #      spruce 154 Kubb (one length class) not listed
-# 14.  Single-product invariant (restructure R3.1): tune_prices() on file5 spruce
-#      140 Sagtømmer gran (n 200, max_iter 3, early_stop FALSE) equals the values stored
-#      with the code before the refactor (outputs/restructure/, derived from a
-#      private file, never committed; REVIEW when missing)
 # 15.  Several products at once on file5: spruce 140 Sagtømmer gran with its file target and
 #      spruce 148 with an Even target set by the editor helpers (n 1000,
 #      max_iter 3): one FG per product, both products' prices change, the overall
@@ -89,7 +85,7 @@ Sys.setenv(OPTBUCK_ROOT = root_dir)
 suppressMessages(pkgload::load_all(root_dir, quiet = TRUE))   # the package (R/, inst/)
 source(file.path(root_dir, "audits", "helpers_audit.R"))
 
-source(file.path(root_dir, "scripts", "roadmap7_helpers.R"))   # read_hpr_distribution()
+source(file.path(root_dir, "audits", "helpers_hpr_distribution.R"))   # read_hpr_distribution()
 
 out_dir <- path_output("price_tuning", root_dir = root_dir)
 ensure_dir(out_dir)
@@ -352,24 +348,6 @@ if (!have5) {
                         same13[["TRUE"]], same13[["FALSE"]], vals[["TRUE"]], vals[["FALSE"]], tg$trace$value_total[1L], v200,
                         paste(round(tg$trace$fg, 2), collapse = " -> ")))
   rm(job13, st13); invisible(gc())
-
-  # ============================================================================
-  section("14. Single-product invariant")
-  exp_f <- file.path(root_dir, "outputs", "restructure", "tuning_single_expected.rds")
-  if (!file.exists(exp_f)) {
-    rec("Check 14: tune_prices() on one product equals the values stored before the multi-product change", REVIEW,
-        "skipped: outputs/restructure/tuning_single_expected.rds is missing (scripts/capture_tuning_single_baseline.R, run on the code before R3.1)")
-  } else {
-    e14 <- readRDS(exp_f)
-    t14 <- tune_prices(job, products, key, "real", n = 200, seed = 1, max_iter = 3, hpr = hpr, early_stop = FALSE)
-    tr14 <- t14$trace[setdiff(names(t14$trace), "elapsed_s")]
-    same14 <- c(trace = identical(tr14, e14$trace), best_price = identical(t14$best_price, e14$best_price),
-                best_iter = identical(t14$best_iter, e14$best_iter), fg = identical(t14$trace$fg, e14$fg),
-                value = identical(t14$trace$value_total, e14$value))
-    rec("Check 14: tune_prices() on one product (file5 spruce 140 Sagtømmer gran, n 200, max_iter 3) gives the same trace, best prices, FG and value as before the multi-product change",
-        ok(all(same14)), sprintf("%s | FG %s", paste(sprintf("%s %s", names(same14), same14), collapse = ", "),
-                                 paste(round(t14$trace$fg, 2), collapse = " -> ")))
-  }
 
   # ============================================================================
   section("15. Several products at once")

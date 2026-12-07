@@ -27,8 +27,8 @@
 #      its butt limit it is never selected even at a very high price; the
 #      reference and fast optimizers agree in every case
 #  8.  Default products unchanged: backend results for audit 16's three
-#      strata equal the pre-Phase-4b baseline (outputs/assortments/
-#      baseline_phase4b_default.rds; rows sorted, since arrow returns the
+#      strata equal the pre-Phase-4b baseline (audits/baselines/
+#      baseline_phase4b_default_newids.rds; rows sorted, since arrow returns the
 #      taper cache in no fixed order; run with the pre-Phase-4c base
 #      products, pre_phase4c_limits()); default sawlog candidate volumes
 #      equal the old top-cylinder formula on a taperNOR stem
@@ -277,8 +277,7 @@ rec("Check 07b: Poles outside their butt limit are never selected, even at 1e6 N
 section("08. Default products unchanged")
 
 # Roadmap 8: the baseline with the NFI tree numbers translated to the permuted ids (values untouched).
-base_path <- file.path(root_dir, "outputs", "assortments", "baseline_phase4b_default_newids.rds")
-if (!file.exists(base_path)) base_path <- file.path(root_dir, "outputs", "assortments", "baseline_phase4b_default.rds")
+base_path <- file.path(root_dir, "audits", "baselines", "baseline_phase4b_default_newids.rds")
 if (!file.exists(base_path)) {
   rec("Check 08a: Baseline file present", FAIL, base_path)
 } else {

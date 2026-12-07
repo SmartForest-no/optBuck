@@ -20,7 +20,7 @@
 #     backend DP (.optimize_dp_fast() is its data.frame wrapper). Result rows
 #     are built only for the selected logs.
 #   - Results equal those of the per-tree data.frame loop this replaces
-#     (audit 22; main baseline outputs/performance/baseline_main_3fa0a9d.rds).
+#     (audit 22; main baseline audits/baselines/baseline_main_3fa0a9d_newids.rds).
 #   - No RNG and no global state: a tree's result depends only on the tree,
 #     so trees can be processed in any chunking or on any worker.
 # ==============================================================================
