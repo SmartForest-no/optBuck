@@ -86,14 +86,14 @@ PDF report.
 ## Using optBuck from R
 
 Every workflow of the app is an exported function; the help page of each has a runnable example on data that
-comes with the package. A set of bucking instructions is called a scenario in the package functions.
+comes with the package.
 
 | Task | Functions |
 |------|-----------|
-| Bucking instructions (assortments, lengths, prices, targets) | `default_scenario()`, `read_scenario()`, `write_scenario()`, `hpr_scenario()`, `write_pin()` |
+| Bucking instructions (assortments, lengths, prices, targets) | `default_instructions()`, `read_instructions()`, `write_instructions()`, `hpr_instructions()`, `write_pin()` |
 | Buck single trees, a tree list, inventory trees or harvester stems | `buck_stem()`, `buck_tree_list()`, `select_nfi()` with `buck_nfi()`, `buck_hpr()` |
-| Compare two sets of bucking instructions on the same stems | `compare_scenarios()` |
-| Tune sawlog prices towards a target distribution | `tune_scenario()` |
+| Compare two sets of bucking instructions on the same stems | `compare_instructions()` |
+| Tune sawlog prices towards a target distribution | `tune_prices()` |
 | Evaluate a harvester's bucking | `bucking_check()` |
 | Read and write harvester files | `read_tree_list()`, `read_hpr()`, `read_hpr_stems()`, `read_hpr_logs()`, `hpr_permitted_grades()`, `write_hpr()` |
 
@@ -107,29 +107,29 @@ library(optBuck)
 f <- system.file("extdata", "example.hpr", package = "optBuck")
 demo <- function(name) system.file("extdata", "demo", name, package = "optBuck")
 
-sc <- read_scenario(f)                       # products, prices and targets of a harvester file (or .pin)
-a  <- read_scenario(demo("scenario_A.xlsx")) # instructions saved as a spreadsheet
-b  <- read_scenario(demo("scenario_B.xlsx"))
-p  <- read_scenario(demo("prices_B.xlsx"))   # a price file (.xlsx or .csv) on the standard assortments
+sc <- read_instructions(f)                       # products, prices and targets of a harvester file (or .pin)
+a  <- read_instructions(demo("instructions_A.xlsx")) # instructions saved as a spreadsheet
+b  <- read_instructions(demo("instructions_B.xlsx"))
+p  <- read_instructions(demo("prices_B.xlsx"))   # a price file (.xlsx or .csv) on the standard assortments
 
 b$pm$PriceNOKperM3 <- b$pm$PriceNOKperM3 * 1.02     # edit as any data.frame
-write_scenario(b, tempfile(fileext = ".xlsx"))
-write_scenario(sc, tempfile(fileext = ".pin"))      # a product instruction for the harvester
+write_instructions(b, tempfile(fileext = ".xlsx"))
+write_instructions(sc, tempfile(fileext = ".pin"))      # a product instruction for the harvester
 ```
 
 ### Bucking
 
 ```r
-buck_stem(dbh_cm = c(28, 34), height_m = c(22, 25), species = "spruce", scenario = a)$selected_logs_all
+buck_stem(dbh_cm = c(28, 34), height_m = c(22, 25), species = "spruce", instructions = a)$selected_logs_all
 
-r <- buck_tree_list(demo("tree_list_example.csv"), scenario = a, workers = 1)
+r <- buck_tree_list(demo("tree_list_example.csv"), instructions = a, workers = 1)
 r$per_m3_summary
 
 sel <- select_nfi("spruce", development_class = 4, site_index = 17, n_plots = 5)   # any subset of the stratum
-n <- buck_nfi(sel, scenario = a, workers = 1, cache = FALSE)
+n <- buck_nfi(sel, instructions = a, workers = 1, cache = FALSE)
 n$product_summary
 
-h <- buck_hpr(f, workers = 1)                # the file's own instruction; or scenario = a
+h <- buck_hpr(f, workers = 1)                # the file's own instruction; or instructions = a
 write_hpr(h, f, tempfile(fileext = ".hpr"))  # the simulated logs as an .hpr
 ```
 
@@ -139,7 +139,7 @@ about 200 MB, in `tools::R_user_dir("optBuck", "cache")` or the folder in `optio
 ### Comparing two sets of bucking instructions
 
 ```r
-x <- compare_scenarios(demo("tree_list_example.csv"), a, b, workers = 1)  # or a select_nfi() selection, or an .hpr
+x <- compare_instructions(demo("tree_list_example.csv"), a, b, workers = 1)  # or a select_nfi() selection, or an .hpr
 x$summary            # logs, value, kr per m3, volumes, sawlog share: A, B, difference
 head(x$stems)        # the same per stem
 head(x$logs)         # per log: in both, only in A or only in B
@@ -149,10 +149,10 @@ x$assortments        # per assortment
 ### Tuning prices
 
 ```r
-t1 <- tune_scenario(f, max_iter = 10, workers = 1)   # the file's instruction, towards its demand matrices
+t1 <- tune_prices(f, max_iter = 10, workers = 1)   # the file's instruction, towards its demand matrices
 t1$trace[, c("r", "fg", "value_orig")]               # degree of fit and value at the original prices
 t1$assortments                                       # before and after, per assortment
-write_scenario(t1$scenario, tempfile(fileext = ".xlsx"))
+write_instructions(t1$instructions, tempfile(fileext = ".xlsx"))
 ```
 
 ### Evaluating a harvester file

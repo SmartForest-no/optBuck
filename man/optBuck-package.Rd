@@ -12,9 +12,9 @@ profile), compares the harvester's recorded bucking with the best possible one, 
 app (\code{\link[=run_app]{run_app()}}) for comparing two sets of bucking instructions.
 }
 \details{
-The workflows as functions: scenarios (\code{\link[=read_scenario]{read_scenario()}}, \code{\link[=write_scenario]{write_scenario()}}, \code{\link[=default_scenario]{default_scenario()}}),
-bucking (\code{\link[=buck_stem]{buck_stem()}}, \code{\link[=buck_tree_list]{buck_tree_list()}}, \code{\link[=buck_nfi]{buck_nfi()}}, \code{\link[=buck_hpr]{buck_hpr()}}), comparison of two scenarios
-(\code{\link[=compare_scenarios]{compare_scenarios()}}), price tuning (\code{\link[=tune_scenario]{tune_scenario()}}) and the evaluation of a production file
+The workflows as functions: bucking instructions (\code{\link[=read_instructions]{read_instructions()}}, \code{\link[=write_instructions]{write_instructions()}}, \code{\link[=default_instructions]{default_instructions()}}),
+bucking (\code{\link[=buck_stem]{buck_stem()}}, \code{\link[=buck_tree_list]{buck_tree_list()}}, \code{\link[=buck_nfi]{buck_nfi()}}, \code{\link[=buck_hpr]{buck_hpr()}}), comparison of two sets of bucking instructions
+(\code{\link[=compare_instructions]{compare_instructions()}}), price tuning (\code{\link[=tune_prices]{tune_prices()}}) and the evaluation of a production file
 (\code{\link[=bucking_check]{bucking_check()}}). The default price matrices are illustrative.
 }
 \seealso{

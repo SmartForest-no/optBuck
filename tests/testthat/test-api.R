@@ -1,5 +1,5 @@
 test_that("a harvester file becomes a scenario and a product instruction", {
-  sc <- hpr_scenario(fixture("hpr_example_synthetic.hpr"))
+  sc <- hpr_instructions(fixture("hpr_example_synthetic.hpr"))
   expect_true(sc$ok)
   expect_true(any(grepl("^Gran sagt.mmer$", sc$defs$Name)))
   out <- write_pin(sc, tempfile(fileext = ".pin"))

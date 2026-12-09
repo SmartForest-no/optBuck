@@ -2,25 +2,27 @@
 % Please edit documentation in R/api.R
 \name{write_pin}
 \alias{write_pin}
-\title{Write a scenario as a StanForD 2010 product instruction (.pin)}
+\title{Write bucking instructions as a StanForD 2010 product instruction (.pin)}
 \usage{
-write_pin(scenario, path)
+write_pin(instructions, path, scenario = NULL)
 }
 \arguments{
-\item{scenario}{A scenario from \code{\link[=hpr_scenario]{hpr_scenario()}}, \code{\link[=read_scenario]{read_scenario()}} or \code{\link[=default_scenario]{default_scenario()}} (a list
+\item{instructions}{Bucking instructions from \code{\link[=hpr_instructions]{hpr_instructions()}}, \code{\link[=read_instructions]{read_instructions()}} or \code{\link[=default_instructions]{default_instructions()}} (a list
 with \code{defs} and \code{pm}).}
 
 \item{path}{Output file.}
+
+\item{scenario}{Deprecated, use \code{instructions}.}
 }
 \value{
 A list with \code{ok} and \code{path} (or \code{errors}).
 }
 \description{
-\code{\link[=write_scenario]{write_scenario()}} writes the same file, or a scenario spreadsheet, by the extension of the path.
+\code{\link[=write_instructions]{write_instructions()}} writes the same file, or an optBuck spreadsheet, by the extension of the path.
 }
 \examples{
 f <- system.file("extdata", "inputs", "test_fixtures",
   "hpr_example_synthetic.hpr", package = "optBuck")
-out <- write_pin(hpr_scenario(f), tempfile(fileext = ".pin"))
+out <- write_pin(hpr_instructions(f), tempfile(fileext = ".pin"))
 out$ok
 }

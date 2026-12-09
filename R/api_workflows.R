@@ -2,32 +2,32 @@
 # R/api_workflows.R  (2026-12-03)
 #
 # Exported functions for the workflows that needed internal functions before:
-# scenarios (read, default, write), tree lists, inventory (NFI) trees, the
-# comparison of two scenarios on the same stems and price tuning. They only
+# bucking instructions (read, default, write), tree lists, inventory (NFI) trees, the
+# comparison of two sets of bucking instructions on the same stems and price tuning. They only
 # arrange the arguments: reading, bucking, comparing and tuning are the
 # functions the app uses (scenario_import(), prepare_tree_list(), the job
 # pipeline of R/run_bucking.R, compare_cutting_patterns(), tuning_run()).
 # ==============================================================================
 
-# ---- scenarios -------------------------------------------------------------------
+# ---- bucking instructions -------------------------------------------------------------------
 
-.as_scenario <- function(defs, pm, species_map = NULL, warnings = character(0))
+.as_instructions <- function(defs, pm, species_map = NULL, warnings = character(0))
   list(ok = TRUE, defs = defs, pm = pm, errors = character(0), warnings = warnings, species_map = species_map)
 
-# A scenario argument: a scenario list, or the path of a scenario file.
-.scenario_arg <- function(x, what = "scenario") {
-  if (is.character(x) && length(x) == 1L) x <- read_scenario(x)
+# An instructions argument: a list of bucking instructions, or the path of an optBuck file.
+.instructions_arg <- function(x, what = "instructions") {
+  if (is.character(x) && length(x) == 1L) x <- read_instructions(x)
   if (is.list(x) && isFALSE(x$ok)) stop("`", what, "`: ", paste(x$errors, collapse = " "), call. = FALSE)
   if (!is.list(x) || !is.data.frame(x$defs) || !is.data.frame(x$pm))
-    stop("`", what, "` must be a scenario (see read_scenario(), default_scenario()) or the path of a scenario file.",
+    stop("`", what, "` must be bucking instructions (see read_instructions(), default_instructions()) or the path of an optBuck file.",
          call. = FALSE)
   x
 }
 
-.scenario_or_default <- function(x, what = "scenario") if (is.null(x)) default_scenario() else .scenario_arg(x, what)
+.instructions_or_default <- function(x, what = "instructions") if (is.null(x)) default_instructions() else .instructions_arg(x, what)
 
-# A scenario in the form a run takes: a price file (the caller removes it), ProductData and LengthClasses.
-.scenario_run <- function(sc, what = "scenario") {
+# Bucking instructions in the form a run takes: a price file (the caller removes it), ProductData and LengthClasses.
+.instructions_run <- function(sc, what = "instructions") {
   v <- check_price_set(sc$defs, sc$pm)
   if (!isTRUE(v$ok)) stop("`", what, "`: ", paste(v$errors, collapse = " "), call. = FALSE)
   pm <- pm_minimal(sc$pm)
@@ -37,33 +37,31 @@
   list(price_matrix_path = path, products = p$pd, length_classes = p$lc, pm = pm)
 }
 
-#' The default scenario
+#' The default bucking instructions
 #'
-#' A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices). The default assortments (spruce and pine sawlog, pulpwood and waste) with the default price matrices.
+#' The default assortments (spruce and pine sawlog, pulpwood and waste) with the default price matrices.
 #' **The default prices are illustrative.** They make the functions and the app usable without a price
 #' list; they are not a buyer's prices and no result computed with them describes a market. Replace them
-#' with your own ([read_scenario()]) for any real comparison.
+#' with your own ([read_instructions()]) for any real comparison.
 #'
-#' @return A scenario: a list with `ok`, `defs` (the assortment table, one row per assortment; lengths of a
+#' @return Bucking instructions: a list with `ok`, `defs` (the assortment table, one row per assortment; lengths of a
 #'   flat-priced assortment are `MinLength_cm` to `MaxLength_cm`), `pm` (prices, long form: `ProductKey`,
 #'   `LengthClass_dm`, `PriceDiameterClass_cm`, `PriceNOKperM3`, and for assortments with a target
 #'   distribution `Distribution`), `errors`, `warnings` and `species_map` (`NULL`).
 #' @examples
-#' sc <- default_scenario()
+#' sc <- default_instructions()
 #' sc$defs[, c("Name", "Species", "Type", "PriceType")]
 #' head(sc$pm)
 #' @export
-default_scenario <- function() {
+default_instructions <- function() {
   pd <- load_products()
-  .as_scenario(defs_from_products(pd), pm_minimal(load_price_matrix_long()))
+  .as_instructions(defs_from_products(pd), pm_minimal(load_price_matrix_long()))
 }
 
-#' Read a scenario: assortments, lengths, prices and targets
+#' Read bucking instructions: assortments, lengths, prices and targets
 #'
-#' A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices).
-#'
-#' Reads a scenario from
-#' * a scenario spreadsheet (`.xlsx` with a sheet `assortments`, as written by [write_scenario()] and the
+#' Reads bucking instructions from
+#' * an optBuck spreadsheet (`.xlsx` with a sheet `assortments`, as written by [write_instructions()] and the
 #'   app): assortments, lengths, price matrices and target distributions;
 #' * a price file (`.csv`, or `.xlsx` without that sheet): prices only, applied to the assortments of
 #'   `base`. A long file (columns `ProductKey`, `LengthClass_dm`, `PriceDiameterClass_cm`,
@@ -71,63 +69,61 @@ default_scenario <- function() {
 #'   `ProductKey` in the top-left cell) replaces the matrices it holds. The lengths of a matrix-priced
 #'   assortment are the columns of its grid. A price file holds no target distribution;
 #' * a StanForD 2010 harvester file or product instruction (`.hpr`, `.pin`, `.hpr.gz`, `.zip`): products,
-#'   prices and target distributions, as [hpr_scenario()].
+#'   prices and target distributions, as [hpr_instructions()].
 #'
 #' @param path The file.
 #' @param species_map For `.hpr`/`.pin`: named character, species group key -> "spruce", "pine" or "none";
 #'   default: guessed from the group names.
 #' @param manual_ok For `.hpr`/`.pin`: also price the cells marked "Only logs bucked manually allowed".
-#' @param base For a price file: the scenario whose assortments get the prices.
+#' @param base For a price file: the bucking instructions whose assortments get the prices.
 #' @param filename Name of the file (its extension decides how it is read).
-#' @return A scenario (see [default_scenario()]); `ok = FALSE` with `errors` when the file cannot be used.
+#' @return Bucking instructions (see [default_instructions()]); `ok = FALSE` with `errors` when the file cannot be used.
 #' @examples
 #' demo <- function(name) system.file("extdata", "demo", name, package = "optBuck")
-#' a <- read_scenario(demo("scenario_A.xlsx"))
+#' a <- read_instructions(demo("instructions_A.xlsx"))
 #' a$defs[, c("Name", "Species", "PriceType")]
-#' b <- read_scenario(demo("prices_B.xlsx"))     # a price file, applied to the default assortments
+#' b <- read_instructions(demo("prices_B.xlsx"))     # a price file, applied to the default assortments
 #' b$ok
 #' f <- system.file("extdata", "example.hpr", package = "optBuck")
-#' h <- read_scenario(f)                              # the instruction of a harvester file
+#' h <- read_instructions(f)                              # the instruction of a harvester file
 #' h$defs$Name
 #' @export
-read_scenario <- function(path, species_map = NULL, manual_ok = FALSE, base = default_scenario(),
+read_instructions <- function(path, species_map = NULL, manual_ok = FALSE, base = default_instructions(),
                           filename = basename(path)) {
   fail <- function(msg) list(ok = FALSE, errors = msg, warnings = character(0))
   if (!is.character(path) || length(path) != 1L || !file.exists(path)) return(fail("The file does not exist."))
   ext <- tolower(tools::file_ext(filename))
-  if (ext %in% c("hpr", "pin", "gz", "zip")) return(.product_scenario(path, filename, species_map, manual_ok))
+  if (ext %in% c("hpr", "pin", "gz", "zip")) return(.product_instructions(path, filename, species_map, manual_ok))
   if (!ext %in% c("xlsx", "csv", "rds"))
     return(fail(sprintf("Unsupported file type '.%s' (use .xlsx, .csv, .hpr or .pin).", ext)))
   sheets <- if (ext == "xlsx") tryCatch(readxl::excel_sheets(path), error = function(e) character(0))
   if ("assortments" %in% sheets) {
     res <- scenario_import(path)
     if (!isTRUE(res$ok)) return(res)
-    return(.as_scenario(res$defs, res$pm, species_map, res$warnings))
+    return(.as_instructions(res$defs, res$pm, species_map, res$warnings))
   }
-  base <- .scenario_arg(base, "base")
+  base <- .instructions_arg(base, "base")
   res <- upload_price_set(path, filename, base$defs, base$pm)
   if (!isTRUE(res$ok)) return(fail(res$errors))
-  .as_scenario(base$defs, res$pm, if (is.null(species_map)) base$species_map else species_map, res$warnings)
+  .as_instructions(base$defs, res$pm, if (is.null(species_map)) base$species_map else species_map, res$warnings)
 }
 
-#' Write a scenario as a spreadsheet or a product instruction
+#' Write bucking instructions as a spreadsheet or a product instruction
 #'
-#' A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices).
-#'
-#' @param scenario A scenario ([read_scenario()], [default_scenario()], [hpr_scenario()], or the
-#'   `scenario` of [tune_scenario()]).
-#' @param path Output file: `.xlsx` (the scenario spreadsheet: assortments, price grids, target
-#'   distributions; read back with [read_scenario()]) or `.pin` (StanForD 2010 product instruction, as
+#' @param instructions Bucking instructions ([read_instructions()], [default_instructions()], [hpr_instructions()], or the
+#'   `instructions` of [tune_prices()]).
+#' @param path Output file: `.xlsx` (the optBuck spreadsheet: assortments, price grids, target
+#'   distributions; read back with [read_instructions()]) or `.pin` (StanForD 2010 product instruction, as
 #'   [write_pin()]; waste assortments are not written).
 #' @return A list with `ok`, `path`, `errors` and `warnings`.
 #' @examples
-#' sc <- default_scenario()
-#' x <- write_scenario(sc, tempfile(fileext = ".xlsx"))
-#' read_scenario(x$path)$ok
-#' write_scenario(sc, tempfile(fileext = ".pin"))$ok
+#' sc <- default_instructions()
+#' x <- write_instructions(sc, tempfile(fileext = ".xlsx"))
+#' read_instructions(x$path)$ok
+#' write_instructions(sc, tempfile(fileext = ".pin"))$ok
 #' @export
-write_scenario <- function(scenario, path) {
-  sc <- .scenario_arg(scenario)
+write_instructions <- function(instructions, path) {
+  sc <- .instructions_arg(instructions)
   ext <- tolower(tools::file_ext(path))
   if (ext == "xlsx") {
     scenario_export(sc$defs, sc$pm, path)
@@ -138,7 +134,7 @@ write_scenario <- function(scenario, path) {
     return(list(ok = isTRUE(out$ok), path = path, errors = as.character(out$errors),
                 warnings = as.character(out$warnings)))
   }
-  stop("write_scenario() writes .xlsx or .pin files (got '.", ext, "').", call. = FALSE)
+  stop("write_instructions() writes .xlsx or .pin files (got '.", ext, "').", call. = FALSE)
 }
 
 # ---- stems -----------------------------------------------------------------------
@@ -195,7 +191,7 @@ write_scenario <- function(scenario, path) {
   guess
 }
 
-# A job (R/run_bucking.R) for the stems under one run (.scenario_run()) or two (a comparison).
+# A job (R/run_bucking.R) for the stems under one run (.instructions_run()) or two (a comparison).
 .stem_job <- function(s, runs, species_map, workers, cache = TRUE) {
   a <- runs[[1L]]
   b <- if (length(runs) > 1L) runs[[2L]][c("price_matrix_path", "products", "length_classes")]
@@ -220,9 +216,9 @@ write_scenario <- function(scenario, path) {
 
 .instruction <- function(sc, species_map) list(ok = TRUE, defs = sc$defs, pm = sc$pm, species_map = species_map)
 
-# One scenario on the stems: the backend's result, with `instruction`.
+# One set of bucking instructions on the stems: the backend's result, with `instruction`.
 .buck_one <- function(s, sc, species_map, workers, cache = TRUE) {
-  run <- .scenario_run(sc)
+  run <- .instructions_run(sc)
   on.exit(unlink(run$price_matrix_path), add = TRUE)
   job <- .stem_job(s, list(run), species_map, workers, cache)
   res <- finish_job(job, buck_job(job, workers))
@@ -257,8 +253,9 @@ NULL
 #'
 #' @param trees A tree-list file (`.csv`, `.xlsx`), a data.frame with the columns of [read_tree_list()],
 #'   or the result of [read_tree_list()].
-#' @param scenario `NULL` ([default_scenario()], whose prices are illustrative), a scenario, or the path
-#'   of a scenario file.
+#' @param instructions `NULL` ([default_instructions()], whose prices are illustrative), bucking instructions, or the path
+#'   of an optBuck file.
+#' @param scenario Deprecated, use `instructions`.
 #' @param workers Number of workers (default: all but one core; use 1 for none).
 #' @return The result list of the backend (`selected_logs_all`, `tree_summary` with `height_source`,
 #'   `per_m3_summary`, `heights`, `excluded_trees` and more) and `instruction`.
@@ -270,10 +267,11 @@ NULL
 #'                     dbh = c(27, 31), height = c(21, 20))
 #' buck_tree_list(trees, workers = 1)$tree_summary[, c("treid", "total_value_nok")]
 #' @export
-buck_tree_list <- function(trees, scenario = NULL, workers = NULL) {
+buck_tree_list <- function(trees, instructions = NULL, workers = NULL, scenario = NULL) {
+  if (!is.null(scenario)) { .deprecated_arg("scenario", "instructions"); instructions <- scenario }
   s <- .stems_arg(trees)
   if (s$type != "tree_list") stop("buck_tree_list() takes a tree list; see buck_hpr() and buck_nfi().", call. = FALSE)
-  .buck_one(s, .scenario_or_default(scenario), NULL, .workers(workers))
+  .buck_one(s, .instructions_or_default(instructions), NULL, .workers(workers))
 }
 
 # ---- inventory (NFI) trees ---------------------------------------------------------
@@ -360,8 +358,9 @@ print.optbuck_nfi <- function(x, ...) {
 #' Results describe the selected trees only: there are no per-area or stratum estimates.
 #'
 #' @param selection A [select_nfi()] selection.
-#' @param scenario `NULL` ([default_scenario()], whose prices are illustrative), a scenario, or the path
-#'   of a scenario file.
+#' @param instructions `NULL` ([default_instructions()], whose prices are illustrative), bucking instructions, or the path
+#'   of an optBuck file.
+#' @param scenario Deprecated, use `instructions`.
 #' @param workers Number of workers (default: all but one core; use 1 for none).
 #' @param cache `FALSE`: do not use or write the cache; build the profiles of the selected plots in a
 #'   temporary folder (sensible for a few plots).
@@ -372,9 +371,10 @@ print.optbuck_nfi <- function(x, ...) {
 #' r <- buck_nfi(sel, workers = 1, cache = FALSE)
 #' r$per_m3_summary
 #' @export
-buck_nfi <- function(selection = select_nfi(), scenario = NULL, workers = NULL, cache = TRUE) {
+buck_nfi <- function(selection = select_nfi(), instructions = NULL, workers = NULL, cache = TRUE, scenario = NULL) {
+  if (!is.null(scenario)) { .deprecated_arg("scenario", "instructions"); instructions <- scenario }
   if (!inherits(selection, "optbuck_nfi")) stop("`selection` must come from select_nfi().", call. = FALSE)
-  .buck_one(.stems_arg(selection), .scenario_or_default(scenario), NULL, .workers(workers), cache)
+  .buck_one(.stems_arg(selection), .instructions_or_default(instructions), NULL, .workers(workers), cache)
 }
 
 # ---- comparison --------------------------------------------------------------------
@@ -443,15 +443,15 @@ buck_nfi <- function(selection = select_nfi(), scenario = NULL, workers = NULL, 
   out
 }
 
-#' Compare two scenarios on the same stems
+#' Compare two sets of bucking instructions on the same stems
 #'
-#' A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices). Bucks the same stems under scenario A and scenario B (from one pass over the candidate logs, as the
-#' app does) and returns tables of A, B and the difference B - A. Each scenario is valued with its own
+#' Bucks the same stems under bucking instructions A and B (from one pass over the candidate logs, as the
+#' app does) and returns tables of A, B and the difference B - A. Each set is valued with its own
 #' prices, and NOK per m3 uses its own commercial volume. Stem grades of .hpr files are not used.
 #'
 #' @param stems A tree list (`.csv`/`.xlsx` file, data.frame or [read_tree_list()] result), a
 #'   [select_nfi()] selection, or the stems of .hpr files (file paths or a [read_hpr_stems()] result).
-#' @param a,b Scenarios ([read_scenario()], [default_scenario()], [hpr_scenario()]) or scenario files.
+#' @param a,b Bucking instructions ([read_instructions()], [default_instructions()], [hpr_instructions()]) or optBuck files.
 #' @param species_map For .hpr stems: named character, species group key -> "spruce", "pine" or "none";
 #'   default: guessed from the group names.
 #' @param workers Number of workers (default: all but one core; use 1 for none).
@@ -465,23 +465,23 @@ buck_nfi <- function(selection = select_nfi(), scenario = NULL, workers = NULL, 
 #'   * `summary`: logs, total value, NOK per m3, commercial volume, price volume and sawlog share (%):
 #'     `a`, `b`, `diff`, `diff_percent`;
 #'   * `assortments`: logs, price volume, value, contribution to NOK per m3 and volume share per
-#'     assortment (`NA` where a scenario does not have it);
+#'     assortment (`NA` where a set of instructions does not have it);
 #'   * `a`, `b`: the full results of both runs, as from the `buck_*()` functions.
 #' @examples
 #' demo <- function(name) system.file("extdata", "demo", name, package = "optBuck")
-#' x <- compare_scenarios(demo("tree_list_example.csv"),
-#'                        demo("scenario_A.xlsx"), demo("scenario_B.xlsx"), workers = 1)
+#' x <- compare_instructions(demo("tree_list_example.csv"),
+#'                        demo("instructions_A.xlsx"), demo("instructions_B.xlsx"), workers = 1)
 #' x$summary
 #' head(x$stems)
 #' table(x$logs$in_scenario)
 #' x$assortments[, c("ProductKey", "logs_a", "logs_b", "value_nok_diff")]
 #' @export
-compare_scenarios <- function(stems, a, b, species_map = NULL, workers = NULL, cache = TRUE) {
-  a <- .scenario_arg(a, "a"); b <- .scenario_arg(b, "b")
+compare_instructions <- function(stems, a, b, species_map = NULL, workers = NULL, cache = TRUE) {
+  a <- .instructions_arg(a, "a"); b <- .instructions_arg(b, "b")
   s <- .stems_arg(stems)
   smap <- .stem_species_map(s, species_map)
   workers <- .workers(workers)
-  ra <- .scenario_run(a, "a"); rb <- .scenario_run(b, "b")
+  ra <- .instructions_run(a, "a"); rb <- .instructions_run(b, "b")
   on.exit(unlink(c(ra$price_matrix_path, rb$price_matrix_path)), add = TRUE)
   job <- .stem_job(s, list(ra, rb), smap, workers, cache)
   res <- finish_job(job, buck_job(job, workers))
@@ -513,26 +513,26 @@ compare_scenarios <- function(stems, a, b, species_map = NULL, workers = NULL, c
 
 #' Tune sawlog prices towards a target length distribution
 #'
-#' A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices). Changes the prices of sawlog price matrices step by step until the share of logs per length class,
+#' Changes the prices of sawlog price matrices step by step until the share of logs per length class,
 #' within each diameter class, comes closer to the assortment's target distribution, as the app's price
 #' tuning does: a sample of the stems giving about 1,000 logs (seed 1), `max_iter` iterations, the best
 #' iteration's prices rounded to whole NOK and evaluated again on all stems. The degree of fit of a
 #' diameter class is 100 - half the sum of |share - target| (percent); diameter classes with fewer than
 #' 20 logs are not steered. Only prices change; lengths, targets and other assortments do not.
 #'
-#' @param stems As in [compare_scenarios()].
-#' @param scenario The scenario to tune, or a scenario file. `NULL`: the instruction of the .hpr file
-#'   given as `stems`, else [default_scenario()] (illustrative prices, no targets).
+#' @param stems As in [compare_instructions()].
+#' @param instructions The bucking instructions to tune, or an optBuck file. `NULL`: the instruction of the .hpr file
+#'   given as `stems`, else [default_instructions()] (illustrative prices, no targets).
 #' @param assortments ProductKeys or names of the sawlog assortments to tune together. `NULL`: all that
 #'   can be tuned (matrix-priced, at least two lengths and two diameter classes, one price per diameter
 #'   class of the source file, and a target).
-#' @param target "own": the targets of the scenario (from a scenario spreadsheet, .hpr or .pin).
+#' @param target "own": the targets of the instructions (from an optBuck spreadsheet, .hpr or .pin).
 #'   "even" or "longer": replace the targets of the tuned assortments by an even distribution over the
 #'   priced lengths, or one that rises with length (the app's buttons).
 #' @param max_iter Number of iterations.
-#' @param species_map,workers,cache As in [compare_scenarios()].
+#' @param species_map,workers,cache As in [compare_instructions()].
 #' @return A list with
-#'   * `scenario`: the tuned scenario (use it in [compare_scenarios()] or [write_scenario()]);
+#'   * `instructions`: the tuned bucking instructions (use them in [compare_instructions()] or [write_instructions()]);
 #'   * `trace`: one row per iteration: `r`, `fg` (degree of fit), `value_orig` (value of the sample at
 #'     the original prices), volumes and price changes;
 #'   * `best_iter`: the iteration whose prices are used;
@@ -543,21 +543,21 @@ compare_scenarios <- function(stems, a, b, species_map = NULL, workers = NULL, c
 #' @examples
 #' f <- system.file("extdata", "inputs", "test_fixtures",
 #'   "hpr_tuning_synthetic.hpr", package = "optBuck")
-#' t1 <- tune_scenario(f, max_iter = 3, workers = 1)   # the file's instruction and its own targets
+#' t1 <- tune_prices(f, max_iter = 3, workers = 1)   # the file's instruction and its own targets
 #' t1$trace[, c("r", "fg", "value_orig")]
 #' t1$assortments
-#' write_scenario(t1$scenario, tempfile(fileext = ".pin"))$ok
-#' # an even target instead of the file's: tune_scenario(f, target = "even")
+#' write_instructions(t1$instructions, tempfile(fileext = ".pin"))$ok
+#' # an even target instead of the file's: tune_prices(f, target = "even")
 #' @export
-tune_scenario <- function(stems, scenario = NULL, assortments = NULL, target = c("own", "even", "longer"),
+tune_prices <- function(stems, instructions = NULL, assortments = NULL, target = c("own", "even", "longer"),
                           max_iter = 30L, species_map = NULL, workers = NULL, cache = TRUE) {
   target <- match.arg(target)
   if (length(max_iter) != 1L || is.na(max_iter) || max_iter < 1) stop("`max_iter` must be at least 1.", call. = FALSE)
   s <- .stems_arg(stems)
   smap <- .stem_species_map(s, species_map)
-  sc <- if (!is.null(scenario)) .scenario_arg(scenario) else if (!is.null(s$path))
-    .scenario_arg(.product_scenario(s$path, basename(s$path), smap), "stems") else if (s$type == "hpr")
-    stop("Give the `scenario` to tune.", call. = FALSE) else default_scenario()
+  sc <- if (!is.null(instructions)) .instructions_arg(instructions) else if (!is.null(s$path))
+    .instructions_arg(.product_instructions(s$path, basename(s$path), smap), "stems") else if (s$type == "hpr")
+    stop("Give the `instructions` to tune.", call. = FALSE) else default_instructions()
   defs <- sc$defs; pm <- pm_minimal(sc$pm)
   ids <- if (!is.null(assortments)) unique(.assortment_ids(defs, assortments))
   if (target != "own") {
@@ -580,7 +580,7 @@ tune_scenario <- function(stems, scenario = NULL, assortments = NULL, target = c
          call. = FALSE)
   }
   workers <- .workers(workers)
-  run <- .scenario_run(list(defs = defs, pm = pm))
+  run <- .instructions_run(list(defs = defs, pm = pm))
   on.exit(unlink(run$price_matrix_path), add = TRUE)
   job <- .stem_job(s, list(run), smap, workers, cache)
   products <- list(pd = run$products, lc = run$length_classes, pm = pm)
@@ -597,7 +597,7 @@ tune_scenario <- function(stems, scenario = NULL, assortments = NULL, target = c
                        fit_before = field("fg_o"), fit_after = field("fg_t"),
                        price_volume_m3_before = field("vol_o"), price_volume_m3_after = field("vol_t"))
   before <- c(r$orig$value, r$orig$saw_vol); after <- c(r$tuned$value, r$tuned$saw_vol)
-  list(scenario = .as_scenario(defs, new, if (!is.null(smap)) smap else sc$species_map),
+  list(instructions = .as_instructions(defs, new, if (!is.null(smap)) smap else sc$species_map),
        trace = r$trace, best_iter = r$best_iter, assortments = table_,
        totals = data.frame(measure = c("value_at_original_prices_nok", "sawlog_price_volume_m3"),
                            before = before, after = after, diff = after - before),

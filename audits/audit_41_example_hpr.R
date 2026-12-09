@@ -122,7 +122,7 @@ rec("Check 07: bucking_check() works; yield index 0.90-0.95; demand fit for both
 
 # ---- 8 ------------------------------------------------------------------------------------------
 r <- buck_hpr(ex)
-sc <- hpr_scenario(ex)
+sc <- hpr_instructions(ex)
 pm <- pm_minimal(sc$pm); pr <- products_from_defs(sc$defs, pm)
 pp <- tempfile(fileext = ".csv"); pm_export(pm, pp)
 run_grades <- function(use, cut) {
@@ -138,7 +138,7 @@ rec("Check 08: buck_hpr() works; 'Use stem grades' and 'Cut at grade changes' ea
 ids <- tuning_sawlog_status(sc$defs, pm); ids <- ids$product_id[ids$reason == "ok"]
 job <- prepare_hpr_stems_job(st, smap, price_matrix_path = pp, products = pr$pd, length_classes = pr$lc)
 hp <- setNames(lapply(ids, function(k) tuning_hpr_info(sc$defs, pm, k)), ids)
-tn <- tune_prices(job, list(pd = pr$pd, lc = pr$lc, pm = pm), ids, "real", n = length(job$pvs), seed = 1, max_iter = 8,
+tn <- tune_prices_backend(job, list(pd = pr$pd, lc = pr$lc, pm = pm), ids, "real", n = length(job$pvs), seed = 1, max_iter = 8,
                   hpr = hp, early_stop = FALSE)
 fg <- lapply(ids, function(k) tn$by_product[[k]]$fg)
 rec("Check 09: price tuning works on both sawlog products (spruce and pine) and raises the degree of fit",
@@ -148,15 +148,15 @@ rec("Check 09: price tuning works on both sawlog products (spruce and pine) and 
 
 # ---- 10 -----------------------------------------------------------------------------------------
 pin <- tempfile(fileext = ".pin"); w1 <- write_pin(sc, pin)
-back <- hpr_scenario(pin, species_map = c(Spruce = "spruce", Pine = "pine", "EX-GRAN" = "spruce", "EX-FURU" = "pine"))
+back <- hpr_instructions(pin, species_map = c(Spruce = "spruce", Pine = "pine", "EX-GRAN" = "spruce", "EX-FURU" = "pine"))
 price_set <- function(s) { p <- pm_prices(s$pm); sort(paste(p$ProductKey, p$LengthClass_dm, p$PriceDiameterClass_cm, p$PriceNOKperM3)) }
 same_pin <- isTRUE(w1$ok) && isTRUE(back$ok) && identical(price_set(sc), price_set(back))
-out <- tempfile(fileext = ".hpr"); w2 <- write_hpr(r, ex, out, scenario = sc)
+out <- tempfile(fileext = ".hpr"); w2 <- write_hpr(r, ex, out, instructions = sc)
 l2 <- read_hpr_logs(out); h2 <- read_hpr(out)
 n_sel <- nrow(r$selected_logs_all)                      # commercial logs; gaps between them are written as unclassified logs
 commercial <- function(x) x[!grepl("_waste ", x)]       # (the export writes a flat waste price as a one-class matrix)
 same_hpr <- isTRUE(w2$ok) && isTRUE(h2$ok) && sum(!l2$logs$waste) == n_sel && nrow(l2$logs) == n_sel + w2$gap_logs &&
-  identical(commercial(price_set(sc)), commercial(price_set(hpr_scenario(out))))
+  identical(commercial(price_set(sc)), commercial(price_set(hpr_instructions(out))))
 rec("Check 10: .pin and .hpr round trips keep the prices and the simulated logs", ok(same_pin && same_hpr),
     sprintf("pin %s, hpr %s (%d selected logs, %d read back, %d of them gap logs)", same_pin, same_hpr, n_sel, nrow(l2$logs), w2$gap_logs))
 

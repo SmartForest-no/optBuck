@@ -4,16 +4,18 @@
 \alias{buck_tree_list}
 \title{Buck the trees of a tree list}
 \usage{
-buck_tree_list(trees, scenario = NULL, workers = NULL)
+buck_tree_list(trees, instructions = NULL, workers = NULL, scenario = NULL)
 }
 \arguments{
 \item{trees}{A tree-list file (\code{.csv}, \code{.xlsx}), a data.frame with the columns of \code{\link[=read_tree_list]{read_tree_list()}},
 or the result of \code{\link[=read_tree_list]{read_tree_list()}}.}
 
-\item{scenario}{\code{NULL} (\code{\link[=default_scenario]{default_scenario()}}, whose prices are illustrative), a scenario, or the path
-of a scenario file.}
+\item{instructions}{\code{NULL} (\code{\link[=default_instructions]{default_instructions()}}, whose prices are illustrative), bucking instructions, or the path
+of an optBuck file.}
 
 \item{workers}{Number of workers (default: all but one core; use 1 for none).}
+
+\item{scenario}{Deprecated, use \code{instructions}.}
 }
 \value{
 The result list of the backend (\code{selected_logs_all}, \code{tree_summary} with \code{height_source},

@@ -95,3 +95,4 @@ Collate:
     'run_bucking.R'
     'api.R'
     'api_workflows.R'
+    'deprecated.R'

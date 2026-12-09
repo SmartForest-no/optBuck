@@ -3,7 +3,7 @@
 #
 # Purpose : Price-matrix tuning (roadmap 7, session 2): R/helpers_price_tuning.R
 #           (tuning_grid(), apply_grid_prices(), tuning_target(), tally_grid(),
-#           fg_grid(), update_prices(), tune_prices()) and the backend's
+#           fg_grid(), update_prices(), tune_prices_backend()) and the backend's
 #           swap_job_prices() / subset_job_stems().
 #
 # Private data : checks 3-8 read the owner's real .hpr file5 (named in C:/optbuck_private/hpr_files.csv
@@ -22,7 +22,7 @@
 #      on the 43/49/55 dm classes and 0 on 37 dm (430/490/550 and 370 cm)
 #  4.  apply_grid_prices round trip: tuning_grid(apply(grid$price))$price is
 #      identical to grid$price, and unavailable cells are untouched
-#  5.  Determinism: tune_prices (real target, n = 200, seed 1, max_iter 3) twice
+#  5.  Determinism: tune_prices_backend (real target, n = 200, seed 1, max_iter 3) twice
 #      -> identical trace (elapsed time left out) and best_price
 #  6.  Iteration-1 value check: the product's value in the result equals
 #      sum(V * P1) within 0.5 NOK, and value_orig of iteration 1 equals the
@@ -32,7 +32,7 @@
 #      result with a log outside the grid stops with the difference
 #  9.  tuning_sample_size: 10200 stems / 7598 logs -> 1343; 7283 / 1469 -> 4958;
 #      7283 / 800 -> 7283; 100 / 0 -> 100 (and the bounds)
-# 10.  tune_prices on_iter is called exactly max_iter times (early_stop = FALSE)
+# 10.  tune_prices_backend on_iter is called exactly max_iter times (early_stop = FALSE)
 # 11.  tuning_products on file5: spruce 140 Sagtømmer gran listed with has_file_target TRUE,
 #      spruce 154 Kubb (one length class) not listed
 # 15.  Several products at once on file5: spruce 140 Sagtømmer gran with its file target and
@@ -42,7 +42,7 @@
 # 16.  tuning_matrix_view(): the four matrix views of the tuning tab
 # 13.  swap_job_prices keeps the job's stem-grade options: on file5 with both
 #      options TRUE (and FALSE), a 1000-stem sample bucked before and after
-#      swap_job_prices(same products) is identical; a short tune_prices() with
+#      swap_job_prices(same products) is identical; a short tune_prices_backend() with
 #      both options TRUE completes and its iteration 1 value equals a normal
 #      run with grades on for the same sample
 # 12.  tuning_hpr_info (from the hidden FileDiameterClass_mm) gives the same grid (lengths,
@@ -200,10 +200,10 @@ skipped <- function(n, what) rec(sprintf("Check %d: %s", n, what), REVIEW,
                                  "skipped: file5 (see C:/optbuck_private/hpr_files.csv) is not available")
 if (!have5) {
   skipped(3, "targets on file5 spruce 140 Sagtømmer gran"); skipped(4, "apply_grid_prices round trip on file5")
-  skipped(5, "tune_prices determinism on file5"); skipped(6, "iteration-1 value check on file5")
+  skipped(5, "tune_prices_backend determinism on file5"); skipped(6, "iteration-1 value check on file5")
   skipped(7, "tally_grid holds every log (file5)")
   skipped(8, "hidden Distribution column kept by apply_grid_prices (file5)")
-  skipped(10, "tune_prices on_iter (file5)"); skipped(11, "tuning_products (file5)")
+  skipped(10, "tune_prices_backend on_iter (file5)"); skipped(11, "tuning_products (file5)")
   skipped(13, "swap_job_prices keeps the stem-grade options (file5)")
 } else {
   section("Setup: file5 products, grid and the original-price run of all stems")
@@ -258,13 +258,13 @@ if (!have5) {
       ok(ok4), sprintf("%d optBuck rows of the product", sum(!other)))
 
   # ============================================================================
-  section("5. tune_prices determinism")
-  run_tune <- function() tune_prices(job, products, key, "real", n = 200, seed = 1, max_iter = 3, hpr = hpr)
+  section("5. tune_prices_backend determinism")
+  run_tune <- function() tune_prices_backend(job, products, key, "real", n = 200, seed = 1, max_iter = 3, hpr = hpr)
   ta <- run_tune(); tb <- run_tune()
   drop_t <- function(x) x[setdiff(names(x), "elapsed_s")]
   ok5 <- identical(drop_t(ta$trace), drop_t(tb$trace)) && identical(ta$best_price, tb$best_price) &&
     nrow(ta$trace) == 3L && ta$settings$basis == "volume"
-  rec("Check 5: tune_prices twice (real, n = 200, seed 1, max_iter 3) gives an identical trace and best_price",
+  rec("Check 5: tune_prices_backend twice (real, n = 200, seed 1, max_iter 3) gives an identical trace and best_price",
       ok(ok5), sprintf("iterations %d, best iteration %d, FG %s", nrow(ta$trace), ta$best_iter,
                         paste(round(ta$trace$fg, 2), collapse = " -> ")))
 
@@ -307,7 +307,7 @@ if (!have5) {
   # ============================================================================
   section("10. on_iter")
   calls <- list()
-  tn <- tune_prices(job, products, key, "real", n = 200, seed = 1, max_iter = 3, hpr = hpr, early_stop = FALSE,
+  tn <- tune_prices_backend(job, products, key, "real", n = 200, seed = 1, max_iter = 3, hpr = hpr, early_stop = FALSE,
                     on_iter = function(r, m, fg) calls[[length(calls) + 1L]] <<- c(r = r, m = m, fg = fg))
   ok10 <- length(calls) == 3L && identical(vapply(calls, `[[`, 0, "r"), c(1, 2, 3)) &&
     all(vapply(calls, `[[`, 0, "m") == 3) && near(vapply(calls, `[[`, 0, "fg"), tn$trace$fg)
@@ -339,11 +339,11 @@ if (!have5) {
     if (g) job13 <- j13
     rm(j13, js13, r1, r2); invisible(gc())
   }
-  tg <- tune_prices(job13, products, key, "real", n = 200, seed = 1, max_iter = 3, hpr = hpr, early_stop = FALSE)
+  tg <- tune_prices_backend(job13, products, key, "real", n = 200, seed = 1, max_iter = 3, hpr = hpr, early_stop = FALSE)
   js200 <- sample_of(job13, 200L); v200 <- sum(finish_job(js200, buck_job(js200))$tree_summary$total_value_nok)
   ok13 <- all(same13) && nrow(tg$trace) == 3L && abs(tg$trace$value_total[1L] - v200) < 1e-6 &&
     abs(vals[["TRUE"]] - vals[["FALSE"]]) > 1
-  rec("Check 13: swap_job_prices keeps the stem-grade options: sample results identical before and after swapping (grades on and off); tune_prices with grades on runs, iteration 1 equals a normal run with grades on",
+  rec("Check 13: swap_job_prices keeps the stem-grade options: sample results identical before and after swapping (grades on and off); tune_prices_backend with grades on runs, iteration 1 equals a normal run with grades on",
       ok(ok13), sprintf("identical on %s, off %s | sample value grades on %.0f, off %.0f NOK | tune iteration 1 %.3f vs normal run %.3f | FG %s",
                         same13[["TRUE"]], same13[["FALSE"]], vals[["TRUE"]], vals[["FALSE"]], tg$trace$value_total[1L], v200,
                         paste(round(tg$trace$fg, 2), collapse = " -> ")))
@@ -362,7 +362,7 @@ if (!have5) {
     pr15 <- list(pd = products$pd, lc = products$lc, pm = pm15)
     ids15 <- c(key, k148)
     hp15 <- setNames(lapply(ids15, function(k) tuning_hpr_info(defs15, pm15, k)), ids15)
-    t15 <- tune_prices(job, pr15, ids15, "real", n = 1000, seed = 1, max_iter = 3, hpr = hp15, early_stop = FALSE)
+    t15 <- tune_prices_backend(job, pr15, ids15, "real", n = 1000, seed = 1, max_iter = 3, hpr = hp15, early_stop = FALSE)
     cols15 <- paste0("fg_", ids15)
     by15 <- t15$by_product
     changed <- vapply(ids15, function(k) any(abs(by15[[k]]$prices[[3L]] - by15[[k]]$P_first) > 1e-9, na.rm = TRUE), logical(1))

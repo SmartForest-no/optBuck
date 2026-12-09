@@ -266,8 +266,8 @@ rec("Check 07: Waste renamed 'Residue' (type stays waste): per-tree results unch
 # ==============================================================================
 section("08. Scenario file uploaded to B")
 demo <- file.path(root_dir, "inst", "extdata", "demo")
-sa <- scenario_import(file.path(demo, "scenario_A.xlsx"))
-sb <- scenario_import(file.path(demo, "scenario_B.xlsx"))
+sa <- scenario_import(file.path(demo, "instructions_A.xlsx"))
+sb <- scenario_import(file.path(demo, "instructions_B.xlsx"))
 f8 <- tempfile(fileext = ".xlsx"); scenario_export(sb$defs, sb$pm, f8)
 s8 <- scenario_import(f8); unlink(f8)
 exp_saw <- sb$defs$MinTopDiameter_cm[kb(sb$defs) == "spruce_sawlog"]

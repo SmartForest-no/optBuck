@@ -12,7 +12,7 @@
 # Method  : the stems are the ones the Simulator reads (stem_spec()); the job is
 #           prepared like a run's (prepare_job_async(): NFI profiles from the cache,
 #           taperNOR for a tree list, .hpr profiles on a worker); the tuning loop then
-#           runs in this process (tune_prices() is synchronous and uses the workers
+#           runs in this process (tune_prices_backend() is synchronous and uses the workers
 #           for every bucking), so the session is busy while it runs (PLAN.md,
 #           deployment). Seed 1, max_iter = getOption("optbuck.tune_max_iter", 30),
 #           early_stop = FALSE, targets always the assortments' own (R3.2).
