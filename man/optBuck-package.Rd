@@ -9,7 +9,7 @@
 Reads StanForD 2010 harvester production files (.hpr) and product instructions (.pin), finds the
 cutting pattern that gives the highest value for each stem (backward induction on the stem
 profile), compares the harvester's recorded bucking with the best possible one, and offers a Shiny
-app (\code{\link[=run_app]{run_app()}}) for comparing two sets of assortments and prices.
+app (\code{\link[=run_app]{run_app()}}) for comparing two sets of bucking instructions.
 }
 \details{
 The workflows as functions: scenarios (\code{\link[=read_scenario]{read_scenario()}}, \code{\link[=write_scenario]{write_scenario()}}, \code{\link[=default_scenario]{default_scenario()}}),

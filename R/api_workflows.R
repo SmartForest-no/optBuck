@@ -39,7 +39,7 @@
 
 #' The default scenario
 #'
-#' The default assortments (spruce and pine sawlog, pulpwood and waste) with the default price matrices.
+#' A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices). The default assortments (spruce and pine sawlog, pulpwood and waste) with the default price matrices.
 #' **The default prices are illustrative.** They make the functions and the app usable without a price
 #' list; they are not a buyer's prices and no result computed with them describes a market. Replace them
 #' with your own ([read_scenario()]) for any real comparison.
@@ -59,6 +59,8 @@ default_scenario <- function() {
 }
 
 #' Read a scenario: assortments, lengths, prices and targets
+#'
+#' A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices).
 #'
 #' Reads a scenario from
 #' * a scenario spreadsheet (`.xlsx` with a sheet `assortments`, as written by [write_scenario()] and the
@@ -109,6 +111,8 @@ read_scenario <- function(path, species_map = NULL, manual_ok = FALSE, base = de
 }
 
 #' Write a scenario as a spreadsheet or a product instruction
+#'
+#' A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices).
 #'
 #' @param scenario A scenario ([read_scenario()], [default_scenario()], [hpr_scenario()], or the
 #'   `scenario` of [tune_scenario()]).
@@ -441,7 +445,7 @@ buck_nfi <- function(selection = select_nfi(), scenario = NULL, workers = NULL, 
 
 #' Compare two scenarios on the same stems
 #'
-#' Bucks the same stems under scenario A and scenario B (from one pass over the candidate logs, as the
+#' A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices). Bucks the same stems under scenario A and scenario B (from one pass over the candidate logs, as the
 #' app does) and returns tables of A, B and the difference B - A. Each scenario is valued with its own
 #' prices, and NOK per m3 uses its own commercial volume. Stem grades of .hpr files are not used.
 #'
@@ -509,7 +513,7 @@ compare_scenarios <- function(stems, a, b, species_map = NULL, workers = NULL, c
 
 #' Tune sawlog prices towards a target length distribution
 #'
-#' Changes the prices of sawlog price matrices step by step until the share of logs per length class,
+#' A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices). Changes the prices of sawlog price matrices step by step until the share of logs per length class,
 #' within each diameter class, comes closer to the assortment's target distribution, as the app's price
 #' tuning does: a sample of the stems giving about 1,000 logs (seed 1), `max_iter` iterations, the best
 #' iteration's prices rounded to whole NOK and evaluated again on all stems. The degree of fit of a

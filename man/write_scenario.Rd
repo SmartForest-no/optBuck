@@ -18,7 +18,7 @@ distributions; read back with \code{\link[=read_scenario]{read_scenario()}}) or 
 A list with \code{ok}, \code{path}, \code{errors} and \code{warnings}.
 }
 \description{
-Write a scenario as a spreadsheet or a product instruction
+A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices).
 }
 \examples{
 sc <- default_scenario()

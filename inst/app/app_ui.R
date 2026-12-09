@@ -5,7 +5,7 @@
 #           Not named ui.R: Shiny/shinytest2 reject ui.R/server.R next to app.R.
 #
 # Layout  : bslib page_navbar (Bootstrap 5) with five numbered tabs (1 Stems,
-#           2 Assortment specifications and prices with Scenario A and B,
+#           2 Bucking instructions with Scenario A and B,
 #           3 Simulator, 4 Price tuning, 5 Bucking analysis) and Help. Styling is in www/optbuck.css and theme.R;
 #           no inline colours here. The app shows the name "optBuck".
 #
@@ -14,7 +14,7 @@
 #           browser switches language without a reload (www/optbuck.js), and
 #           the server re-renders its outputs in the chosen language.
 
-# ---- 2 Assortment specifications and prices --------------------------------------------------------
+# ---- 2 Bucking instructions --------------------------------------------------------
 
 # One scenario column, one connected flow (layout-and-figures): the
 # assortment table (click a row to select it; the selection is shared by A

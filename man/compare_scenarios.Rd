@@ -42,7 +42,7 @@ assortment (\code{NA} where a scenario does not have it);
 }
 }
 \description{
-Bucks the same stems under scenario A and scenario B (from one pass over the candidate logs, as the
+A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices). Bucks the same stems under scenario A and scenario B (from one pass over the candidate logs, as the
 app does) and returns tables of A, B and the difference B - A. Each scenario is valued with its own
 prices, and NOK per m3 uses its own commercial volume. Stem grades of .hpr files are not used.
 }

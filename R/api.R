@@ -10,7 +10,7 @@
 #' Reads StanForD 2010 harvester production files (.hpr) and product instructions (.pin), finds the
 #' cutting pattern that gives the highest value for each stem (backward induction on the stem
 #' profile), compares the harvester's recorded bucking with the best possible one, and offers a Shiny
-#' app ([run_app()]) for comparing two sets of assortments and prices.
+#' app ([run_app()]) for comparing two sets of bucking instructions.
 #'
 #' The workflows as functions: scenarios ([read_scenario()], [write_scenario()], [default_scenario()]),
 #' bucking ([buck_stem()], [buck_tree_list()], [buck_nfi()], [buck_hpr()]), comparison of two scenarios
@@ -28,9 +28,9 @@
 
 #' Start the optBuck app
 #'
-#' Opens the app (five tabs: stems, assortments and prices, simulator, price tuning, bucking analysis).
+#' Opens the app (five tabs: stems, bucking instructions, simulator, price tuning, bucking analysis).
 #' The packages the app needs are installed with optBuck (`Imports`); NFI stem profiles are built on
-#' first use of the built-in NFI source (about 3 minutes, once). Both scenarios start with the standard
+#' first use of the built-in NFI source (about 3 minutes, once). Bucking instructions A and B start with the standard
 #' assortments, whose default price matrices are illustrative.
 #'
 #' @param launch.browser Passed to [shiny::runApp()].

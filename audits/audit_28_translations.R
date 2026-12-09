@@ -350,7 +350,7 @@ xl_ok <- identical(sh_en[length(sh_en)], "long") && identical(sh_no[length(sh_no
   "Total" %in% names(s1_en) && "Totalt" %in% names(s1_no) && "Diameter (cm)" %in% names(s1_en) &&
   isTRUE(all.equal(unname(s1_en[num_cols]), unname(s1_no[match(tr_value(num_cols, "no"), names(s1_no))]))) &&
   any(grepl("Stokker", s1_no[[1]])) &&
-  identical(names(readxl::read_excel(x_no, "liste"))[1:3], c("Scenario", "Sortiment", "Type"))
+  identical(names(readxl::read_excel(x_no, "liste"))[1:3], c("Instruks", "Sortiment", "Type"))
 ok6 <- en_same6 && no_ok6 && xl_ok
 rec("Check 06: downloads: English CSV as write.csv; Norsk CSV with ';', decimal comma and BOM reads back; tally xlsx in both languages",
     ok(ok6), sprintf("English CSV identical %s | Norsk CSV %s | xlsx sheets en '%s' / no '%s', headers and numbers %s",

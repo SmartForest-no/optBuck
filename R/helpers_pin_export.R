@@ -51,7 +51,7 @@ PIN_COUNTRY_CODE <- "578"
 pin_export_scenario <- function(defs, pm, path) {
   fail <- function(msg) { if (file.exists(path)) unlink(path); list(ok = FALSE, errors = msg) }
   defs <- defs[as.character(defs$Type) != "waste", , drop = FALSE]
-  if (nrow(defs) == 0L) return(fail("The scenario has no assortments to export (waste is not exported)."))
+  if (nrow(defs) == 0L) return(fail("The bucking instructions have no assortments to export (waste is not exported)."))
   rownames(defs) <- NULL
   now <- .pin_time()
   prod <- tryCatch(hpr_export_products(defs, pm, orig = list(), groups = NULL, used_keys = character(0),
