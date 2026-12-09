@@ -32,7 +32,7 @@ A list with
 \item \code{stems}: one row per stem: logs, value, price volume, commercial volume and NOK per m3 as \verb{_a},
 \verb{_b} and \verb{_diff}; \code{pattern_differs} (the logs differ) and \code{changed} (they differ and value or
 volume by assortment type differs: ties of equal value are not changes);
-\item \code{logs}: one row per log of A or B (\code{in_scenario}: "both", "A only", "B only"; a log is the same
+\item \code{logs}: one row per log of A or B (\code{instructions}: "both", "A only", "B only"; a log is the same
 when stem, start, stop and assortment are), value and volumes as \verb{_a}, \verb{_b}, \verb{_diff};
 \item \code{summary}: logs, total value, NOK per m3, commercial volume, price volume and sawlog share (\%):
 \code{a}, \code{b}, \code{diff}, \code{diff_percent};
@@ -52,6 +52,6 @@ x <- compare_instructions(demo("tree_list_example.csv"),
                        demo("instructions_A.xlsx"), demo("instructions_B.xlsx"), workers = 1)
 x$summary
 head(x$stems)
-table(x$logs$in_scenario)
+table(x$logs$instructions)
 x$assortments[, c("ProductKey", "logs_a", "logs_b", "value_nok_diff")]
 }

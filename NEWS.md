@@ -1,4 +1,4 @@
-# optBuck (development version)
+# optBuck 0.4.1.9000
 
 ## Renamed: "scenario" is now "bucking instructions"
 
@@ -22,8 +22,9 @@ The app already says "bucking instructions" (Norwegian: "apteringsinstruks"). Th
   `tune_scenario()` also still returns its result as `$scenario`. Calls that name the old argument
   (`scenario = `) in `buck_stem()`, `buck_tree_list()`, `buck_nfi()`, `buck_hpr()`, `write_pin()` and
   `write_hpr()` still work with a warning. The aliases will be removed in a later release.
-* Not renamed: the column `in_scenario` of `compare_instructions()$logs`, and the file format of the
-  spreadsheets (sheet names are unchanged, so older files still read).
+* The column `in_scenario` of `compare_instructions()$logs` is now `instructions`; the values are unchanged
+  ("A only", "B only", "both").
+* The file format of the spreadsheets is unchanged (sheet names are unchanged, so older files still read).
 
 ## Other changes
 

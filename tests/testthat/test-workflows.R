@@ -90,10 +90,10 @@ test_that("two scenarios are compared on tree lists, inventory trees and .hpr st
     expect_equal(sum(x$logs[[paste0(col, "_b")]]), sum(x$b$selected_logs_all[[col]]))
     expect_equal(x$stems[[paste0(col, "_diff")]], x$stems[[paste0(col, "_b")]] - x$stems[[paste0(col, "_a")]])
   }
-  expect_equal(sum(x$logs$in_scenario != "B only"), nrow(x$a$selected_logs_all))
+  expect_equal(sum(x$logs$instructions != "B only"), nrow(x$a$selected_logs_all))
   expect_equal(x$summary$diff[x$summary$measure == "value"], sum(x$logs$value_nok_diff))
   same <- compare_instructions(f, default_instructions(), default_instructions(), workers = 1)
-  expect_true(all(same$logs$in_scenario == "both"))
+  expect_true(all(same$logs$instructions == "both"))
   expect_true(all(same$stems$value_nok_diff == 0 & !same$stems$changed))
   n <- compare_instructions(select_nfi("pine", development_class = 5, site_index = 11, n_plots = 2),
                          default_instructions(), demo("instructions_B.xlsx"), workers = 1, cache = FALSE)

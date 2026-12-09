@@ -414,11 +414,11 @@ buck_nfi <- function(selection = select_nfi(), instructions = NULL, workers = NU
   id <- c("plot_id_github", "treid", "species_group", "StartPos", "StopPos", "LogLength", "ProductKey", "ProductType")
   head_ <- l1[i1, id, drop = FALSE]
   head_[is.na(i1), ] <- l2[i2[is.na(i1)], id, drop = FALSE]
-  out <- cbind(head_, in_scenario = ifelse(is.na(i1), "B only", ifelse(is.na(i2), "A only", "both")),
+  out <- cbind(head_, instructions = ifelse(is.na(i1), "B only", ifelse(is.na(i2), "A only", "both")),
                .ab_columns(l1, l2, i1, i2, c(value_nok = "value_nok", price_volume_m3 = "price_volume_m3",
                                              commercial_volume_m3 = "commercial_volume_m3")),
                row.names = NULL)
-  out <- out[order(out$plot_id_github, out$treid, out$StartPos, out$in_scenario, method = "radix"), , drop = FALSE]
+  out <- out[order(out$plot_id_github, out$treid, out$StartPos, out$instructions, method = "radix"), , drop = FALSE]
   rownames(out) <- NULL
   out
 }
@@ -460,7 +460,7 @@ buck_nfi <- function(selection = select_nfi(), instructions = NULL, workers = NU
 #'   * `stems`: one row per stem: logs, value, price volume, commercial volume and NOK per m3 as `_a`,
 #'     `_b` and `_diff`; `pattern_differs` (the logs differ) and `changed` (they differ and value or
 #'     volume by assortment type differs: ties of equal value are not changes);
-#'   * `logs`: one row per log of A or B (`in_scenario`: "both", "A only", "B only"; a log is the same
+#'   * `logs`: one row per log of A or B (`instructions`: "both", "A only", "B only"; a log is the same
 #'     when stem, start, stop and assortment are), value and volumes as `_a`, `_b`, `_diff`;
 #'   * `summary`: logs, total value, NOK per m3, commercial volume, price volume and sawlog share (%):
 #'     `a`, `b`, `diff`, `diff_percent`;
@@ -473,7 +473,7 @@ buck_nfi <- function(selection = select_nfi(), instructions = NULL, workers = NU
 #'                        demo("instructions_A.xlsx"), demo("instructions_B.xlsx"), workers = 1)
 #' x$summary
 #' head(x$stems)
-#' table(x$logs$in_scenario)
+#' table(x$logs$instructions)
 #' x$assortments[, c("ProductKey", "logs_a", "logs_b", "value_nok_diff")]
 #' @export
 compare_instructions <- function(stems, a, b, species_map = NULL, workers = NULL, cache = TRUE) {
