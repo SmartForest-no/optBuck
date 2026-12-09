@@ -584,7 +584,7 @@ scenarios_differ <- function(defs_a, pm_a, defs_b, pm_b, opts_a = NULL, opts_b =
 # @return list(defs, pm): the target scenario after the copy.
 copy_assortment <- function(from_defs, from_pm, to_defs, to_pm, key) {
   i <- match(key, assortment_table_keys(from_defs))
-  if (is.na(i)) stop("Assortment ", key, " is not in the scenario copied from.")
+  if (is.na(i)) stop("Assortment ", key, " is not in the bucking instructions copied from.")
   j <- match(key, assortment_table_keys(to_defs))
   if (is.na(j)) to_defs <- rbind(to_defs, from_defs[i, , drop = FALSE])
   else to_defs[j, ] <- from_defs[i, ]
@@ -917,7 +917,7 @@ upload_price_set <- function(path, filename, defs, pm) {
   }
   unknown <- setdiff(unique(as.character(up$long$ProductKey)), keys)
   if (length(unknown) > 0L) {
-    out$errors <- sprintf("Not in this scenario: %s (add the assortment first).",
+    out$errors <- sprintf("Not in these bucking instructions: %s (add the assortment first).",
                           paste(unknown, collapse = ", "))
     return(out)
   }

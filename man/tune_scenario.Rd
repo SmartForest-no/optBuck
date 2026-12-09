@@ -47,7 +47,7 @@ the original prices), volumes and price changes;
 }
 }
 \description{
-Changes the prices of sawlog price matrices step by step until the share of logs per length class,
+A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices). Changes the prices of sawlog price matrices step by step until the share of logs per length class,
 within each diameter class, comes closer to the assortment's target distribution, as the app's price
 tuning does: a sample of the stems giving about 1,000 logs (seed 1), \code{max_iter} iterations, the best
 iteration's prices rounded to whole NOK and evaluated again on all stems. The degree of fit of a

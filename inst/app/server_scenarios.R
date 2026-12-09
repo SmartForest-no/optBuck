@@ -1,6 +1,6 @@
 # app/server_scenarios.R
 #
-# Purpose : The "2 Assortment specifications and prices" tab (Phase 4d): Scenario A and
+# Purpose : The "2 Bucking instructions" tab (Phase 4d): Scenario A and
 #           Scenario B, each with its own assortment table and price matrices.
 #           Called from server() in app_server.R; returns the reactives the
 #           runs need.
@@ -567,7 +567,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   # names); only the file names follow the language.
   for (side in c("A", "B")) local({
     side <- side; s <- low(side)
-    output[[paste0("scen_title_", s)]] <- renderUI(L("scenario_x", scen_name(side)))
+    output[[paste0("scen_title_", s)]] <- renderUI(L("scenario_x_title", scen_name(side)))
     output[[paste0("dl_scen_", s)]] <- downloadHandler(
       filename = function() L("file_scenario", side),
       content  = function(file) scenario_export(defs(side), prices(side), file))

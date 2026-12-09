@@ -39,7 +39,7 @@
 #           count_eligible_plots() matches a direct filter; a plot with
 #           missing altitude (synthetic) counts at the full range only
 #  5.  AppDriver$new("app") starts without error (load timeout 60 s)
-#  6.  Layout: three tabs, "Assortment specifications and prices" first and open, then
+#  6.  Layout: three tabs, "Bucking instructions" first and open, then
 #      "Simulator"; no Home, tree-source tiles, AVAILABLE/PLANNED labels or
 #      release footer; no striped bar (removed in the restyle, option 3
 #      "Combination"); the look's main colours, read from the browser: light grey
@@ -757,7 +757,7 @@ if (!browser_ok) {
     brand <- js(app, "document.querySelector('.navbar-brand').textContent.trim()")
     labels6 <- js(app, "Array.from(document.querySelectorAll('label, .control-label')).map(function(e){ return e.textContent; }).join(' | ')")
     texts6 <- paste(body0, labels6)
-    intro6 <- grepl("Define two scenarios with assortments and prices. optBuck finds the optimal bucking",
+    intro6 <- grepl("Define two sets of bucking instructions with assortments and prices. optBuck finds the optimal bucking",
                     body0, fixed = TRUE)
     # The logo measured in the browser: height, the brand icon's height, the
     # navbar's height and whether logo and brand sit on one line.
@@ -785,7 +785,7 @@ if (!browser_ok) {
     # collapsed menu or at most icon height).
     narrow_ok <- length(g700) == 7L && isTRUE(gi(g700, 4) <= 80L) && isTRUE(gi(g700, 2) <= 26L)
     logo6 <- if (length(g1920) == 7L) gi(g1920, 2) else 0L
-    ok6 <- identical(tabs, "1 Stems|2 Assortment specifications and prices|3 Simulator|4 Price tuning|5 Bucking analysis|Help") &&
+    ok6 <- identical(tabs, "1 Stems|2 Bucking instructions|3 Simulator|4 Price tuning|5 Bucking analysis|Help") &&
       identical(active, "1 Stems") && identical(n_old, 0L) &&
       !grepl("AVAILABLE|PLANNED|Release ", body0) && !grepl("\\bHome\\b", body0) &&
       identical(stripe, 0L) && look_ok && grepl("optBuck", title, fixed = TRUE) && identical(brand, "optBuck") &&
@@ -923,7 +923,7 @@ if (!browser_ok) {
     ok10 <- !nzchar(paste0(e10b, e10c)) && grid_b10 && flat_a10 &&
       identical(head10, "Spruce pulpwood|Spruce pulpwood") &&
       isTRUE(diff_a10 >= 1L) && isTRUE(diff_b10 >= 1L) && identical(marks10, 0L) &&
-      grepl("equal to Scenario A", msg10, fixed = TRUE)
+      grepl("equal to bucking instructions A", msg10, fixed = TRUE)
     rec(browser_checks[6], if (ok10) PASS else FAIL,
         sprintf("panels '%s': B shows a matrix grid %s, A the flat price field %s | highlighted cells A %s, B %s | after Make assortment equal to A: %s marks, '%s'%s",
                 head10, grid_b10, flat_a10, diff_a10, diff_b10, marks10, trimws(msg10),
@@ -1079,9 +1079,9 @@ if (!browser_ok) {
       t <- read_tally_csv(app)
       n <- n_tbl_rows(app, "tbl_tally")
       vol_logs <- if (is.null(logs_csv)) NA else
-        sum(logs_csv[logs_csv$Scenario == "A", "Commercial volume u.b. (m³)"])
-      vol_tally <- if (is.null(t)) NA else sum(t[t$Scenario == "A", "Volume (m3 u.b.)"])
-      list(rows = n, scen = if (is.null(t)) "" else paste(unique(t$Scenario), collapse = "/"),
+        sum(logs_csv[logs_csv$Instructions == "A", "Commercial volume u.b. (m³)"])
+      vol_tally <- if (is.null(t)) NA else sum(t[t$Instructions == "A", "Volume (m3 u.b.)"])
+      list(rows = n, scen = if (is.null(t)) "" else paste(unique(t$Instructions), collapse = "/"),
            vol_logs = vol_logs, vol_tally = vol_tally,
            ok = isTRUE(n >= 2L) && isTRUE(abs(vol_logs - vol_tally) < 0.01))
     }
@@ -1093,17 +1093,17 @@ if (!browser_ok) {
                              "#tbl_selected_logs [aria-sort], #tbl_selected_logs_sort, #tbl_selected_logs_next').length"))
     csv14 <- read_logs_csv(app)
     ok14 <- !nzchar(e14) && !is.na(n_logs) && identical(n_rows14, min(20L, n_logs)) &&
-      grepl("Scenario A", note14, fixed = TRUE) && identical(ctrl14, 0L) &&
-      grepl("A and B are identical. Change scenario B to compare.", txt(app, "#same_ab_note"), fixed = TRUE) &&
+      grepl("Bucking instructions A", note14, fixed = TRUE) && identical(ctrl14, 0L) &&
+      grepl("A and B are identical. Change bucking instructions B to compare.", txt(app, "#same_ab_note"), fixed = TRUE) &&
       all(c("Plot", "StartPos", "StopPos", "Assortment") %in% h14) &&
       !any(grepl("_", h14, fixed = TRUE)) && !any(c("ProductType", "ProductKey") %in% h14) &&
       isTRUE(js(app, "document.getElementById('dl_hpr_ui') === null && document.getElementById('dl_hpr_a').classList.contains('disabled')")) &&   # NFI run: no .hpr button in tab 3; the one in tab 2 is greyed out
-      !is.null(csv14) && identical(nrow(csv14), n_logs) && identical(unique(csv14$Scenario), "A") &&
-      all(c("Scenario", "Plot", "StartPos", "StopPos") %in% names(csv14))
+      !is.null(csv14) && identical(nrow(csv14), n_logs) && identical(unique(csv14$Instructions), "A") &&
+      all(c("Instructions", "Plot", "StartPos", "StopPos") %in% names(csv14))
     rec(browser_checks[10], if (ok14) PASS else FAIL,
         sprintf("label: '%s' | preview rows: %s | sorting/paging controls: %s | logs in run: %s | CSV rows %s, scenarios %s | headers: %s | note: %s | hpr btn: %s%s",
                 trimws(note14), n_rows14, ctrl14, n_logs, if (is.null(csv14)) NA else nrow(csv14),
-                if (is.null(csv14)) "" else paste(unique(csv14$Scenario), collapse = "/"), hdr14, trimws(txt(app, "#same_ab_note")), js(app, "(document.getElementById('dl_hpr_a')||{className:'none'}).className"), err_txt(e14)))
+                if (is.null(csv14)) "" else paste(unique(csv14$Instructions), collapse = "/"), hdr14, trimws(txt(app, "#same_ab_note")), js(app, "(document.getElementById('dl_hpr_a')||{className:'none'}).className"), err_txt(e14)))
     # 15. Trees and Products tabs after a single run (results restructure,
     # 2026-10-23): figures, the paged trees table (all trees), a row click
     # draws the cutting pattern (A only), the CSVs; Products: the merged
@@ -1149,8 +1149,8 @@ if (!browser_ok) {
       grepl(sprintf("of %s", format(n_trees_run, big.mark = ",")), pager15, fixed = TRUE) &&
       !grepl("Status", hdr15, fixed = TRUE) && grepl("Logs", hdr15, fixed = TRUE) &&
       grepl("Value (NOK)", hdr15, fixed = TRUE) && !grepl("Value A", hdr15, fixed = TRUE) &&
-      !is.null(csv15) && identical(nrow(csv15), n_trees_run) && identical(unique(csv15$Scenario), "A") &&
-      !"Status" %in% names(csv15) && fig_ok(stem15) && !grepl("Scenario A and B", note15, fixed = TRUE) &&
+      !is.null(csv15) && identical(nrow(csv15), n_trees_run) && identical(unique(csv15$Instructions), "A") &&
+      !"Status" %in% names(csv15) && fig_ok(stem15) && !grepl("bucking instructions A and B", note15, fixed = TRUE) &&
       identical(removed15, 0L) && length(per_ha_hits) == 0L && !is.null(dbh15) &&
       identical(as.integer(sum(dbh15$Trees[dbh15$`DBH class (cm)` == "All"])), n_trees_run) &&
       identical(hdr15p, "Assortment|Logs|Price volume (m³)|Value (NOK)|NOK per m³ (contribution)|Volume share (%)") &&
@@ -1159,7 +1159,7 @@ if (!browser_ok) {
         sprintf("Trees: figures %s | table rows %s (pager '%s', run %s trees) | headers: %s | CSV rows %s, scenarios %s | row click: stem figure %s, note '%s' | removed outputs present: %s | per-ha text hits: %d | DBH CSV trees %s | Products: headers '%s', type rows %s, contribution figure %s, value change shown '%s'%s",
                 c27$trees1, n_trees_rows, trimws(pager15), n_trees_run, hdr15,
                 if (is.null(csv15)) NA else nrow(csv15),
-                if (is.null(csv15)) "" else paste(unique(csv15$Scenario), collapse = "/"),
+                if (is.null(csv15)) "" else paste(unique(csv15$Instructions), collapse = "/"),
                 stem15, trimws(note15), removed15, length(per_ha_hits),
                 if (is.null(dbh15)) NA else sum(dbh15$Trees[dbh15$`DBH class (cm)` == "All"]),
                 hdr15p, n_type15, fig15p, trimws(cmp15p), err_txt(e15, e15b)))
@@ -1212,10 +1212,10 @@ if (!browser_ok) {
     rows16 <- strsplit(strsplit(or_default(trow16, ""), "|", fixed = TRUE)[[1L]], ";", fixed = TRUE)
     num16 <- function(x) as.numeric(gsub("[^0-9.-]", "", gsub("−", "-", x)))
     vrow16 <- Filter(function(x) identical(x[1L], "Total value (NOK)"), rows16)
-    sent_amt16 <- suppressWarnings(as.numeric(gsub("[^0-9]", "", sub("^Scenario B gives ([0-9,]+) NOK.*$", "\\1", sent16))))
+    sent_amt16 <- suppressWarnings(as.numeric(gsub("[^0-9]", "", sub("^Bucking instructions B give ([0-9,]+) NOK.*$", "\\1", sent16))))
     sum_cmp16 <- identical(thdr16, "|A|B|Difference (B − A)|Difference (%)") && length(rows16) == 5L &&
       identical(vapply(rows16, `[`, "", 1L), c("Total value (NOK)", "NOK per m³", "Commercial volume (m³ u.b.)", "Price volume (m³)", "Sawlog share (%)")) &&
-      length(vrow16) == 1L && grepl("^Scenario B gives (the same value as|[0-9,]+ NOK \\([0-9.]+ %\\) (higher|lower) value than) scenario A for these stems\\.$", sent16) &&
+      length(vrow16) == 1L && grepl("^Bucking instructions B give (the same value as|[0-9,]+ NOK \\([0-9.]+ %\\) (higher|lower) value than) bucking instructions A for these stems\\.$", sent16) &&
       (grepl("same value", sent16, fixed = TRUE) || isTRUE(abs(num16(vrow16[[1L]][4L])) - sent_amt16 <= 1)) &&
       identical(fig16, 1L)
     csv16 <- read_logs_csv(app)
@@ -1276,7 +1276,7 @@ if (!browser_ok) {
                           "NOK per m³ change (contribution)", "Volume share A (%)", "Volume share B (%)"), collapse = "|")
     ch16 <- c16$change[!is.na(c16$change)]
     ok16b <- grepl("Value A (NOK)|Value B (NOK)|Change (NOK)", c16$hdr, fixed = TRUE) &&
-      length(ch16) >= 2L && !is.unsorted(rev(ch16)) && grepl("Scenario A and B", c16$note, fixed = TRUE) &&
+      length(ch16) >= 2L && !is.unsorted(rev(ch16)) && grepl("bucking instructions A and B", c16$note, fixed = TRUE) &&
       isTRUE(c16$changed_csv >= 1L) && identical(c16$prod_hdr, exp_prod16) && fig_ok(c16$delta_fig) &&
       fig_ok(c16$contrib_fig) &&
       all(c("Logs A", "Logs B", "Logs change", "Price volume A (m³)", "Price volume change (m³)",
@@ -1289,15 +1289,15 @@ if (!browser_ok) {
       grepl("^[0-9,]+$", pat_txt) && isTRUE(c16$cards_ok) &&
       isTRUE(stem_img >= 1L) && identical(nerr16, 0L) && identical(sum16, exp16) &&
       !nzchar(paste0(e16d, e16e)) && !nzchar(or_default(grid16, "")) && isTRUE(sum_cmp16) &&
-      !is.null(csv16) && identical(sort(unique(csv16$Scenario)), c("A", "B")) &&
-      all(table(csv16$Scenario) > 0) &&
-      !is.null(tcsv16) && identical(sort(unique(tcsv16$Scenario)), c("A", "B")) &&
-      identical(sum(tcsv16$Scenario == "A"), sum(tcsv16$Scenario == "B"))
+      !is.null(csv16) && identical(sort(unique(csv16$Instructions)), c("A", "B")) &&
+      all(table(csv16$Instructions) > 0) &&
+      !is.null(tcsv16) && identical(sort(unique(tcsv16$Instructions)), c("A", "B")) &&
+      identical(sum(tcsv16$Instructions == "A"), sum(tcsv16$Instructions == "B"))
     rec(browser_checks[12], if (ok16) PASS else FAIL,
         sprintf("summary: '%s' (cards one-line label:height %s) | grid columns per scenario: %s | logs CSV: %s | trees CSV: %s | highlighted cells B %s, A %s; cells differing in B's download: %s | upload: '%s' | comparison tab: %s, tabs '%s' | changed pattern: '%s' | stem diagram: %s | trees: headers %s, sorted by change %s (%d rows), note '%s', changed-trees CSV %s rows | products: headers '%s', value change figure %s, CSV columns %d | error notifications: %s%s",
                 paste0(sum16, ' [', thdr16, ' ~ ', trow16, ' ~ ', sent16, ' ~ fig ', fig16, ']'), c16$cards, grid16,
-                if (is.null(csv16)) "none" else paste(sprintf("%s %d", names(table(csv16$Scenario)), table(csv16$Scenario)), collapse = ", "),
-                if (is.null(tcsv16)) "none" else paste(sprintf("%s %d", names(table(tcsv16$Scenario)), table(tcsv16$Scenario)), collapse = ", "),
+                if (is.null(csv16)) "none" else paste(sprintf("%s %d", names(table(csv16$Instructions)), table(csv16$Instructions)), collapse = ", "),
+                if (is.null(tcsv16)) "none" else paste(sprintf("%s %d", names(table(tcsv16$Instructions)), table(tcsv16$Instructions)), collapse = ", "),
                 n_hl, n_hl_a, n_diff16, substr(trimws(msg16), 1, 100), cmp_tab16, tabs16,
                 trimws(pat_txt), isTRUE(stem_img >= 1L), substr(or_default(c16$hdr, ""), 1, 120),
                 length(ch16) >= 2L && !is.unsorted(rev(ch16)), length(ch16), trimws(c16$note), c16$changed_csv,
@@ -1581,7 +1581,7 @@ if (!browser_ok) {
       identical(n24$rows_a, "Sawlog Spruce|Pulpwood Spruce|Waste Spruce|Sawlog Pine|Pulpwood Pine|Waste Pine") &&
       identical(n24$rows_b, "Sawlog Spruce|Pulpwood Spruce|Waste Spruce|Poles Spruce|Sawlog Pine|Waste Pine") &&
       grepl("Spruce Poles", prod24, fixed = TRUE) &&
-      grepl("Value A", prod24, fixed = TRUE) && grepl("Spruce sawlog is equal to Scenario B", msg24, fixed = TRUE) &&
+      grepl("Value A", prod24, fixed = TRUE) && grepl("Spruce sawlog is equal to bucking instructions B", msg24, fixed = TRUE) &&
       identical(n24$end, 0L) && identical(n_err_notif(app), 0L)
     rec(browser_checks[20], if (ok24) PASS else FAIL,
         sprintf("rows A: %s | rows B: %s | start marks %s | B rule highlighted: A %s, B %s | B-only row highlighted (expected 0): %s (A rows %s) | struck rows %s | compared %s, poles in products %s | Make assortment equal to B (spruce sawlog): '%s' | after Scenario A downloaded and uploaded to B: %s marks%s",
@@ -1626,10 +1626,10 @@ if (!browser_ok) {
     same_scen <- function(x, y) !is.null(x) && !is.null(y) && isTRUE(all.equal(x$defs, y$defs, check.attributes = FALSE)) &&
       isTRUE(all.equal(pm_minimal(x$pm), pm_minimal(y$pm), check.attributes = FALSE))
     ok32 <- !nzchar(e32) && identical(trimws(c32$btn_a), "Copy from B") && identical(trimws(c32$btn_b), "Copy from A") &&
-      grepl("Copy Scenario A to Scenario B", c32$title, fixed = TRUE) &&
-      grepl("All assortments and prices in Scenario B are replaced by those of Scenario A.", c32$body, fixed = TRUE) &&
+      grepl("Copy bucking instructions A to B", c32$title, fixed = TRUE) &&
+      grepl("All assortments and prices in bucking instructions B are replaced by those of bucking instructions A.", c32$body, fixed = TRUE) &&
       same_scen(c32$before, c32$after_cancel) && !same_scen(c32$before, c32$a) &&
-      same_scen(c32$a, c32$b) && grepl("Scenario B is now a copy of Scenario A.", c32$msg, fixed = TRUE) &&
+      same_scen(c32$a, c32$b) && grepl("Bucking instructions B are now a copy of bucking instructions A.", c32$msg, fixed = TRUE) &&
       identical(c32$marks, 0L) && identical(n_err_notif(app), 0L)
     rec(browser_checks[28], if (ok32) PASS else FAIL,
         sprintf("buttons '%s' (A), '%s' (B) | dialog '%s': '%s' | Cancel keeps B %s | B differed from A before %s | after Copy: B = A %s, '%s', highlighted %s%s",
@@ -1671,11 +1671,11 @@ if (!browser_ok) {
       c29$marks <- marks(app)
       shoot(app, "12_scenario_B_after_hpr_import")
     })
-    ok29 <- !nzchar(e29) && grepl("Scenario A", c29$title_a, fixed = TRUE) &&
+    ok29 <- !nzchar(e29) && grepl("bucking instructions A", c29$title_a, fixed = TRUE) &&
       grepl("not a readable XML", c29$err, fixed = TRUE) && c29$bad_disabled &&
-      grepl("Scenario B", c29$title_b, fixed = TRUE) && identical(c29$species, "pine,spruce,none,none") &&
+      grepl("bucking instructions B", c29$title_b, fixed = TRUE) && identical(c29$species, "pine,spruce,none,none") &&
       identical(c29$ticked, "111111") && c29$ok_enabled && identical(c29$open, 0L) &&
-      grepl("Imported 6 assortments from hpr_example_synthetic.hpr into Scenario B.", c29$msg, fixed = TRUE) &&
+      grepl("Imported 6 assortments from hpr_example_synthetic.hpr into bucking instructions B.", c29$msg, fixed = TRUE) &&
       !grepl("Warning", c29$msg, fixed = TRUE) && !grepl("Not taken over", c29$dialog, fixed = TRUE) &&
       !grepl("Only for grades set by the operator", c29$dialog, fixed = TRUE) &&
       grepl("Furu sagtømmer", c29$b_rows, fixed = TRUE) && !grepl("Sawlog Spruce", c29$b_rows, fixed = TRUE) &&
@@ -1709,7 +1709,7 @@ if (!browser_ok) {
     rows33 <- strsplit(or_default(c33$rows, ""), "|", fixed = TRUE)[[1]]
     # A and B share only the Waste rows: no value-change figure, the note
     # says so; every assortment of A and B is listed, none as "(type)".
-    ok33 <- !nzchar(e33) && grepl("No assortments in both scenarios.", c33$hdr, fixed = TRUE) &&
+    ok33 <- !nzchar(e33) && grepl("No assortments in both sets of instructions.", c33$hdr, fixed = TRUE) &&
       identical(c33$shared_fig, 0L) && isTRUE(c33$type_fig >= 2L) &&
       length(rows33) >= 4L && !any(grepl("(type)", rows33, fixed = TRUE)) &&
       any(grepl("Gran sagtømmer", rows33, fixed = TRUE)) && any(startsWith(rows33, "Spruce sawlog")) &&
@@ -1779,7 +1779,7 @@ if (!browser_ok) {
       !grepl("multi-tree", c31$valid, fixed = TRUE) && grepl("4 spruce · 1 pine stems", c31$counts, fixed = TRUE) &&
       isTRUE(c31$tab3_btn) && identical(c31$hpr_btn, "Download as .hpr|Download as .hpr") && isTRUE(c31$hpr_ok) &&
       grepl("Stems", c31$summary, fixed = TRUE) && !grepl("Plots", c31$summary, fixed = TRUE) &&
-      grepl("Scenario B", c31$summary, fixed = TRUE) && c31$cmp_tab &&
+      grepl("Bucking instructions B", c31$summary, fixed = TRUE) && c31$cmp_tab &&
       !"Plot" %in% hdr_cols(c31$logs_hdr) && "Tree" %in% hdr_cols(c31$logs_hdr) &&
       !"Plot" %in% hdr_cols(c31$trees_hdr) && "Measured length (m)" %in% hdr_cols(c31$trees_hdr) &&
       identical(c31$nerr, 0L)
@@ -1933,7 +1933,7 @@ if (!browser_ok) {
     })
     ok42 <- !nzchar(e42) && grepl(".hpr", c42$button, fixed = TRUE) && grepl(".pin", c42$button, fixed = TRUE) && grepl(".hpr/.pin", c42$title, fixed = TRUE) &&
       identical(c42$species, "pine,spruce") && isTRUE(c42$ok_enabled) && identical(c42$open, 0L) &&
-      grepl("Imported 2 assortments from pin_full_synthetic.pin into Scenario A.", c42$msg, fixed = TRUE) &&
+      grepl("Imported 2 assortments from pin_full_synthetic.pin into bucking instructions A.", c42$msg, fixed = TRUE) &&
       grepl("pine pulpwood full", tolower(c42$a_rows), fixed = TRUE) && identical(c42$b_after, c42$b_before) &&
       identical(c42$kept_after, c42$kept_before) && !grepl("pin_full", or_default(c42$kept_after, ""), fixed = TRUE) &&
       grepl("<ProductInstruction", c42$pin, fixed = TRUE) && grepl('<ProductUserID agency="Other">PULP_Pine</ProductUserID>', c42$pin, fixed = TRUE)   # the source's own ID (R4 D6) &&
@@ -2032,7 +2032,7 @@ if (!browser_ok) {
       c43$cleared <- !isTRUE(js(app, "!!document.querySelector('#tn_tbl_hits .rt-tr')"))
       c43$nerr <- n_err_notif(app)
     })
-    ok43 <- !nzchar(e43) && grepl("no demand matrix (enter one under 2 Assortment specifications and prices)", c43$msg, fixed = TRUE) &&
+    ok43 <- !nzchar(e43) && grepl("no demand matrix (enter one under 2 Bucking instructions)", c43$msg, fixed = TRUE) &&
       grepl("Spruce \u2013 ", c43$msg, fixed = TRUE) && identical(c43$extra, 0L) && isTRUE(c43$off >= 1L) &&
       grepl(paste0(key43, "+"), c43$boxes, fixed = TRUE) && !grepl("-", c43$boxes, fixed = TRUE) && identical(c43$radio, 0L) &&
       grepl("^Prices were tuned on a sample of [0-9,]+ stems\\. The figures below cover all [0-9,]+ stems\\.$", trimws(c43$scope)) &&
@@ -2048,8 +2048,8 @@ if (!browser_ok) {
       grepl("Degree of fit (%)", c43$views$orig$hdr, fixed = TRUE) && grepl("Degree of fit (%)", c43$views$tuned$hdr, fixed = TRUE) &&
       !grepl("Degree of fit", c43$views$target$hdr, fixed = TRUE) && !grepl("Degree of fit", c43$views$change$hdr, fixed = TRUE) && !grepl("Degree of fit", c43$views$price_orig$hdr, fixed = TRUE) &&
       grepl("not adjusted", c43$change_note, fixed = TRUE) &&
-      identical(c43$use, "Use tuned prices in scenario B") &&
-      grepl("Replace scenario B with the tuned prices?", c43$q, fixed = TRUE) && identical(c43$open, 0L) &&
+      identical(c43$use, "Use tuned prices in bucking instructions B") &&
+      grepl("Replace bucking instructions B with the tuned prices?", c43$q, fixed = TRUE) && identical(c43$open, 0L) &&
       isTRUE(c43$kept) && isTRUE(c43$cleared) &&
       isTRUE(c43$equal) && c43$changed >= 1L && identical(c43$nerr, 0L)
     rec(grep("^Check 43:", browser_checks, value = TRUE), if (ok43) PASS else FAIL,
@@ -2103,7 +2103,7 @@ if (!browser_ok) {
       grepl("hpr_grades_synthetic.hpr", c44$line_a2, fixed = TRUE) && grepl("hpr_grades_synthetic.hpr", c44$line_b2, fixed = TRUE) && identical(c44$a2, c44$b2) &&
       grepl("Spruce", c44$summary, fixed = TRUE) && grepl("120", c44$summary, fixed = TRUE) &&
       identical(c44$buttons, "") &&
-      grepl("Scenario A", c44$title, fixed = TRUE) && identical(c44$file_inputs, 0L) && isTRUE(c44$apply_enabled) &&
+      grepl("bucking instructions A", c44$title, fixed = TRUE) && identical(c44$file_inputs, 0L) && isTRUE(c44$apply_enabled) &&
       identical(c44$a3, c44$a2) && identical(c44$b3, c44$b2) && grepl("5 stems read", c44$valid3, fixed = TRUE) &&
       identical(c44$nerr, 0L)
     rec(grep("^Check 44:", browser_checks, value = TRUE), if (ok44) PASS else FAIL,
@@ -2129,8 +2129,8 @@ if (!browser_ok) {
       f45 <- app$get_download("dl_scen_a"); c45$xlsx_sheets <- readxl::excel_sheets(f45)
       c45$nerr <- n_err_notif(app)
     })
-    ok45 <- !nzchar(e45) && identical(as.integer(c45$fields), 0L) && grepl("Scenario A", c45$title, fixed = TRUE) &&
-      grepl("scenario A", c45$summary, fixed = TRUE) && grepl("Scenario B", c45$summary, fixed = TRUE) &&
+    ok45 <- !nzchar(e45) && identical(as.integer(c45$fields), 0L) && grepl("Bucking instructions A", c45$title, fixed = TRUE) &&
+      grepl("bucking instructions A", c45$summary, fixed = TRUE) && grepl("Bucking instructions B", c45$summary, fixed = TRUE) &&
       !"scenario" %in% c45$xlsx_sheets && identical(c45$nerr, 0L)
     rec(grep("^Check 45:", browser_checks, value = TRUE), if (ok45) PASS else FAIL,
         sprintf("name fields %s | title '%s' | Summary '%s' | Products columns '%s' | xlsx sheets %s | error notifications %s%s",
@@ -2338,11 +2338,11 @@ if (!browser_ok) {
         c34$state_back <- lang_state(app); c34$hdr_back <- hdr_a(app)
         c34$marker <- js(app, "window.__optbuck17 === 1")
       })
-      ok34 <- !nzchar(e34) && identical(c34$state, "nb|no") && identical(c34$nav, "1 Stammer|2 Sortimentskrav og priser|3 Simulator|4 Pristilpasning|5 Apteringsanalyse|Hjelp") &&
+      ok34 <- !nzchar(e34) && identical(c34$state, "nb|no") && identical(c34$nav, "1 Stammer|2 Apteringsinstruks|3 Simulator|4 Pristilpasning|5 Apteringsanalyse|Hjelp") &&
         identical(c34$run, "Kjør optimering") && grepl("apteringssimulator", or_default(c34$title, "")) &&
         grepl("^Sortiment\\|Type\\|Treslag\\|Topp-Ø \\(cm\\)", or_default(c34$hdr, "")) &&
         grepl("Sagtømmer;SagtømmerMassevirkeAnnet;Gran", or_default(c34$row1, ""), fixed = TRUE) &&
-        identical(c34$state_en, "en|en") && identical(c34$nav_en, "1 Stems|2 Assortment specifications and prices|3 Simulator|4 Price tuning|5 Bucking analysis|Help") &&
+        identical(c34$state_en, "en|en") && identical(c34$nav_en, "1 Stems|2 Bucking instructions|3 Simulator|4 Price tuning|5 Bucking analysis|Help") &&
         identical(c34$run_en, "Run optimizer") && grepl("^Assortment\\|Type\\|Species\\|Top Ø \\(cm\\)", or_default(c34$hdr_en, "")) &&
         grepl("Bucking simulator", or_default(c34$title_en, "")) &&
         identical(c34$state_back, "nb|no") && identical(c34$hdr_back, c34$hdr) && isTRUE(c34$marker)
@@ -2379,7 +2379,7 @@ if (!browser_ok) {
         c49$nerr <- n_err_notif(app)
         app$set_inputs(main_nav = "prices", wait_ = FALSE); app$wait_for_idle()
       })
-      ok49 <- !nzchar(e49) && grepl("Gran \u2013 ", c49$off_before, fixed = TRUE) && grepl("ingen fordelingsmatrise (legg inn under 2 Sortimentskrav og priser)", c49$off_before, fixed = TRUE) &&
+      ok49 <- !nzchar(e49) && grepl("Gran \u2013 ", c49$off_before, fixed = TRUE) && grepl("ingen fordelingsmatrise (legg inn under 2 Apteringsinstruks)", c49$off_before, fixed = TRUE) &&
         identical(c49$run_before, 0L) && grepl("spruce_sawlog+", c49$boxes, fixed = TRUE) &&
         (identical(c49$result, "table") || grepl("F\u00e5 stokker|F\u00e5 for|For f\u00e5 stokker", c49$result)) && identical(c49$nerr, 0L)
         rec(grep("^Check 49:", browser_checks, value = TRUE), if (ok49) PASS else FAIL,
@@ -2490,7 +2490,7 @@ if (!browser_ok) {
       ok48 <- !nzchar(e48) && grepl("Velg stammer under 1 Stammer først.", c48$sim, fixed = TRUE) && !c48$run_visible &&
         grepl("optBuck finner den mest verdifulle kappingen", c48$sim, fixed = TRUE) &&
         grepl("Velg stammer under 1 Stammer først.", c48$tn, fixed = TRUE) &&
-        grepl("Juster prisene i et scenario", c48$tn, fixed = TRUE) &&
+        grepl("Juster prisene i en apteringsinstruks", c48$tn, fixed = TRUE) &&
         grepl("Slik bruker du optBuck", c48$help, fixed = TRUE) && grepl("Begreper", c48$help, fixed = TRUE) &&
         grepl("Filformater", c48$help, fixed = TRUE) && grepl("Kostnad ved styring", c48$help, fixed = TRUE) &&
         isTRUE(c48$run_nfi) && identical(c48$nerr, 0L)
@@ -2565,9 +2565,9 @@ if (!browser_ok) {
       })
       c36$left <- unique(unlist(lapply(c36[c("add", "copy", "remove", "hpr", "tl")], english_left)))
       ok36 <- !nzchar(e36) && !length(c36$left) &&
-        grepl("Legg til sortiment i scenario A", or_default(c36$add, ""), fixed = TRUE) &&
+        grepl("Legg til sortiment i apteringsinstruks A", or_default(c36$add, ""), fixed = TRUE) &&
         grepl("Minste toppdiameter (cm)", or_default(c36$add, ""), fixed = TRUE) &&
-        grepl("Kopier scenario A til scenario B", or_default(c36$copy, ""), fixed = TRUE) &&
+        grepl("Kopier apteringsinstruks A til B", or_default(c36$copy, ""), fixed = TRUE) &&
         grepl("Fjern Gran massevirke", or_default(c36$remove, ""), fixed = TRUE) &&
         grepl("treslagsgrupper ·", or_default(c36$hpr, ""), fixed = TRUE) &&
         grepl("Forbudte celler", or_default(c36$hpr, ""), fixed = TRUE) &&
@@ -2640,9 +2640,9 @@ if (!browser_ok) {
       })
       ok38 <- !nzchar(e38) && identical(c38$f_p, "optBuck_sortimenter.csv") && isTRUE(c38$bom) &&
         grepl('^"Sortiment";"Stokker A";', or_default(c38$head_p, "")) && isTRUE(c38$dec) &&
-        identical(c38$f_t, "optBuck_tredata.csv") && identical(c38$head_t[1:3], c("Scenario", "Prøveflate", "Tre")) &&
+        identical(c38$f_t, "optBuck_tredata.csv") && identical(c38$head_t[1:3], c("Instruks", "Prøveflate", "Tre")) &&
         identical(c38$f_x, "optBuck_stokkfordeling.xlsx") && "liste" %in% c38$sheets &&
-        identical(c38$f_s, "optBuck_scenario_A.xlsx") && "assortments" %in% c38$scen_sheets && isTRUE(c38$scen_ok)
+        identical(c38$f_s, "optBuck_instruks_A.xlsx") && "assortments" %in% c38$scen_sheets && isTRUE(c38$scen_ok)
       rec(browser_checks[34], if (ok38) PASS else FAIL,
           sprintf("products %s (BOM %s, header '%s', decimal comma %s) | trees %s '%s' | tally %s sheets '%s' | scenario %s sheets '%s', imports %s%s",
                   c38$f_p, c38$bom, substr(or_default(c38$head_p, ""), 1, 60), c38$dec, c38$f_t,
@@ -2677,9 +2677,9 @@ if (!browser_ok) {
         grepl("Changed cutting patterns", or_default(c39$en, ""), fixed = TRUE) &&
         identical(digits(c39$no), digits(c39$en)) && identical(c39$tabs_en, "Summary|Products|Trees|Logs") &&
         identical(c39$flat_b, "420") &&
-        grepl("^Loaded optBuck_scenario_A\\.xlsx: 6 assortment\\(s\\) with prices\\.", or_default(c39$msg, "")) &&
+        grepl("^Loaded optBuck_instruks_A\\.xlsx: 6 assortment\\(s\\) with prices\\.", or_default(c39$msg, "")) &&
         identical(c39$stored, "en") && identical(c39$after_reload, "en|en") &&
-        identical(c39$nav_reload, "1 Stems|2 Assortment specifications and prices|3 Simulator|4 Price tuning|5 Bucking analysis|Help")
+        identical(c39$nav_reload, "1 Stems|2 Bucking instructions|3 Simulator|4 Price tuning|5 Bucking analysis|Help")
       t_el_no <- as.numeric((proc.time() - t_no)["elapsed"])
       rec(browser_checks[35], if (!ok39) FAIL else if (t_el_no < 240) PASS else REVIEW,
           sprintf("summary numbers same after the switch %s ('%s') | tabs '%s' | B's flat price '%s' | Norsk file in English: '%s' | stored '%s', after reload %s, tabs '%s' | Norsk session %.1f s (threshold 240 s)%s",

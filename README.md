@@ -4,8 +4,8 @@ optBuck simulates bucking: for each stem it finds the cutting pattern that gives
 given set of assortments and prices. It reads and writes StanForD 2010 files (`.hpr`, `.pin`) and has a Shiny app.
 It works for Norway spruce and Scots pine. It does three things:
 
-* **Simulate** how prices, assortments and their requirements change bucking and value. Compare two scenarios
-  on stems from the national forest inventory, a tree list or an `.hpr` file.
+* **Simulate** how prices, assortments and their requirements change bucking and value. Compare two sets of
+  bucking instructions on stems from the national forest inventory, a tree list or an `.hpr` file.
 * **Tune** a price matrix so that bucking follows a buyer's demand matrix at the lowest loss of value.
 * **Evaluate** a harvester's production file: compare the recorded bucking with the best possible bucking.
 
@@ -50,18 +50,18 @@ CC BY 4.0, cite *Landsskogtakseringen, NIBIO*), your own tree list (CSV or xlsx 
 `inst/extdata/demo/`), or the measured stems of one or more StanForD 2010 `.hpr` files. For `.hpr` files you
 confirm which species group is spruce or pine, and the tab says why any stem was left out.
 
-### 2 Assortment specifications and prices
+### 2 Bucking instructions
 
-<img src="man/figures/app-assortments.png" width="100%" alt="Tab 2: scenarios A and B with assortments and price matrices">
+<img src="man/figures/app-assortments.png" width="100%" alt="Tab 2: bucking instructions A and B with assortments and price matrices">
 
-Two scenarios, A and B, each with its own assortments (limits, lengths, volume rule, flat or matrix price) and
+Bucking instructions A and B, each with their own assortments (limits, lengths, volume rule, flat or matrix price) and
 price matrices. Load them from an `.hpr` or `.pin` file or a spreadsheet, or edit them by hand; until then both
-hold the standard assortments with illustrative prices. B starts as a copy of A, and differences between the two are highlighted. Each scenario can be downloaded as a spreadsheet or
-a `.pin` instruction, and for `.hpr` stems as an `.hpr` file with the simulated logs.
+hold the standard assortments with illustrative prices. B starts as a copy of A, and differences between the two are highlighted. Instructions A and B can each be downloaded as a spreadsheet or
+a `.pin` file, and for `.hpr` stems as an `.hpr` file with the simulated logs.
 
 ### 3 Simulator
 
-<img src="man/figures/app-simulator.png" width="100%" alt="Tab 3: comparison of scenario A and B">
+<img src="man/figures/app-simulator.png" width="100%" alt="Tab 3: comparison of bucking instructions A and B">
 
 Press *Run optimizer* to get the best cutting pattern of every stem under A and under B. The result shows value,
 kr per m³, volumes, log counts and length distributions per assortment, and which stems changed pattern. Use it
@@ -72,7 +72,7 @@ The results describe the selected trees, not a per-hectare estimate.
 
 Pick sawlog assortments that have a demand matrix (a target distribution over lengths and diameter classes), for
 example from the buyer's `.hpr` or `.pin` file. optBuck adjusts the prices and shows the degree of fit before and
-after, the cost in total value and the new price matrices. *Use tuned prices in scenario B* carries them over.
+after, the cost in total value and the new price matrices. *Use tuned prices in bucking instructions B* carries them over.
 
 ### 5 Bucking analysis
 
@@ -86,20 +86,20 @@ PDF report.
 ## Using optBuck from R
 
 Every workflow of the app is an exported function; the help page of each has a runnable example on data that
-comes with the package.
+comes with the package. A set of bucking instructions is called a scenario in the package functions.
 
 | Task | Functions |
 |------|-----------|
-| Scenario (assortments, lengths, prices, targets) | `default_scenario()`, `read_scenario()`, `write_scenario()`, `hpr_scenario()`, `write_pin()` |
+| Bucking instructions (assortments, lengths, prices, targets) | `default_scenario()`, `read_scenario()`, `write_scenario()`, `hpr_scenario()`, `write_pin()` |
 | Buck single trees, a tree list, inventory trees or harvester stems | `buck_stem()`, `buck_tree_list()`, `select_nfi()` with `buck_nfi()`, `buck_hpr()` |
-| Compare two scenarios on the same stems | `compare_scenarios()` |
+| Compare two sets of bucking instructions on the same stems | `compare_scenarios()` |
 | Tune sawlog prices towards a target distribution | `tune_scenario()` |
 | Evaluate a harvester's bucking | `bucking_check()` |
 | Read and write harvester files | `read_tree_list()`, `read_hpr()`, `read_hpr_stems()`, `read_hpr_logs()`, `hpr_permitted_grades()`, `write_hpr()` |
 
-### Scenarios
+### Bucking instructions
 
-A scenario is a list with the assortment table (`defs`: species, diameter limits, lengths, volume rule, price type)
+A set of bucking instructions is a list with the assortment table (`defs`: species, diameter limits, lengths, volume rule, price type)
 and the prices (`pm`, one row per diameter and length class, with the target distribution where there is one).
 
 ```r
@@ -108,7 +108,7 @@ f <- system.file("extdata", "example.hpr", package = "optBuck")
 demo <- function(name) system.file("extdata", "demo", name, package = "optBuck")
 
 sc <- read_scenario(f)                       # products, prices and targets of a harvester file (or .pin)
-a  <- read_scenario(demo("scenario_A.xlsx")) # a scenario spreadsheet
+a  <- read_scenario(demo("scenario_A.xlsx")) # instructions saved as a spreadsheet
 b  <- read_scenario(demo("scenario_B.xlsx"))
 p  <- read_scenario(demo("prices_B.xlsx"))   # a price file (.xlsx or .csv) on the standard assortments
 
@@ -136,7 +136,7 @@ write_hpr(h, f, tempfile(fileext = ".hpr"))  # the simulated logs as an .hpr
 Without `cache = FALSE`, the first inventory run builds the stem profiles of all inventory trees (about 3 minutes,
 about 200 MB, in `tools::R_user_dir("optBuck", "cache")` or the folder in `options(optbuck.cache_dir)`).
 
-### Comparing two scenarios
+### Comparing two sets of bucking instructions
 
 ```r
 x <- compare_scenarios(demo("tree_list_example.csv"), a, b, workers = 1)  # or a select_nfi() selection, or an .hpr

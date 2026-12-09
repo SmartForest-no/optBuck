@@ -28,6 +28,9 @@ default: guessed from the group names.}
 A scenario (see \code{\link[=default_scenario]{default_scenario()}}); \code{ok = FALSE} with \code{errors} when the file cannot be used.
 }
 \description{
+A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices).
+}
+\details{
 Reads a scenario from
 \itemize{
 \item a scenario spreadsheet (\code{.xlsx} with a sheet \code{assortments}, as written by \code{\link[=write_scenario]{write_scenario()}} and the

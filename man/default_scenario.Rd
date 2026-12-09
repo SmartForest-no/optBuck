@@ -13,7 +13,7 @@ flat-priced assortment are \code{MinLength_cm} to \code{MaxLength_cm}), \code{pm
 distribution \code{Distribution}), \code{errors}, \code{warnings} and \code{species_map} (\code{NULL}).
 }
 \description{
-The default assortments (spruce and pine sawlog, pulpwood and waste) with the default price matrices.
+A scenario is one set of bucking instructions (assortments, requirements, price and demand matrices). The default assortments (spruce and pine sawlog, pulpwood and waste) with the default price matrices.
 \strong{The default prices are illustrative.} They make the functions and the app usable without a price
 list; they are not a buyer's prices and no result computed with them describes a market. Replace them
 with your own (\code{\link[=read_scenario]{read_scenario()}}) for any real comparison.

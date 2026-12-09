@@ -200,7 +200,7 @@ log_tally_long <- function(tallies) {
   out <- do.call(rbind, lapply(names(tallies), function(nm)
     if (nrow(tallies[[nm]])) cbind(Scenario = nm, tallies[[nm]], stringsAsFactors = FALSE)))
   if (is.null(out)) return(data.frame())
-  names(out) <- c("Scenario", "Assortment", "Type", "Species", "Pricing", "Diameter class (cm)",
+  names(out) <- c("Instructions", "Assortment", "Type", "Species", "Pricing", "Diameter class (cm)",
                   "Length class (dm)", "Logs", "Volume (m3 u.b.)")
   out
 }

@@ -452,10 +452,10 @@ nt90 <- grade_unused_notes(data.frame(species = "spruce", file = 1L, grade = c(2
                            data.frame(file = 1L, species = "spruce", same = FALSE))
 rec("Check 12k: 90 % start grade gives 10 in the texts (English and Norsk, as specified)",
     ok(identical(grade_unused_text(nt90, "A", "en"),
-                 paste0("The grade codes in the stem file are not used for spruce because the assortments in scenario A come from a different instruction. ",
+                 paste0("The grade codes in the stem file are not used for spruce because the assortments in bucking instructions A do not come from the same instruction as the stem file. ",
                         "10 % of the stem length was marked with a grade other than the start grade; these markings, for example rot, are therefore ignored.")) &&
        identical(grade_unused_text(nt90, "B", "no"),
-                 paste0("Kvalitetskodene i stammefila brukes ikke for gran fordi sortimentene i scenario B kommer fra en annen instruks. ",
+                 paste0("Kvalitetskodene i stammefila brukes ikke for gran fordi sortimentene i apteringsinstruks B ikke kommer fra samme instruks som stammefila. ",
                         "10 % av stammelengden var merket med en annen kvalitet enn startkvaliteten; disse merkingene, for eksempel råte, blir derfor ikke tatt hensyn til."))))
 
 # The mismatch warning is evaluated over the stems whose grades are used only.
