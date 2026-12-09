@@ -1709,7 +1709,7 @@ if (!browser_ok) {
     rows33 <- strsplit(or_default(c33$rows, ""), "|", fixed = TRUE)[[1]]
     # A and B share only the Waste rows: no value-change figure, the note
     # says so; every assortment of A and B is listed, none as "(type)".
-    ok33 <- !nzchar(e33) && grepl("No assortments in both sets of instructions.", c33$hdr, fixed = TRUE) &&
+    ok33 <- !nzchar(e33) && grepl("No assortments in both sets of bucking instructions.", c33$hdr, fixed = TRUE) &&
       identical(c33$shared_fig, 0L) && isTRUE(c33$type_fig >= 2L) &&
       length(rows33) >= 4L && !any(grepl("(type)", rows33, fixed = TRUE)) &&
       any(grepl("Gran sagtømmer", rows33, fixed = TRUE)) && any(startsWith(rows33, "Spruce sawlog")) &&
@@ -2488,7 +2488,7 @@ if (!browser_ok) {
         c48$nerr <- n_err_notif(app)
       })
       ok48 <- !nzchar(e48) && grepl("Velg stammer under 1 Stammer først.", c48$sim, fixed = TRUE) && !c48$run_visible &&
-        grepl("optBuck finner den mest verdifulle kappingen", c48$sim, fixed = TRUE) &&
+        grepl("optBuck finner den mest verdifulle apteringen", c48$sim, fixed = TRUE) &&
         grepl("Velg stammer under 1 Stammer først.", c48$tn, fixed = TRUE) &&
         grepl("Juster prisene i en apteringsinstruks", c48$tn, fixed = TRUE) &&
         grepl("Slik bruker du optBuck", c48$help, fixed = TRUE) && grepl("Begreper", c48$help, fixed = TRUE) &&
