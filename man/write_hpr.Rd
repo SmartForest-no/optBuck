@@ -4,7 +4,7 @@
 \alias{write_hpr}
 \title{Write the result of \code{\link[=buck_hpr]{buck_hpr()}} as a StanForD 2010 .hpr}
 \usage{
-write_hpr(result, source, path, scenario = NULL)
+write_hpr(result, source, path, instructions = NULL, scenario = NULL)
 }
 \arguments{
 \item{result}{The result of \code{\link[=buck_hpr]{buck_hpr()}}.}
@@ -13,8 +13,10 @@ write_hpr(result, source, path, scenario = NULL)
 
 \item{path}{Output file.}
 
-\item{scenario}{The scenario the result was made with (default: the one stored in the result,
-\code{result$instruction}, else \code{\link[=hpr_scenario]{hpr_scenario()}} of \code{source}).}
+\item{instructions}{The bucking instructions the result was made with (default: the ones stored in the result,
+\code{result$instruction}, else \code{\link[=hpr_instructions]{hpr_instructions()}} of \code{source}).}
+
+\item{scenario}{Deprecated, use \code{instructions}.}
 }
 \value{
 A list with \code{ok}, \code{path}, \code{n_stems}, \code{n_logs}.

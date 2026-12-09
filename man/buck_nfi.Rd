@@ -6,21 +6,24 @@
 \usage{
 buck_nfi(
   selection = select_nfi(),
-  scenario = NULL,
+  instructions = NULL,
   workers = NULL,
-  cache = TRUE
+  cache = TRUE,
+  scenario = NULL
 )
 }
 \arguments{
 \item{selection}{A \code{\link[=select_nfi]{select_nfi()}} selection.}
 
-\item{scenario}{\code{NULL} (\code{\link[=default_scenario]{default_scenario()}}, whose prices are illustrative), a scenario, or the path
-of a scenario file.}
+\item{instructions}{\code{NULL} (\code{\link[=default_instructions]{default_instructions()}}, whose prices are illustrative), bucking instructions, or the path
+of an optBuck file.}
 
 \item{workers}{Number of workers (default: all but one core; use 1 for none).}
 
 \item{cache}{\code{FALSE}: do not use or write the cache; build the profiles of the selected plots in a
 temporary folder (sensible for a few plots).}
+
+\item{scenario}{Deprecated, use \code{instructions}.}
 }
 \value{
 The result list of the backend (\code{selected_logs_all}, \code{tree_summary}, \code{per_m3_summary} and

@@ -50,3 +50,18 @@ test_that("recorded logs of a product below the used threshold are still valued"
   expect_equal(sum(b$logs$recorded$value_nok), sum(rec$value_nok))
   expect_false(any(b$logs$recorded$unknown_product))
 })
+
+test_that("recorded logs of a product priced on length classes are valued on the class length", {
+  skip_if_not_installed("taperNOR")
+  # example.hpr prices sawlogs on "Length as defined in LengthClasses" with class limits equal to the cut
+  # lengths: a recorded sawlog of 523 cm in class 520 is valued on 520 cm, as the harvester does
+  x <- bucking_check(system.file("extdata", "example.hpr", package = "optBuck"))
+  rec <- x$logs$recorded
+  saw <- rec[!is.na(rec$akey) & grepl("sagtommer", rec$akey) & rec$LogLength > rec$class_cm, ]
+  expect_gt(nrow(saw), 100)
+  # the yield index of the example file (before the fix 0.940 / 0.956 / 0.910)
+  kf <- x$key_figures
+  yi <- setNames(kf$value_rec / kf$value_opt, kf$scope)
+  expect_equal(unname(yi[c("All species", "spruce", "pine")]), c(0.9380, 0.9533, 0.9072), tolerance = 5e-4)
+  expect_equal(sum(x$stems$use & x$stems$yield > 1 + 1e-9, na.rm = TRUE), 17L)
+})

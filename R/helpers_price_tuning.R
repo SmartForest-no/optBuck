@@ -2,7 +2,7 @@
 # R/helpers_price_tuning.R
 #
 # Purpose : Price-matrix tuning (roadmap 7; the app's tab 4, inst/app/tuning.R,
-#           and tune_scenario()). Steers sawlog products' prices so that the share of logs (or volume) per
+#           and tune_prices_backend()). Steers sawlog products' prices so that the share of logs (or volume) per
 #           length class within each diameter class approaches a target, the
 #           fordelningsgrad (FG).
 #
@@ -17,7 +17,7 @@
 #           matrix (pm_minimal() layout, long). Prices are in pm.
 #
 # Needs   : the backend (swap_job_prices(), subset_job_stems(), buck_job(),
-#           finish_job()) for tune_prices() only; the rest is pure.
+#           finish_job()) for tune_prices_backend() only; the rest is pure.
 # ==============================================================================
 
 # ---- FG ----------------------------------------------------------------------------
@@ -292,11 +292,11 @@ update_prices <- function(P, P1, S, S_prev, W, r, eligible, floor, V, V1) {
 #   P_first, prices and logs_first as lists named by ProductKey, the trace with
 #   one `fg_<ProductKey>` column per product, and by_product (one list per
 #   product with its own, single-product-shaped results and `fg` by iteration).
-tune_prices <- function(job, products, product_id, target_type, distribution = NULL,
+tune_prices_backend <- function(job, products, product_id, target_type, distribution = NULL,
                         n = 1000, seed = 1, max_iter = 30, min_logs = 20, basis = NULL,
                         hpr = NULL, workers = optbuck_workers(), early_stop = TRUE, on_iter = NULL) {
   ids <- as.character(product_id); multi <- length(ids) > 1L
-  if (anyDuplicated(ids)) stop("tune_prices(): a product is listed twice.", call. = FALSE)
+  if (anyDuplicated(ids)) stop("tune_prices_backend(): a product is listed twice.", call. = FALSE)
   st <- lapply(seq_along(ids), function(k) {
     id <- ids[k]
     ty <- if (length(target_type) > 1L) target_type[[k]] else target_type
@@ -421,7 +421,7 @@ tuning_sample_size <- function(n_stems, product_logs, target_logs = 1000) {
   max(1L, min(as.integer(n_stems), as.integer(n)))
 }
 
-# The `hpr` argument of tuning_grid()/tune_prices() from a scenario alone.
+# The `hpr` argument of tuning_grid()/tune_prices_backend() from a scenario alone.
 #
 # The diameter class of a whole-cm row is its hidden FileDiameterClass_mm (the
 # lower limit of the .hpr/.pin class it was spread from); a row without one
@@ -518,7 +518,7 @@ tuning_products <- function(defs, pm) {
 # Assortments with fewer logs than this (in all diameter classes) are not tuned.
 TUNE_MIN_LOGS <- 20L
 
-# tuning_run() was in app/tuning.R until 2026-12-03; the app and tune_scenario() call it.
+# tuning_run() was in app/tuning.R until 2026-12-03; the app and tune_prices() call it.
 # The tuning on a prepared job (runs in this process): the original-price run of
 # all stems, the tuning of the assortments with enough logs together on one
 # sample, the run with the best prices. The targets are the assortments' own.
@@ -552,7 +552,7 @@ tuning_run <- function(job, products, defs, ids, max_iter, grade_opts = NULL, on
   if (!any(ok)) return(list(too_few = TRUE))
   used <- ids[ok]
   n <- max(vapply(used, function(k) tuning_sample_size(length(job$pvs), n_logs[[k]]), 0L))
-  tn <- tune_prices(job, products, used, "real", n = n, seed = 1, max_iter = max_iter,
+  tn <- tune_prices_backend(job, products, used, "real", n = n, seed = 1, max_iter = max_iter,
                     hpr = if (length(used) > 1L) hp[used] else hp[[used]], workers = workers, early_stop = FALSE, on_iter = on_iter)
   Pb <- P1
   # The best prices in whole NOK (R4): they are what the final all-stems evaluation uses, what "Use
@@ -579,7 +579,7 @@ tuning_run <- function(job, products, defs, ids, max_iter, grade_opts = NULL, on
 # (restructure R3.4): diameter classes (file class, mm) in rows, length
 # classes (cm) in columns, like the price grid.
 #
-# @param by One element of tune_prices()$by_product extended with the run's
+# @param by One element of tune_prices_backend()$by_product extended with the run's
 #   shares (see tuning_run()): `W` (target), `S_orig`, `S_tuned` (shares in
 #   percent, length x class), `fg_orig`, `fg_tuned` (FG per class),
 #   `P1`, `Pb` (prices before and after), `eligible`, `grid`.

@@ -4,7 +4,13 @@
 \alias{buck_hpr}
 \title{Buck the measured stems of an .hpr file}
 \usage{
-buck_hpr(path, species_map = NULL, workers = NULL, scenario = NULL)
+buck_hpr(
+  path,
+  species_map = NULL,
+  workers = NULL,
+  instructions = NULL,
+  scenario = NULL
+)
 }
 \arguments{
 \item{path}{An .hpr file (gzipped or zipped also).}
@@ -13,8 +19,10 @@ buck_hpr(path, species_map = NULL, workers = NULL, scenario = NULL)
 
 \item{workers}{Number of workers (default: all but one core; use 1 for none).}
 
-\item{scenario}{\code{NULL} (the file's own instruction, see \code{\link[=hpr_scenario]{hpr_scenario()}}) or a scenario from
-\code{\link[=read_scenario]{read_scenario()}} / \code{\link[=default_scenario]{default_scenario()}}, or the path of a scenario file.}
+\item{instructions}{\code{NULL} (the file's own instruction, see \code{\link[=hpr_instructions]{hpr_instructions()}}) or bucking instructions from
+\code{\link[=read_instructions]{read_instructions()}} / \code{\link[=default_instructions]{default_instructions()}}, or the path of an optBuck file.}
+
+\item{scenario}{Deprecated, use \code{instructions}.}
 }
 \value{
 The result list of the backend: \code{selected_logs_all} (one row per log), \code{tree_summary} (one row
@@ -23,7 +31,7 @@ and species map used; \code{\link[=write_hpr]{write_hpr()}} takes them by defaul
 }
 \description{
 Finds the best cutting pattern of every measured stem under the file's own products and prices, or
-under another scenario.
+under other bucking instructions.
 }
 \examples{
 if (requireNamespace("taperNOR", quietly = TRUE)) {

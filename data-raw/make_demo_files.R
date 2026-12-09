@@ -2,9 +2,9 @@
 # data-raw/make_demo_files.R
 #
 # Purpose : The demo files in inst/extdata/demo/, for showing the app:
-#   scenario_A.xlsx       Scenario A: the default assortments and prices
+#   instructions_A.xlsx       Scenario A: the default assortments and prices
 #                         (upload under Scenario A, "Upload scenario").
-#   scenario_B.xlsx       Scenario B: spruce sawlog min top diameter 14 cm
+#   instructions_B.xlsx       Scenario B: spruce sawlog min top diameter 14 cm
 #                         instead of 12 (a rule change), and spruce sawlog
 #                         prices +8 % for diameter classes >= 25 cm.
 #   prices_A.xlsx,        The price matrices only (wide layout; "Upload price
@@ -47,8 +47,8 @@ j <- pm_b$ProductKey == "spruce_sawlog" & !is.na(pm_b$PriceDiameterClass_cm) &
 pm_b$PriceNOKperM3[j] <- round(pm_b$PriceNOKperM3[j] * 1.08)
 
 stopifnot(check_price_set(defs_a, pm_a)$ok, check_price_set(defs_b, pm_b)$ok)
-scenario_export(defs_a, pm_a, file.path(out, "scenario_A.xlsx"))
-scenario_export(defs_b, pm_b, file.path(out, "scenario_B.xlsx"))
+scenario_export(defs_a, pm_a, file.path(out, "instructions_A.xlsx"))
+scenario_export(defs_b, pm_b, file.path(out, "instructions_B.xlsx"))
 pm_template_wide(pm_a, file.path(out, "prices_A.xlsx"))
 pm_template_wide(pm_b, file.path(out, "prices_B.xlsx"))
 

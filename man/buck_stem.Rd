@@ -4,7 +4,14 @@
 \alias{buck_stem}
 \title{Buck trees from their diameter and height}
 \usage{
-buck_stem(dbh_cm, height_m, species = "spruce", workers = 1L, scenario = NULL)
+buck_stem(
+  dbh_cm,
+  height_m,
+  species = "spruce",
+  workers = 1L,
+  instructions = NULL,
+  scenario = NULL
+)
 }
 \arguments{
 \item{dbh_cm}{Diameter at breast height over bark (cm), one value per tree.}
@@ -15,8 +22,10 @@ buck_stem(dbh_cm, height_m, species = "spruce", workers = 1L, scenario = NULL)
 
 \item{workers}{Number of workers (default 1).}
 
-\item{scenario}{\code{NULL} (\code{\link[=default_scenario]{default_scenario()}}) or a scenario from \code{\link[=read_scenario]{read_scenario()}}, or the path of a
-scenario file.}
+\item{instructions}{\code{NULL} (\code{\link[=default_instructions]{default_instructions()}}) or bucking instructions from \code{\link[=read_instructions]{read_instructions()}}, or the
+path of an optBuck file.}
+
+\item{scenario}{Deprecated, use \code{instructions}.}
 }
 \value{
 The result list of the backend (\code{selected_logs_all}, \code{tree_summary}, ...) and \code{instruction}
@@ -24,7 +33,7 @@ The result list of the backend (\code{selected_logs_all}, \code{tree_summary}, .
 }
 \description{
 Stem profiles come from taperNOR (spruce or pine, Norwegian taper model); the best cutting pattern is
-found under a scenario, by default \code{\link[=default_scenario]{default_scenario()}}, whose price matrices are illustrative.
+found under bucking instructions, by default \code{\link[=default_instructions]{default_instructions()}}, whose price matrices are illustrative.
 }
 \examples{
 if (requireNamespace("taperNOR", quietly = TRUE)) {

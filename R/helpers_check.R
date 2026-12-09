@@ -91,8 +91,14 @@ value_recorded_logs <- function(job, logs, prodmap, hpr_products = NULL, rec_pri
       out$class_cm[k] <- if (!is.null(hp) && length(hp$len_classes)) (if (length(lcl)) max(lcl) else NA_real_) else floor(lk$LogLength / 10) * 10
       mid <- if (identical(p$method, "Mid")) ser((lk$StartPos + lk$StopPos) / 2)
       cum <- if (isTRUE(p$ub)) cum_ub else cum_ob
+      # A product priced on "Length as defined in LengthClasses" is valued on the class length even when the
+      # class limits equal the cut lengths (then p$price_len is NULL): the harvester does so, and so the
+      # recorded log of 523 cm in class 520 is valued on 520 cm (not for solid volume, which ignores length).
+      class_priced <- !is.null(hp) && length(hp$len_classes) > 0L &&
+        identical(hp$volume_length, "Length as defined in LengthClasses") &&
+        !identical(p$method, "All diameters (solid volume)")
       pvol <- tryCatch(price_volume_m3(method = p$method, top_d_mm = top,
-                                       length_cm = if (is.null(p$price_len) || is.na(cls_dm)) lk$LogLength else
+                                       length_cm = if ((is.null(p$price_len) && !class_priced) || is.na(cls_dm)) lk$LogLength else
                                          (if (length(lcl)) max(lcl) else NA_real_) %|NA|% lk$LogLength,   # class-priced: the class lower limit
                                        start_pos = lk$StartPos, stop_pos = lk$StopPos,
                                        solid_vol = function(a, b) cum(b) - cum(a),
