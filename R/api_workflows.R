@@ -518,7 +518,9 @@ compare_instructions <- function(stems, a, b, species_map = NULL, workers = NULL
 #' tuning does: a sample of the stems giving about 1,000 logs (seed 1), `max_iter` iterations, the best
 #' iteration's prices rounded to whole NOK and evaluated again on all stems. The degree of fit of a
 #' diameter class is 100 - half the sum of |share - target| (percent); diameter classes with fewer than
-#' 20 logs are not steered. Only prices change; lengths, targets and other assortments do not.
+#' 20 logs are not steered. Only prices change; lengths, targets and other assortments do not. The tuned
+#' prices are a steering instrument: the value at the original prices (in `trace` and `totals`) is a reference,
+#' not what anyone is paid.
 #'
 #' @param stems As in [compare_instructions()].
 #' @param instructions The bucking instructions to tune, or an optBuck file. `NULL`: the instruction of the .hpr file

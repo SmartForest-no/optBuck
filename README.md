@@ -6,7 +6,7 @@ It works for Norway spruce and Scots pine. It does three things:
 
 * **Simulate** how prices, assortments and their requirements change bucking and value. Compare two sets of
   bucking instructions on stems from the national forest inventory, a tree list or an `.hpr` file.
-* **Tune** a price matrix so that bucking follows a buyer's demand matrix at the lowest loss of value.
+* **Tune** a price matrix so that bucking follows a buyer's demand matrix.
 * **Evaluate** a harvester's production file: compare the recorded bucking with the best possible bucking.
 
 ## Installation
@@ -72,7 +72,7 @@ The results describe the selected trees, not a per-hectare estimate.
 
 Pick sawlog assortments that have a demand matrix (a target distribution over lengths and diameter classes), for
 example from the buyer's `.hpr` or `.pin` file. optBuck adjusts the prices and shows the degree of fit before and
-after, the cost in total value and the new price matrices. *Use tuned prices in bucking instructions B* carries them over.
+after, the change in value at the original price matrix (a reference, since the tuned prices only steer the bucking) and the new price matrices. *Use tuned prices in bucking instructions B* carries them over.
 
 ### 5 Bucking analysis
 

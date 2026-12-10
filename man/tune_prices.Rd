@@ -52,7 +52,9 @@ within each diameter class, comes closer to the assortment's target distribution
 tuning does: a sample of the stems giving about 1,000 logs (seed 1), \code{max_iter} iterations, the best
 iteration's prices rounded to whole NOK and evaluated again on all stems. The degree of fit of a
 diameter class is 100 - half the sum of |share - target| (percent); diameter classes with fewer than
-20 logs are not steered. Only prices change; lengths, targets and other assortments do not.
+20 logs are not steered. Only prices change; lengths, targets and other assortments do not. The tuned
+prices are a steering instrument: the value at the original prices (in \code{trace} and \code{totals}) is a reference,
+not what anyone is paid.
 }
 \examples{
 f <- system.file("extdata", "inputs", "test_fixtures",

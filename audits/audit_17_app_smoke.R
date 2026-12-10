@@ -2045,7 +2045,7 @@ if (!browser_ok) {
       grepl(" \u2013 ", c43$rows, fixed = TRUE) && !grepl("sagt mmer", c43$rows, fixed = TRUE) &&
       all(vapply(c("Before tuning", "After tuning", "Assortment", "Logs", "Degree of fit (%)", "Volume (m\u00b3)"),
                  function(w) grepl(w, c43$cols, fixed = TRUE), NA)) &&
-      grepl("Value of all stems (NOK)", c43$cost, fixed = TRUE) && grepl("Sawlog volume", c43$cost, fixed = TRUE) &&
+      grepl("Value at the original price matrix (NOK)", c43$cost, fixed = TRUE) && grepl("Sawlog volume", c43$cost, fixed = TRUE) &&
       identical(c43$cost_cols, "|Before|After|Change") &&
       isTRUE(c43$no_fig) &&
       all(vapply(c43$views, function(v) isTRUE(v$cells >= 1L), logical(1))) && length(c43$views) == 6L &&
@@ -2497,7 +2497,7 @@ if (!browser_ok) {
         grepl("Velg stammer under 1 Stammer først.", c48$tn, fixed = TRUE) &&
         grepl("Juster prisene i en apteringsinstruks", c48$tn, fixed = TRUE) &&
         grepl("Slik bruker du optBuck", c48$help, fixed = TRUE) && grepl("Begreper", c48$help, fixed = TRUE) &&
-        grepl("Filformater", c48$help, fixed = TRUE) && grepl("Kostnad ved styring", c48$help, fixed = TRUE) &&
+        grepl("Filformater", c48$help, fixed = TRUE) && grepl("Verdi med opprinnelig prismatrise", c48$help, fixed = TRUE) &&
         isTRUE(c48$run_nfi) && identical(c48$nerr, 0L)
       rec(grep("^Check 48:", browser_checks, value = TRUE), if (ok48) PASS else FAIL,
           sprintf("Simulator: '%s' run visible %s | Pristilpasning: '%s' | Help sections %s | run visible with the built-in source %s | error notifications %s%s",
