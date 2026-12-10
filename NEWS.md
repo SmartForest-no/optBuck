@@ -28,4 +28,7 @@ The app already says "bucking instructions" (Norwegian: "apteringsinstruks"). Th
 
 ## Other changes
 
+* Price tuning runs 60 iterations by default instead of 30, in the app and in `tune_prices()` (`max_iter`). A
+  run takes about twice as long, and the tuned prices can differ from those of 30 iterations; use
+  `max_iter = 30` to get the earlier behaviour.
 * The app text says "bucking instructions" instead of "scenario"; tab 2 is "Bucking instructions".

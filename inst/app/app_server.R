@@ -677,8 +677,13 @@ server <- function(input, output, session) {
     lab <- c(value = "lbl_total_value", nok_per_m3 = "lbl_nok_per_m3", commercial_volume = "lbl_commercial_volume",
              price_volume = "lbl_price_volume", sawlog_share = "lbl_sawlog_share")[cmp$id]
     f <- function(x) vapply(seq_along(x), function(i) fmt_num(x[i], dig[[i]], l), "")
-    df <- data.frame(vapply(unname(lab), L, "", USE.NAMES = FALSE), f(cmp$a), f(cmp$b), f(cmp$diff),
-                     fmt_num(cmp$pct, 1L, l, big = FALSE), stringsAsFactors = FALSE)
+    # A share in percent (the sawlog share): B - A is a difference in percentage points, shown with its unit,
+    # and the relative change (%) is left empty so that it is not read as a change of the underlying volume.
+    share <- cmp$id %in% SUMMARY_SHARE_IDS
+    diff_txt <- f(cmp$diff); diff_txt[share] <- paste(diff_txt[share], L("unit_pp"))
+    pct_txt <- fmt_num(cmp$pct, 1L, l, big = FALSE); pct_txt[share] <- ""
+    df <- data.frame(vapply(unname(lab), L, "", USE.NAMES = FALSE), f(cmp$a), f(cmp$b), diff_txt,
+                     pct_txt, stringsAsFactors = FALSE)
     names(df) <- c(" ", L("sum_col_a"), L("sum_col_b"), L("sum_col_diff"), L("sum_col_diff_pct"))
     optbuck_reactable(df, sortable = FALSE, pagination = FALSE, lang = l)
   })

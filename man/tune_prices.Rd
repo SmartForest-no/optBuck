@@ -9,7 +9,7 @@ tune_prices(
   instructions = NULL,
   assortments = NULL,
   target = c("own", "even", "longer"),
-  max_iter = 30L,
+  max_iter = 60L,
   species_map = NULL,
   workers = NULL,
   cache = TRUE
@@ -29,7 +29,9 @@ class of the source file, and a target).}
 "even" or "longer": replace the targets of the tuned assortments by an even distribution over the
 priced lengths, or one that rises with length (the app's buttons).}
 
-\item{max_iter}{Number of iterations.}
+\item{max_iter}{Number of iterations (default 60, as in the app). Each iteration changes the prices and bucks
+the sample again, and the prices of the iteration with the best fit are used. All iterations are run, so
+more iterations take longer; fewer are faster but may give a poorer fit.}
 
 \item{species_map, workers, cache}{As in \code{\link[=compare_instructions]{compare_instructions()}}.}
 }
@@ -52,7 +54,9 @@ within each diameter class, comes closer to the assortment's target distribution
 tuning does: a sample of the stems giving about 1,000 logs (seed 1), \code{max_iter} iterations, the best
 iteration's prices rounded to whole NOK and evaluated again on all stems. The degree of fit of a
 diameter class is 100 - half the sum of |share - target| (percent); diameter classes with fewer than
-20 logs are not steered. Only prices change; lengths, targets and other assortments do not.
+20 logs are not steered. Only prices change; lengths, targets and other assortments do not. The tuned
+prices are a steering instrument: the value at the original prices (in \code{trace} and \code{totals}) is a reference,
+not what anyone is paid.
 }
 \examples{
 f <- system.file("extdata", "inputs", "test_fixtures",

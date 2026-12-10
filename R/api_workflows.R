@@ -518,7 +518,9 @@ compare_instructions <- function(stems, a, b, species_map = NULL, workers = NULL
 #' tuning does: a sample of the stems giving about 1,000 logs (seed 1), `max_iter` iterations, the best
 #' iteration's prices rounded to whole NOK and evaluated again on all stems. The degree of fit of a
 #' diameter class is 100 - half the sum of |share - target| (percent); diameter classes with fewer than
-#' 20 logs are not steered. Only prices change; lengths, targets and other assortments do not.
+#' 20 logs are not steered. Only prices change; lengths, targets and other assortments do not. The tuned
+#' prices are a steering instrument: the value at the original prices (in `trace` and `totals`) is a reference,
+#' not what anyone is paid.
 #'
 #' @param stems As in [compare_instructions()].
 #' @param instructions The bucking instructions to tune, or an optBuck file. `NULL`: the instruction of the .hpr file
@@ -529,7 +531,9 @@ compare_instructions <- function(stems, a, b, species_map = NULL, workers = NULL
 #' @param target "own": the targets of the instructions (from an optBuck spreadsheet, .hpr or .pin).
 #'   "even" or "longer": replace the targets of the tuned assortments by an even distribution over the
 #'   priced lengths, or one that rises with length (the app's buttons).
-#' @param max_iter Number of iterations.
+#' @param max_iter Number of iterations (default 60, as in the app). Each iteration changes the prices and bucks
+#'   the sample again, and the prices of the iteration with the best fit are used. All iterations are run, so
+#'   more iterations take longer; fewer are faster but may give a poorer fit.
 #' @param species_map,workers,cache As in [compare_instructions()].
 #' @return A list with
 #'   * `instructions`: the tuned bucking instructions (use them in [compare_instructions()] or [write_instructions()]);
@@ -550,7 +554,7 @@ compare_instructions <- function(stems, a, b, species_map = NULL, workers = NULL
 #' # an even target instead of the file's: tune_prices(f, target = "even")
 #' @export
 tune_prices <- function(stems, instructions = NULL, assortments = NULL, target = c("own", "even", "longer"),
-                          max_iter = 30L, species_map = NULL, workers = NULL, cache = TRUE) {
+                          max_iter = 60L, species_map = NULL, workers = NULL, cache = TRUE) {
   target <- match.arg(target)
   if (length(max_iter) != 1L || is.na(max_iter) || max_iter < 1) stop("`max_iter` must be at least 1.", call. = FALSE)
   s <- .stems_arg(stems)

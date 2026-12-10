@@ -1213,7 +1213,12 @@ if (!browser_ok) {
     num16 <- function(x) as.numeric(gsub("[^0-9.-]", "", gsub("−", "-", x)))
     vrow16 <- Filter(function(x) identical(x[1L], "Total value (NOK)"), rows16)
     sent_amt16 <- suppressWarnings(as.numeric(gsub("[^0-9]", "", sub("^Bucking instructions B give ([0-9,]+) NOK.*$", "\\1", sent16))))
-    sum_cmp16 <- identical(thdr16, "|A|B|Difference (B − A)|Difference (%)") && length(rows16) == 5L &&
+    # the share row (Sawlog share) shows B - A in percentage points ("pp") and no relative change (2026-12-10)
+    share16 <- if (length(rows16) == 5L) rows16[[5L]] else character(0)
+    share_pp16 <- length(share16) >= 4L && grepl(" pp$", share16[4L]) &&
+      (length(share16) < 5L || !nzchar(gsub("[[:space:]​]", "", share16[5L]))) &&
+      all(vapply(rows16[1:4], function(x) length(x) == 5L && nzchar(x[5L]), NA))
+    sum_cmp16 <- identical(thdr16, "|A|B|B − A|Difference (%)") && length(rows16) == 5L && share_pp16 &&
       identical(vapply(rows16, `[`, "", 1L), c("Total value (NOK)", "NOK per m³", "Commercial volume (m³ u.b.)", "Price volume (m³)", "Sawlog share (%)")) &&
       length(vrow16) == 1L && grepl("^Bucking instructions B give (the same value as|[0-9,]+ NOK \\([0-9.]+ %\\) (higher|lower) value than) bucking instructions A for these stems\\.$", sent16) &&
       (grepl("same value", sent16, fixed = TRUE) || isTRUE(abs(num16(vrow16[[1L]][4L])) - sent_amt16 <= 1)) &&
@@ -2040,7 +2045,7 @@ if (!browser_ok) {
       grepl(" \u2013 ", c43$rows, fixed = TRUE) && !grepl("sagt mmer", c43$rows, fixed = TRUE) &&
       all(vapply(c("Before tuning", "After tuning", "Assortment", "Logs", "Degree of fit (%)", "Volume (m\u00b3)"),
                  function(w) grepl(w, c43$cols, fixed = TRUE), NA)) &&
-      grepl("Value of all stems (NOK)", c43$cost, fixed = TRUE) && grepl("Sawlog volume", c43$cost, fixed = TRUE) &&
+      grepl("Value at the original price matrix (NOK)", c43$cost, fixed = TRUE) && grepl("Sawlog volume", c43$cost, fixed = TRUE) &&
       identical(c43$cost_cols, "|Before|After|Change") &&
       isTRUE(c43$no_fig) &&
       all(vapply(c43$views, function(v) isTRUE(v$cells >= 1L), logical(1))) && length(c43$views) == 6L &&
@@ -2492,7 +2497,7 @@ if (!browser_ok) {
         grepl("Velg stammer under 1 Stammer først.", c48$tn, fixed = TRUE) &&
         grepl("Juster prisene i en apteringsinstruks", c48$tn, fixed = TRUE) &&
         grepl("Slik bruker du optBuck", c48$help, fixed = TRUE) && grepl("Begreper", c48$help, fixed = TRUE) &&
-        grepl("Filformater", c48$help, fixed = TRUE) && grepl("Kostnad ved styring", c48$help, fixed = TRUE) &&
+        grepl("Filformater", c48$help, fixed = TRUE) && grepl("Verdi med opprinnelig prismatrise", c48$help, fixed = TRUE) &&
         isTRUE(c48$run_nfi) && identical(c48$nerr, 0L)
       rec(grep("^Check 48:", browser_checks, value = TRUE), if (ok48) PASS else FAIL,
           sprintf("Simulator: '%s' run visible %s | Pristilpasning: '%s' | Help sections %s | run visible with the built-in source %s | error notifications %s%s",
