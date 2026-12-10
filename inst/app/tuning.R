@@ -14,7 +14,7 @@
 #           taperNOR for a tree list, .hpr profiles on a worker); the tuning loop then
 #           runs in this process (tune_prices_backend() is synchronous and uses the workers
 #           for every bucking), so the session is busy while it runs (PLAN.md,
-#           deployment). Seed 1, max_iter = getOption("optbuck.tune_max_iter", 30),
+#           deployment). Seed 1, max_iter = getOption("optbuck.tune_max_iter", 60),
 #           early_stop = FALSE, targets always the assortments' own (R3.2).
 #           The results are cleared when the tuned scenario, the assortment
 #           selection or the stems change, not when the other scenario does.
@@ -101,7 +101,7 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
     pr <- products_from_defs(d, pm)
     products <- list(pd = pr$pd, lc = pr$lc, pm = pm)
     path <- write_price_file(pm_prices(pm))
-    max_iter <- as.integer(getOption("optbuck.tune_max_iter", 30L))
+    max_iter <- as.integer(getOption("optbuck.tune_max_iter", 60L))
     l <- isolate(lang())
     spec <- stem_spec(); sid <- stem_id(); requested <- input$tn_products
     spec$path <- path; spec$pd <- pr$pd; spec$lc <- pr$lc; spec$scenario <- NULL

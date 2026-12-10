@@ -293,7 +293,7 @@ update_prices <- function(P, P1, S, S_prev, W, r, eligible, floor, V, V1) {
 #   one `fg_<ProductKey>` column per product, and by_product (one list per
 #   product with its own, single-product-shaped results and `fg` by iteration).
 tune_prices_backend <- function(job, products, product_id, target_type, distribution = NULL,
-                        n = 1000, seed = 1, max_iter = 30, min_logs = 20, basis = NULL,
+                        n = 1000, seed = 1, max_iter = 60, min_logs = 20, basis = NULL,
                         hpr = NULL, workers = optbuck_workers(), early_stop = TRUE, on_iter = NULL) {
   ids <- as.character(product_id); multi <- length(ids) > 1L
   if (anyDuplicated(ids)) stop("tune_prices_backend(): a product is listed twice.", call. = FALSE)

@@ -25,7 +25,7 @@ tune_scenario(
   scenario = NULL,
   assortments = NULL,
   target = c("own", "even", "longer"),
-  max_iter = 30L,
+  max_iter = 60L,
   species_map = NULL,
   workers = NULL,
   cache = TRUE

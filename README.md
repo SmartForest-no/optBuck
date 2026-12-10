@@ -188,7 +188,7 @@ k$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")]
   stem was cut. Stems with incomplete or unpriced recorded logs are left out and counted.
 * **Price tuning.** Prices of the selected sawlog assortments are raised or lowered per diameter and length class
   in steps, bucking a sample of the stems (about 1,000 logs) again each time, towards the target share of logs or
-  volume. The app runs 30 iterations; the prices of the iteration with the best fit are rounded to whole NOK and
+  volume. The app and `tune_prices()` run 60 iterations by default (`max_iter`; more take longer); the prices of the iteration with the best fit are rounded to whole NOK and
   evaluated on all stems. Diameter classes with fewer than 20 logs are not steered.
 
 ## Citation, licence and contact

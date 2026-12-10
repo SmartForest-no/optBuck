@@ -78,7 +78,7 @@ compare_scenarios <- function(...) {
 #' @rdname optBuck-deprecated
 #' @export
 tune_scenario <- function(stems, scenario = NULL, assortments = NULL, target = c("own", "even", "longer"),
-                          max_iter = 30L, species_map = NULL, workers = NULL, cache = TRUE) {
+                          max_iter = 60L, species_map = NULL, workers = NULL, cache = TRUE) {
   .deprecated_fn("tune_scenario", "tune_prices")
   res <- tune_prices(stems, instructions = scenario, assortments = assortments, target = target,
                      max_iter = max_iter, species_map = species_map, workers = workers, cache = cache)
