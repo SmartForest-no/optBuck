@@ -1213,7 +1213,12 @@ if (!browser_ok) {
     num16 <- function(x) as.numeric(gsub("[^0-9.-]", "", gsub("−", "-", x)))
     vrow16 <- Filter(function(x) identical(x[1L], "Total value (NOK)"), rows16)
     sent_amt16 <- suppressWarnings(as.numeric(gsub("[^0-9]", "", sub("^Bucking instructions B give ([0-9,]+) NOK.*$", "\\1", sent16))))
-    sum_cmp16 <- identical(thdr16, "|A|B|Difference (B − A)|Difference (%)") && length(rows16) == 5L &&
+    # the share row (Sawlog share) shows B - A in percentage points ("pp") and no relative change (2026-12-10)
+    share16 <- if (length(rows16) == 5L) rows16[[5L]] else character(0)
+    share_pp16 <- length(share16) >= 4L && grepl(" pp$", share16[4L]) &&
+      (length(share16) < 5L || !nzchar(gsub("[[:space:]​]", "", share16[5L]))) &&
+      all(vapply(rows16[1:4], function(x) length(x) == 5L && nzchar(x[5L]), NA))
+    sum_cmp16 <- identical(thdr16, "|A|B|B − A|Difference (%)") && length(rows16) == 5L && share_pp16 &&
       identical(vapply(rows16, `[`, "", 1L), c("Total value (NOK)", "NOK per m³", "Commercial volume (m³ u.b.)", "Price volume (m³)", "Sawlog share (%)")) &&
       length(vrow16) == 1L && grepl("^Bucking instructions B give (the same value as|[0-9,]+ NOK \\([0-9.]+ %\\) (higher|lower) value than) bucking instructions A for these stems\\.$", sent16) &&
       (grepl("same value", sent16, fixed = TRUE) || isTRUE(abs(num16(vrow16[[1L]][4L])) - sent_amt16 <= 1)) &&

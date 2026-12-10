@@ -373,6 +373,10 @@ stem_species_summary <- function(species, dbh_cm, height_m, excluded_species = c
 # @return data.frame(id, a, b, diff, pct): ids value, nok_per_m3,
 #   commercial_volume, price_volume, sawlog_share (percent); pct is
 #   100 * (b - a) / a, NA when a is 0.
+# Ids of summary_comparison() rows that are shares in percent: their B - A is in percentage points and the
+# relative change is not shown in the app's summary table.
+SUMMARY_SHARE_IDS <- "sawlog_share"
+
 summary_comparison <- function(r_a, r_b) {
   one <- function(r) {
     l <- r$selected_logs_all; s <- r$per_m3_summary; s <- s[s$scope == "Total", , drop = FALSE]
