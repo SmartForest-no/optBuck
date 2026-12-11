@@ -205,7 +205,8 @@ BACKEND_MAX_PRICE_DIAMETER_CLASS_CM <- 50L   # default matrices' cap; runs cap p
   if (length(sel_list) > 0L) {
     sel_all_raw <- .bind_cols_lists(sel_list)
     # Keep only required columns (drop TopDiameter, ButtDiameter, eligible, etc.)
-    avail_cols <- intersect(required_log_cols, names(sel_all_raw))
+    # (the last two exist only in the bucking check, .price_and_buck_tree())
+    avail_cols <- intersect(c(required_log_cols, "recorded_candidate", "deviates_from"), names(sel_all_raw))
     sel_all_raw <- sel_all_raw[, avail_cols, drop = FALSE]
     # Rename plot_id -> plot_id_github
     selected_logs_all <- .rename_to_github(sel_all_raw)

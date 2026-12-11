@@ -46,7 +46,19 @@ test_that("recorded logs of a product below the used threshold are still valued"
   # a high threshold drops products from the optimiser only: the recorded value stays the same
   op <- options(optbuck.check_used_min_share = 0.7); on.exit(options(op))   # only the pine product stays
   b <- bucking_check(f, used_only = TRUE)
-  expect_lt(length(unique(b$logs$optimal$ProductKey)), length(unique(a$logs$optimal$ProductKey)))
+  # a dropped product is in the best bucking only as the harvester's own log (a recorded candidate)
+  at <- function(d, stem) paste(stem, d$StartPos, d$StopPos)
+  pine <- b$logs$optimal$species_group == "pine"
+  own <- at(b$logs$optimal, b$logs$optimal$treid) %in% at(b$logs$recorded, b$logs$recorded$stem_key)
+  expect_true(all(own[!pine & !grepl("waste", b$logs$optimal$ProductKey)]))
+  # ... and is marked as such
+  o <- b$logs$optimal[!pine & !grepl("waste", b$logs$optimal$ProductKey), ]
+  expect_gt(nrow(o), 0L)
+  expect_true(all(o$recorded_candidate))
+  expect_true(all(grepl("^product", o$deviates_from)))
+  expect_equal(b$deviations$by_rule$logs[b$deviations$by_rule$rule == "product"], nrow(o))
+  expect_gt(b$deviations$n_stems, 0L)
+  expect_lte(b$key_figures$value_opt[1], a$key_figures$value_opt[1] + 1e-9)
   expect_equal(sum(b$logs$recorded$value_nok), sum(rec$value_nok))
   expect_false(any(b$logs$recorded$unknown_product))
 })
@@ -62,6 +74,5 @@ test_that("recorded logs of a product priced on length classes are valued on the
   # the yield index of the example file (before the fix 0.940 / 0.956 / 0.910)
   kf <- x$key_figures
   yi <- setNames(kf$value_rec / kf$value_opt, kf$scope)
-  expect_equal(unname(yi[c("All species", "spruce", "pine")]), c(0.9380, 0.9533, 0.9072), tolerance = 5e-4)
-  expect_equal(sum(x$stems$use & x$stems$yield > 1 + 1e-9, na.rm = TRUE), 17L)
+  expect_equal(unname(yi[c("All species", "spruce", "pine")]), c(0.9379, 0.9533, 0.9070), tolerance = 1e-4)
 })

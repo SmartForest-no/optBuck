@@ -96,7 +96,7 @@ section("04. Other ids")
 others <- list(c("tab_check", "ui"), c("chk_dl_pdf", "ui"), c("chk_left_out", "ui"), c("chk_lim_g", "ui"), c("chk_lim_h", "ui"), c("chk_lim_j", "ui"), c("help_use_5", "ui"), c("asm_c_butt", "ui"), c("v_butt_only", "value"), c("v_butt_not", "value"),
                c("v_stage_nfi_build", "value"), c("v_stage_nfi_save", "value"))
 bad4 <- vapply(others, function(o) !filled(o[1L], o[2L]), NA)
-rec("Check 04: tab_check, chk_lim_j (recorded value can exceed best possible), help_use_5, asm_c_butt, v_butt_only, v_butt_not and the two NFI build progress texts exist in both languages",
+rec("Check 04: tab_check, chk_lim_j (the harvester's own logs are candidates), help_use_5, asm_c_butt, v_butt_only, v_butt_not and the two NFI build progress texts exist in both languages",
     ok(!any(bad4)), sprintf("missing: %s", shorten(vapply(others[bad4], `[`, "", 1L))))
 
 section("05. Progress texts")

@@ -232,10 +232,18 @@
 # Price one run's candidates of one tree and optimise. geo: usable_only
 # .candidate_columns() result (union products of the group); run: an entry
 # of .prepare_runs()$runs. Returns list(row, sel, unpriced, t_price, t_dp).
+#
+# pv$recorded_candidates (bucking check only, add_recorded_candidates()): the
+# harvester's own logs as extra candidates, already valued, at any whole-cm
+# position. They are not subject to the products' limits or to the run's
+# pricing; the selected logs then say which came from them (recorded_candidate)
+# and which instructions those do not follow (deviates_from).
 .price_and_buck_tree <- function(geo, run, pv, tmeta, tid) {
   sg  <- pv$species_group
   out <- list(row = NULL, sel = NULL, unpriced = NULL, t_price = 0, t_dp = 0)
-  if (sum(geo$n_all[names(geo$n_all) %in% run$keys]) == 0L) {
+  rx   <- pv[["recorded_candidates"]]
+  n_rx <- length(rx$StartPos)
+  if (n_rx == 0L && sum(geo$n_all[names(geo$n_all) %in% run$keys]) == 0L) {
     out$row <- .tree_row(tmeta, tid, sg, status = "no_candidates",
                          msg = "Candidate generation returned 0 rows")
     return(out)
@@ -244,7 +252,7 @@
   in_run <- keys %in% run$keys
   cl     <- geo$cols
   r_idx  <- which(in_run[cl$prod])
-  if (length(r_idx) == 0L) {
+  if (n_rx == 0L && length(r_idx) == 0L) {
     out$row <- .tree_row(tmeta, tid, sg, status = "no_candidates",
                          msg = "No eligible candidates after eligibility filter")
     return(out)
@@ -276,7 +284,7 @@
 
   # DP: only priced candidates enter.
   ok <- which(!na_p & !is.na(value))
-  if (length(ok) == 0L) {
+  if (n_rx == 0L && length(ok) == 0L) {
     out$row <- .tree_row(tmeta, tid, sg, status = "no_priced_candidates",
                          msg = "No priced candidates; all candidates unpriced")
     return(out)
@@ -286,9 +294,13 @@
   prio_p[is.na(prio_p)] <- 99
   # Rank of each candidate's ProductKey among the keys present (tie key).
   p_ok  <- prod[ok]
-  rank  <- match(keys, sort(unique(keys[unique(p_ok)])))
+  n_ok  <- length(ok)
+  cand_keys <- c(keys[p_ok], rx$ProductKey)
+  rank  <- match(cand_keys, sort(unique(cand_keys)))
+  # Recorded logs come after the grid candidates, so a grid candidate wins an exact tie.
   res <- tryCatch(
-    .dp_select(sp[ok], ep[ok], value[ok], prio_p[p_ok], rank[p_ok]),
+    .dp_select(c(sp[ok], rx$dp_start), c(ep[ok], rx$dp_stop), c(value[ok], rx$value_nok),
+               c(prio_p[p_ok], rx$ProductPriority), rank),
     error = function(e) {
       warning(sprintf("Tree %s: optimizer error: %s", tid, conditionMessage(e)))
       list(error = conditionMessage(e))
@@ -306,12 +318,14 @@
   }
 
   # Selected logs (the columns of selected_logs_all, in its order).
-  j   <- ok[res$sel_idx]           # into the run's rows
+  from_rec <- res$sel_idx > n_ok
+  j      <- ok[res$sel_idx[!from_rec]]     # into the run's rows
+  n_grid <- length(j)
   det <- .candidate_details(geo, r_idx[j])
   sel <- list(
-    plot_id                        = rep(as.character(tmeta$plot_id), n_sel),
-    treid                          = rep(as.character(pv$treid), n_sel),
-    species_group                  = rep(sg, n_sel),
+    plot_id                        = rep(as.character(tmeta$plot_id), n_grid),
+    treid                          = rep(as.character(pv$treid), n_grid),
+    species_group                  = rep(sg, n_grid),
     ProductKey                     = det$ProductKey,
     ProductType                    = det$ProductType,
     StartPos                       = det$StartPos,
@@ -326,8 +340,23 @@
     TopDiameter_ob                 = det$TopDiameter_ob,
     TopDiameter_ub                 = det$TopDiameter_ub)
   # Commercial volume under bark (the NOK/m3 denominator) per selected log.
-  sel$commercial_volume_m3 <- commercial_volume_ub(pv$diameterPosition,
-                                                   pv$DiameterValueUB, .cols_to_df(sel))
+  sel$commercial_volume_m3 <- if (n_grid == 0L) numeric(0) else
+    commercial_volume_ub(pv$diameterPosition, pv$DiameterValueUB, .cols_to_df(sel))
+  # Selected recorded logs: their own values (recorded positions), in stem order with the grid logs.
+  if (any(from_rec)) {
+    k <- res$sel_idx[from_rec] - n_ok
+    own <- c(list(plot_id = rep(as.character(tmeta$plot_id), length(k)),
+                  treid = rep(as.character(pv$treid), length(k)),
+                  species_group = rep(sg, length(k))),
+             lapply(rx[setdiff(names(sel), c("plot_id", "treid", "species_group"))], `[`, k))
+    stem_order <- order(c(which(!from_rec), which(from_rec)))
+    sel <- setNames(lapply(names(sel), function(nm) c(sel[[nm]], own[[nm]])[stem_order]), names(sel))
+  }
+  if (!is.null(rx)) {                    # bucking check only (res$sel_idx is in stem order)
+    sel$recorded_candidate <- from_rec
+    sel$deviates_from      <- character(n_sel)
+    sel$deviates_from[from_rec] <- rx$deviates_from[res$sel_idx[from_rec] - n_ok]
+  }
   com_vol <- sum(sel$commercial_volume_m3)
   out$row <- .tree_row(tmeta, tid, sg, n_sel = n_sel, value = res$best,
                        vol = sum(sel$price_volume_m3, na.rm = TRUE), com = com_vol,

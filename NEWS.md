@@ -28,6 +28,14 @@ The app already says "bucking instructions" (Norwegian: "apteringsinstruks"). Th
 
 ## Other changes
 
+* Bucking analysis (`bucking_check()` and tab 5): the harvester's recorded logs are also candidates of the best
+  possible bucking, at their exact positions and with their recorded value. The bucking yield index can no
+  longer exceed 100 % for any stem; the best possible value is the same or slightly higher than before.
+  Simulations and price tuning are unchanged.
+* The harvester's own logs in the best possible bucking need not follow the bucking instructions. The result
+  of `bucking_check()` records this: `logs$optimal` has the columns `recorded_candidate` and `deviates_from`,
+  `stems` has `n_opt_recorded` and `n_opt_deviating`, and `deviations` has the totals. Tab 5 and its PDF report
+  show the number of logs and stems that deviate, by instruction.
 * Price tuning runs 60 iterations by default instead of 30, in the app and in `tune_prices()` (`max_iter`). A
   run takes about twice as long, and the tuned prices can differ from those of 30 iterations; use
   `max_iter = 30` to get the earlier behaviour.

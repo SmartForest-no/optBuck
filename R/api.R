@@ -223,6 +223,29 @@ buck_stem <- function(dbh_cm, height_m, species = "spruce", workers = 1L, instru
 #' and stems whose recorded logs cover less than half of the measured stem are left out. The bucking
 #' yield index (apteringsgrad) is the recorded value divided by the best possible value.
 #'
+#' @section The harvester's own logs:
+#' The best possible bucking cuts its own logs at the lower limit of their length class, in 10 cm steps.
+#' It may also use any of the harvester's recorded logs, at its exact position and with its recorded
+#' value, so it is never worth less than the recorded bucking and no stem's yield index exceeds 1.
+#' These recorded logs need not follow the bucking instructions. This applies to the bucking check
+#' only, not to simulations or price tuning.
+#'
+#' In `logs$optimal`, `recorded_candidate` is `TRUE` for a log that is one of the harvester's own, and
+#' `deviates_from` names the instructions it does not follow, separated by "; " (empty if none, and for
+#' every other log):
+#'
+#' * `product`: a product the best bucking may otherwise not use (`used_only`);
+#' * `length limit`, `diameter limit`: outside the product's length classes, or top or butt diameter limits;
+#' * `grade`: covers a stem quality the product does not permit;
+#' * `butt log rule`: a butt-log-only product higher up, or a product barred from the butt log;
+#' * `waste zone`: covers wood where only waste may be cut (`reject_zones`);
+#' * `manual-only cell`: a price cell marked "Only logs bucked manually allowed" (only with
+#'   `manual_ok = FALSE`; otherwise every log may use these cells).
+#'
+#' Cells where bucking is forbidden have no price, so such a recorded log is never used. `stems` has the
+#' number of these logs per stem (`n_opt_recorded`, and `n_opt_deviating` for those that deviate), and
+#' `deviations` the totals over the stems checked (`n_logs`, `n_stems`, `by_rule`).
+#'
 #' @name bucking_check
 #' @param path An .hpr file.
 #' @param species_map Named character: species group key -> "spruce", "pine" or "none"; default: guessed.
@@ -237,8 +260,8 @@ buck_stem <- function(dbh_cm, height_m, species = "spruce", workers = 1L, instru
 #'   used_only = TRUE, manual_ok = TRUE, progress = NULL, root = get_root_dir(),
 #'   stage = "all", prep = NULL, b = NULL)
 #' @return A list with `key_figures` (yield index per species), `stems`, `logs`, `assortments`,
-#'   `manual`, `defect`, `top`, `length_dist`, `control` and more; `ok = FALSE` and `errors` when the
-#'   file cannot be checked.
+#'   `manual`, `defect`, `top`, `length_dist`, `deviations`, `control` and more; `ok = FALSE` and
+#'   `errors` when the file cannot be checked.
 #' @examples
 #' if (requireNamespace("taperNOR", quietly = TRUE)) {
 #'   f <- system.file("extdata", "inputs", "test_fixtures",

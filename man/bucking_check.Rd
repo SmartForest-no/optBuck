@@ -29,8 +29,8 @@ bucking_check(path, species_map = NULL, filename = basename(path), reject_zones 
 }
 \value{
 A list with \code{key_figures} (yield index per species), \code{stems}, \code{logs}, \code{assortments},
-\code{manual}, \code{defect}, \code{top}, \code{length_dist}, \code{control} and more; \code{ok = FALSE} and \code{errors} when the
-file cannot be checked.
+\code{manual}, \code{defect}, \code{top}, \code{length_dist}, \code{deviations}, \code{control} and more; \code{ok = FALSE} and
+\code{errors} when the file cannot be checked.
 }
 \description{
 For each stem of an .hpr file the recorded logs are valued like candidates of the optimiser (same
@@ -40,6 +40,32 @@ defect zones, cells marked "Only logs bucked manually allowed" may be used with 
 and stems whose recorded logs cover less than half of the measured stem are left out. The bucking
 yield index (apteringsgrad) is the recorded value divided by the best possible value.
 }
+\section{The harvester's own logs}{
+
+The best possible bucking cuts its own logs at the lower limit of their length class, in 10 cm steps.
+It may also use any of the harvester's recorded logs, at its exact position and with its recorded
+value, so it is never worth less than the recorded bucking and no stem's yield index exceeds 1.
+These recorded logs need not follow the bucking instructions. This applies to the bucking check
+only, not to simulations or price tuning.
+
+In \code{logs$optimal}, \code{recorded_candidate} is \code{TRUE} for a log that is one of the harvester's own, and
+\code{deviates_from} names the instructions it does not follow, separated by "; " (empty if none, and for
+every other log):
+\itemize{
+\item \code{product}: a product the best bucking may otherwise not use (\code{used_only});
+\item \verb{length limit}, \verb{diameter limit}: outside the product's length classes, or top or butt diameter limits;
+\item \code{grade}: covers a stem quality the product does not permit;
+\item \verb{butt log rule}: a butt-log-only product higher up, or a product barred from the butt log;
+\item \verb{waste zone}: covers wood where only waste may be cut (\code{reject_zones});
+\item \verb{manual-only cell}: a price cell marked "Only logs bucked manually allowed" (only with
+\code{manual_ok = FALSE}; otherwise every log may use these cells).
+}
+
+Cells where bucking is forbidden have no price, so such a recorded log is never used. \code{stems} has the
+number of these logs per stem (\code{n_opt_recorded}, and \code{n_opt_deviating} for those that deviate), and
+\code{deviations} the totals over the stems checked (\code{n_logs}, \code{n_stems}, \code{by_rule}).
+}
+
 \examples{
 if (requireNamespace("taperNOR", quietly = TRUE)) {
   f <- system.file("extdata", "inputs", "test_fixtures",

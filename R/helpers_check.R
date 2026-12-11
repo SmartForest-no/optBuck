@@ -41,14 +41,14 @@ CHECK_MIN_COVER <- 0.5
 # @return data.frame, one row per log of `logs` (same order): ProductKey (assortment key, NA for
 #   waste or unknown), is_waste, unknown_product, StartPos, StopPos, LogLength, price_volume_m3,
 #   PriceDiameterClass_cm, PriceNOKperM3, value_nok, commercial_volume_m3, TopUb_calc,
-#   TopOb_calc, outside (outside the product's limits).
+#   TopOb_calc, outside (outside the product's limits), len_out (outside its length limits).
 value_recorded_logs <- function(job, logs, prodmap, hpr_products = NULL, rec_prices = NULL) {
   run <- job$prep$runs[[1L]]; lookup <- run$lookup
   n <- nrow(logs)
   out <- data.frame(akey = rep(NA_character_, n), unknown_product = rep(FALSE, n),
                     price_volume_m3 = NA_real_, PriceDiameterClass_cm = NA_integer_,
                     PriceNOKperM3 = NA_real_, value_nok = 0, commercial_volume_m3 = 0, class_dm = NA_real_, class_cm = NA_real_,
-                    TopUb_calc = NA_real_, TopOb_calc = NA_real_, outside = FALSE,
+                    TopUb_calc = NA_real_, TopOb_calc = NA_real_, outside = FALSE, len_out = FALSE,
                     stringsAsFactors = FALSE)
   by_stem <- split(seq_len(n), logs$stem_key)
   for (sk in names(by_stem)) {
@@ -105,6 +105,7 @@ value_recorded_logs <- function(job, logs, prodmap, hpr_products = NULL, rec_pri
                                        adjustment = p$adjustment, mid_d_mm = mid), error = function(e) NA_real_)
       out$price_volume_m3[k] <- pvol
       out$PriceDiameterClass_cm[k] <- as.integer(floor(top / 10))
+      out$len_out[k] <- len_out
       out$outside[k] <- len_out || top < p$min_top || top > p$max_top || butt < p$min_butt || butt > p$max_butt
       out$commercial_volume_m3[k] <- cum_ub(lk$StopPos) - cum_ub(lk$StartPos)
     }
@@ -140,13 +141,126 @@ hpr_rec_prices <- function(h, defs) {
     cls <- vapply(rows_cm, function(cc) { u <- D_all[D_all <= cc * 10 & D_all >= min(D)]; if (length(u)) max(u) else min(D) }, 0)
     gg <- expand.grid(i = seq_along(rows_cm), j = seq_along(L), KEEP.OUT.ATTRS = FALSE)
     data.frame(key = akeys[i], L_cm = L[gg$j], d_cm = rows_cm[gg$i],
-               price = ok$price[match(paste(cls[gg$i], L[gg$j]), paste(ok$d_mm, ok$l_cm))], stringsAsFactors = FALSE)
+               price = ok$price[m <- match(paste(cls[gg$i], L[gg$j]), paste(ok$d_mm, ok$l_cm))],
+               manual = ok$criteria[m] %in% HPR_MANUAL, stringsAsFactors = FALSE)
   }))
-  if (is.null(g)) g <- data.frame(key = character(0), L_cm = numeric(0), d_cm = numeric(0), price = numeric(0))
-  list(price = setNames(g$price, paste(g$key, g$L_cm, g$d_cm)), cap = tapply(g$d_cm, g$key, max))
+  if (is.null(g)) g <- data.frame(key = character(0), L_cm = numeric(0), d_cm = numeric(0), price = numeric(0), manual = logical(0))
+  cell <- paste(g$key, g$L_cm, g$d_cm)
+  list(price = setNames(g$price, cell), cap = tapply(g$d_cm, g$key, max), manual = cell[g$manual])
 }
 
 `%|NA|%` <- function(a, b) if (length(a) == 0L || is.na(a)) b else a
+
+# Attach each stem's recorded logs to its profile as extra candidates of the best possible bucking
+# (pv$recorded_candidates, used by .price_and_buck_tree()). Only the bucking check may call this: the
+# candidates are exempt from the bucking instructions (tests/testthat/test-check-recorded.R). The harvester cuts at any centimetre, usually a few cm
+# above the class lower limit, while the optimiser's own logs are exactly the class length on the 10 cm
+# grid. With the recorded logs as candidates the recorded bucking is feasible, so the best value is never
+# below the recorded one (yield index <= 1). Each keeps the positions, volume, price and value of
+# value_recorded_logs(); limits, grades, waste zones and the products used do not restrict it. What it
+# does not follow is noted in `deviates_from` (.recorded_deviations()).
+#
+# Taken: logs with a value, and recorded waste cuts (value 0), that end within the profile. Logs
+# without a value add nothing (leaving the stem unused is free).
+#
+# Some harvesters record a log as starting 1 cm below the end of the previous one. The optimiser then
+# lets it start (dp_start) where the previous one ends; its positions and value stay as recorded.
+#
+# @param pvs     Profile vectors of the job (with DiameterValueUB).
+# @param rec     Recorded logs with the columns of value_recorded_logs().
+# @param plan    The own_plan of the run that values the recorded logs.
+# @param prodmap data.frame(HprProductKey, Species, key).
+# @param ptype   Named character: assortment key -> type.
+# @param cap     Named numeric: assortment key -> largest price diameter class (cm).
+# @param opt_plan The own_plan of the run that finds the best bucking (the products it may use).
+# @param manual_cells Price cells ("key length_cm diameter_cm") the best bucking's own logs may not
+#   use because they are marked "manual only"; empty when the check allows them.
+# @return `pvs` with `recorded_candidates` on every stem (an empty list without such logs).
+add_recorded_candidates <- function(pvs, rec, plan, prodmap, ptype, cap, opt_plan = plan, manual_cells = character(0)) {
+  pvs <- lapply(pvs, function(pv) { pv$recorded_candidates <- list(); pv })
+  by_stem <- split(seq_len(nrow(rec)), rec$stem_key)
+  for (sk in intersect(names(by_stem), names(pvs))) {
+    pv <- pvs[[sk]]; sp <- pv$species_group
+    products <- plan[[sp]]$products
+    if (is.null(products)) next
+    pks <- vapply(products, `[[`, "", "pk")
+    waste_key <- prodmap$key[prodmap$Species == sp & prodmap$key %in% names(ptype)[ptype %in% "waste"]]
+    r <- rec[by_stem[[sk]], , drop = FALSE]
+    r$key <- ifelse(r$waste, waste_key[1L], r$akey)
+    use <- !is.na(r$key) & (r$waste | (r$value_nok > 0 & r$key %in% pks)) &
+      r$LogLength > 0 & r$StopPos <= max(pv$diameterPosition)
+    r <- r[which(use), , drop = FALSE]
+    if (nrow(r) == 0L) next
+    r <- r[order(r$StartPos, r$StopPos), , drop = FALSE]
+    n <- nrow(r)
+    start <- as.integer(round(r$StartPos)); stop_ <- as.integer(round(r$StopPos))
+    dp_start <- as.integer(pmax(start, c(0L, cummax(stop_)[-n])))
+    p <- match(r$key, pks)
+    top_pos <- stop_ - vapply(p, function(i) if (is.na(i)) 0 else products[[i]]$top_offset, 0)
+    d_at <- function(d) round(stats::approx(pv$diameterPosition, d, xout = top_pos, rule = 2)$y, 1)
+    nz <- function(x) ifelse(r$waste, 0, x)                 # a waste cut has no price volume or value
+    cls <- as.integer(ifelse(r$waste, floor(r$TopUb_calc / 10), r$PriceDiameterClass_cm))
+    pv$recorded_candidates <- list(
+      dp_start = dp_start, dp_stop = as.integer(pmax(stop_, dp_start + 1L)),
+      ProductKey = r$key, ProductType = unname(ptype[r$key]),
+      StartPos = start, StopPos = stop_, LogLength = stop_ - start,
+      LengthClass_dm = as.integer(ifelse(r$waste, floor(r$LogLength / 10), r$class_dm)),
+      price_volume_m3 = nz(r$price_volume_m3), PriceNOKperM3 = nz(r$PriceNOKperM3), value_nok = nz(r$value_nok),
+      PriceDiameterClass_cm_uncapped = cls,
+      PriceDiameterClass_cm_used = as.integer(pmin(cls, unname(cap[r$key]), na.rm = TRUE)),
+      TopDiameter_ob = d_at(pv$DiameterValue), TopDiameter_ub = d_at(pv$DiameterValueUB),
+      commercial_volume_m3 = nz(r$commercial_volume_m3),
+      ProductPriority = vapply(p, function(i) if (is.na(i) || is.na(products[[i]]$priority)) 99 else products[[i]]$priority, 0),
+      deviates_from = .recorded_deviations(pv, r, products, p, opt_plan[[sp]], cap, manual_cells))
+    pvs[[sk]] <- pv
+  }
+  pvs
+}
+
+# The instructions a recorded candidate can break, in the order they are listed.
+CHECK_DEVIATIONS <- c("product", "length limit", "diameter limit", "grade", "butt log rule", "waste zone", "manual-only cell")
+
+# Which bucking instructions each recorded log of a stem does not follow: the rules the best bucking's
+# own candidates obey (.candidate_columns()), applied at the recorded positions. As there, an overlap
+# with a graded or rejected 10 cm cell counts only when the log covers the whole cell.
+#
+# @param pv       The stem's profile vectors.
+# @param r        Its recorded logs (add_recorded_candidates()), with `key`.
+# @param products The species' products (all of the file's), @param p their index per log.
+# @param opt_plan The species' plan of the best bucking (NULL: it has no products).
+# @return Character per log: "" or the rules of CHECK_DEVIATIONS, joined by "; ". Waste cuts: "".
+.recorded_deviations <- function(pv, r, products, p, opt_plan, cap, manual_cells) {
+  pos <- as.numeric(pv$diameterPosition)
+  f_ob <- stats::approxfun(pos, as.numeric(pv$DiameterValue), rule = 2)
+  f_ub <- stats::approxfun(pos, as.numeric(pv$DiameterValueUB), rule = 2)
+  g <- seq(0, floor(max(pos) / 10) * 10, by = 10)
+  at <- pmax(findInterval(g, pos), 1L)
+  grade <- if (isTRUE(opt_plan$use_grades) && !is.null(pv$grade)) as.numeric(pv$grade)[at]
+  zone <- if (isTRUE(opt_plan$reject_zones) && !is.null(pv$reject)) as.logical(pv$reject)[at] %in% TRUE
+  opt_pks <- vapply(opt_plan$products, `[[`, "", "pk")
+  vapply(seq_len(nrow(r)), function(i) {
+    if (r$waste[i]) return("")
+    q <- products[[p[i]]]
+    d <- if (isTRUE(q$ub)) f_ub else f_ob
+    top <- d(r$StopPos[i] - q$top_offset); butt <- d(r$StartPos[i])
+    inside <- g >= r$StartPos[i] & g + 10 <= r$StopPos[i]
+    broken <- c(
+      !r$key[i] %in% opt_pks,
+      r$len_out[i] %in% TRUE,
+      top < q$min_top || top > q$max_top || butt < q$min_butt || butt > q$max_butt,
+      if (is.null(grade)) !isTRUE(q$ref_ok) else !is.null(q$grades) && any(!is.na(grade[inside]) & !grade[inside] %in% q$grades),
+      !is.na(q$butt) && (q$butt == "only") != (r$StartPos[i] <= CAND_STUMP_HEIGHT_CM),
+      any(zone[inside]),
+      paste(r$key[i], r$class_cm[i], min(r$PriceDiameterClass_cm[i], cap[[r$key[i]]])) %in% manual_cells)
+    paste(CHECK_DEVIATIONS[broken], collapse = "; ")
+  }, "")
+}
+
+# A job without the recorded candidates, so that nothing else can buck with them.
+.drop_recorded_candidates <- function(job) {
+  job$pvs <- lapply(job$pvs, function(pv) { pv$recorded_candidates <- NULL; pv })
+  job
+}
 
 # Share (0-1) helper that returns NA for an empty denominator.
 .share <- function(a, b) if (is.finite(b) && b > 0) a / b else NA_real_
@@ -188,7 +302,7 @@ check_used_products <- function(logs, species_map,
 #   chunk results `b` of buck_job() (the app runs the stages as background jobs: app/helpers_jobs.R).
 # @param progress    NULL or function(step) called with "read", "opt", "val", "tab".
 # @return list(ok, errors, warnings, info, no_profile, file, overview, stems, logs, key_figures,
-#   assortments, length_dist, manual, defect, top, excluded, flagged, control, broken).
+#   assortments, length_dist, manual, defect, top, excluded, flagged, deviations, control, broken).
 bucking_check <- function(path, species_map = NULL, filename = basename(path), reject_zones = TRUE,
                           used_only = TRUE, manual_ok = TRUE, progress = NULL, root = get_root_dir(),
                           stage = "all", prep = NULL, b = NULL) {
@@ -300,16 +414,26 @@ bucking_check <- function(path, species_map = NULL, filename = basename(path), r
                                length_classes = pr_o$lc, grade_opts = opts, reject = reject)
   # The recorded logs are valued with all the file's products (same profiles, other runs).
   job_rec <- if (drop_unused) swap_job_prices(job, list(pd = pr$pd, lc = pr$lc, pm = pm), root = root) else job
+  in_job <- names(job$pvs)
+  lgj <- lg[lg$stem_key %in% in_job, , drop = FALSE]
+  rec_prices <- hpr_rec_prices(h, defs)
+  vr <- value_recorded_logs(job_rec, lgj, prodmap, hpr_products = h$products, rec_prices = rec_prices)
+  rec <- cbind(lgj, vr)
+  # The recorded logs are also candidates of the best possible bucking (2026-12-11). Test switch:
+  # options(optbuck.check_recorded_candidates = FALSE) gives the grid candidates only.
+  if (isTRUE(getOption("optbuck.check_recorded_candidates", TRUE)))
+    job$pvs <- add_recorded_candidates(job$pvs, rec, job_rec$prep$runs[[1L]]$own_plan, prodmap, ptype, rec_prices$cap,
+                                       opt_plan = job$prep$runs[[1L]]$own_plan,
+                                       manual_cells = if (manual_ok) character(0) else rec_prices$manual)
   if (identical(stage, "prepare")) return(structure(as.list(environment()), class = "check_prep"))
   }
   prog("opt")
   res <- finish_job(job, if (is.null(b)) buck_job(job) else b)
   opt <- res$selected_logs_all; tsum <- res$tree_summary
+  if (is.null(opt$recorded_candidate)) {            # no log selected, or the test switch is off
+    opt$recorded_candidate <- logical(nrow(opt)); opt$deviates_from <- character(nrow(opt))
+  }
   prog("val")
-  in_job <- names(job$pvs)
-  lgj <- lg[lg$stem_key %in% in_job, , drop = FALSE]
-  vr <- value_recorded_logs(job_rec, lgj, prodmap, hpr_products = h$products, rec_prices = hpr_rec_prices(h, defs))
-  rec <- cbind(lgj, vr)
   rec$species_group <- vapply(rec$stem_key, function(k) job$pvs[[k]]$species_group, "")
   prog("tab")
 
@@ -353,6 +477,9 @@ bucking_check <- function(path, species_map = NULL, filename = basename(path), r
   stems$com_rec <- as.numeric(tapply(rec$commercial_volume_m3, factor(rec$stem_key, levels = sk), sum))
   stems$com_opt <- as.numeric(tapply(opt$commercial_volume_m3, factor(as.character(opt$treid), levels = sk), sum))
   stems$com_opt[is.na(stems$com_opt)] <- 0
+  # Logs of the best bucking that are the harvester's own, and those of them that break the instructions.
+  stems$n_opt_recorded <- as.integer(table(factor(as.character(opt$treid)[opt$recorded_candidate], levels = sk)))
+  stems$n_opt_deviating <- as.integer(table(factor(as.character(opt$treid)[nzchar(opt$deviates_from)], levels = sk)))
   man <- tapply(rec$manual %in% TRUE, factor(rec$stem_key, levels = sk), sum)
   stems$n_manual <- as.integer(man); stems$has_manual <- stems$n_manual > 0L
   stems$yield <- ifelse(stems$use & stems$value_opt > 0, stems$value_rec / stems$value_opt, NA_real_)
@@ -377,6 +504,13 @@ bucking_check <- function(path, species_map = NULL, filename = basename(path), r
   optu$pname <- unname(pname[as.character(optu$ProductKey)])
   optu$stem_key <- as.character(optu$treid)
 
+  # the harvester's own logs in the best bucking of the checked stems, and the instructions they break
+  broke <- optu$deviates_from[nzchar(optu$deviates_from)]
+  by_rule <- table(factor(unlist(strsplit(broke, "; ", fixed = TRUE)), levels = CHECK_DEVIATIONS))
+  deviations <- list(n_logs_opt = nrow(optu), n_recorded = sum(optu$recorded_candidate), n_logs = length(broke),
+                     n_stems = sum(stems$use & stems$n_opt_deviating > 0L),
+                     by_rule = data.frame(rule = CHECK_DEVIATIONS, logs = as.integer(by_rule), stringsAsFactors = FALSE)[as.integer(by_rule) > 0L, ])
+
   # key figures per species and total
   kf1 <- function(s, label = NULL, drop_broken = FALSE) {
     ii <- if (is.null(s)) rep(TRUE, nrow(stems)) else stems$species_group == s
@@ -393,10 +527,10 @@ bucking_check <- function(path, species_map = NULL, filename = basename(path), r
 
   list_out <- c(base, list(
     stems = stems, logs = list(recorded = rec, optimal = opt), key_figures = key_figures, broken = broken,
-    excluded = excluded, flagged = flagged,
+    excluded = excluded, flagged = flagged, deviations = deviations,
     n_incomplete = sum(stems$reason %in% "recorded logs cover less than half of the measured stem"),
     n_left_out = sum(!grepl("^multi-tree|set to Not used$", excluded$reason)),   # incomplete or deviating data (not other species, not multi-tree)
-    job = job, prodmap = prodmap, min_saw_top = min_saw_top,
+    job = .drop_recorded_candidates(job), prodmap = prodmap, min_saw_top = min_saw_top,
     assortments = check_assortments(recu, optu, ptype),
     manual = check_manual(recu, stems),
     top = check_top(job, recu, optu),

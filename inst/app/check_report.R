@@ -67,6 +67,11 @@ chk_tables <- function(r, lang = "en") {
                    c(L("chk_c_species"), L("chk_k_stems_used"), paste(L("chk_c_recorded"), "–", L("chk_c_value")), paste(L("chk_c_best"), "–", L("chk_c_value")),
                      paste(L("chk_c_recorded"), "–", L("chk_c_value_m3")), paste(L("chk_c_best"), "–", L("chk_c_value_m3")), L("chk_c_lost"), L("chk_c_degree")))
   out$notes <- chk_notes(r, L, num)
+  dv <- r$deviations                   # the harvester's own logs in the best bucking that break the instructions
+  rule_id <- c("chk_dev_product", "chk_dev_length", "chk_dev_diameter", "chk_dev_grade",      # in the order of CHECK_DEVIATIONS
+               "chk_dev_butt", "chk_dev_waste", "chk_dev_manual")[match(dv$by_rule$rule, CHECK_DEVIATIONS)]
+  why <- if (dv$n_logs > 0L) sprintf(" (%s)", paste(sprintf("%s: %s", vapply(rule_id, L, ""), num(dv$by_rule$logs)), collapse = ", ")) else ""
+  out$devnote <- L("chk_dev_note", num(dv$n_logs), num(dv$n_logs_opt), num(dv$n_stems), why)
   a <- r$assortments
   at <- merge(a$recorded[, c("key", "ProductName", "logs", "price_m3", "value")], a$optimal[, c("key", "logs", "price_m3", "value")],
               by = "key", all = TRUE, suffixes = c("_r", "_o"))
@@ -178,7 +183,7 @@ chk_report_pdf <- function(r, lang, file, file_name, date = Sys.Date()) {
     heading("chk_h_assort"); table(tb$assort)
     heading("chk_h_manual"); table(tb$manual)
   } else {
-    heading("chk_h_degree"); table(tb$keyfig)
+    heading("chk_h_degree"); table(tb$keyfig); text(tb$devnote, colour = "#6A726E")
     figure(chk_fig_density(r, lang, pdf = TRUE), 70)
     heading("chk_h_assort"); table(tb$assort); text(tb$sawshare, colour = "#6A726E")
     heading("chk_h_length")

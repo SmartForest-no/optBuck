@@ -97,7 +97,7 @@ check_server <- function(input, output, session, lang, hs_own, hs_map) {
     if (isTRUE(r$no_profile))
       return(tagList(head, div(class = "note-warning", L("chk_no_profile")),
         sec("chk_h_assort", tbl(tb$assort)), sec("chk_h_manual", tbl(tb$manual)), lim))
-    degree <- sec("chk_h_degree", tbl(tb$keyfig), plotOutput("chk_fig_degree", height = "300px", width = "900px"),
+    degree <- sec("chk_h_degree", tbl(tb$keyfig), p(class = "note-muted", tb$devnote), plotOutput("chk_fig_degree", height = "300px", width = "900px"),
                   h6(L("chk_stem_title")), div(class = "note-muted", L("chk_stem_hint")),
                   uiOutput("chk_stem_table_ui"), plotOutput("chk_stem_plot", height = "260px"))
     asm <- sec("chk_h_assort", tbl(tb$assort), p(tb$sawshare))

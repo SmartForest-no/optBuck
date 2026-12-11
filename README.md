@@ -182,10 +182,14 @@ k$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")]
   top cylinder, Norwegian mid, StanForD mid) are taken from the product definition, so the price list and the
   volume rule steer the result as they do in the machine.
 * **Bucking yield index.** The sum of the value of the harvester's recorded logs divided by the sum of the best
-  possible value, over the stems checked. 100 % means the harvester matched the optimum; the recorded value
-  can exceed it, because the harvester cuts at any centimetre within a length class. The best possible bucking
-  uses the same price list, volume rule and diameter as the recorded logs, so the two differ only in where the
-  stem was cut. Stems with incomplete or unpriced recorded logs are left out and counted.
+  possible value, over the stems checked. 100 % means the harvester matched the optimum, and the index cannot
+  exceed it: besides logs cut at the lower limit of their length class in 10 cm steps, the best possible
+  bucking may use any of the harvester's own logs, at its exact position and with its recorded value. The best
+  possible bucking uses the same price list, volume rule and diameter as the recorded logs, so the two differ
+  only in where the stem was cut. Stems with incomplete or unpriced recorded logs are left out and counted.
+  The harvester's own logs need not follow the bucking instructions (for example a diameter limit or a quality
+  code). Tab 5 shows how many logs of the best possible bucking break them, and `bucking_check()` marks each one
+  (`logs$optimal$recorded_candidate` and `deviates_from`; see `?bucking_check`).
 * **Price tuning.** Prices of the selected sawlog assortments are raised or lowered per diameter and length class
   in steps, bucking a sample of the stems (about 1,000 logs) again each time, towards the target share of logs or
   volume. The app and `tune_prices()` run 60 iterations by default (`max_iter`; more take longer); the prices of the iteration with the best fit are rounded to whole NOK and
