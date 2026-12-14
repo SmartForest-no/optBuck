@@ -4,9 +4,9 @@
 #           theme.R and helpers_ui.R.
 #           Not named ui.R: Shiny/shinytest2 reject ui.R/server.R next to app.R.
 #
-# Layout  : bslib page_navbar (Bootstrap 5) with five numbered tabs (1 Stems,
+# Layout  : bslib page_navbar (Bootstrap 5) with five numbered tabs (1 Stem data,
 #           2 Bucking instructions with Scenario A and B,
-#           3 Simulator, 4 Price tuning, 5 Bucking analysis) and Help. Styling is in www/optbuck.css and theme.R;
+#           3 Simulation, 4 Price tuning, 5 Bucking analysis) and Help. Styling is in www/optbuck.css and theme.R;
 #           no inline colours here. The app shows the name "optBuck".
 #
 # Text    : every text is an id of the translation table (t_(), helpers_ui.R;
@@ -105,7 +105,7 @@ prices_page <- nav_panel(
 )
 
 
-# ---- Simulator -----------------------------------------------------------------------
+# ---- 3 Simulation -----------------------------------------------------------------------
 
 # The run button and the results show only when stems are ready (R4 D1; output
 # stems_ready); otherwise one message.
@@ -117,9 +117,9 @@ simulator_sidebar <- sidebar(
     uiOutput("same_ab_note"))
 )
 
-# ---- Stems (restructure R1, 2026-10-30) -------------------------------------------------
+# ---- 1 Stem data (restructure R1, 2026-10-30) -------------------------------------------------
 # The stem source and its inputs live on their own tab, independent of the
-# scenarios. Input and output ids are unchanged from the former Simulator
+# scenarios. Input and output ids are unchanged from the former Simulation
 # sidebar. Right: a plain summary per species and, for .hpr stems, the
 # buttons that open the import dialog of a scenario for the loaded file.
 stems_inputs <- tagList(

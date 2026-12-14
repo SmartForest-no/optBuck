@@ -8,7 +8,7 @@
 #
 # State   : Scenarios A and B (assortments and prices) live in
 #           scenario_server() (server_scenarios.R, Phase 4d); this file holds
-#           the Simulator: tree sources, runs and results.
+#           the Simulation tab: tree sources, runs and results.
 #           Internal names: "default" and "scenario" in the backend mean A and B.
 #
 # Text    : every text comes from the translation table in the viewer's
@@ -127,6 +127,10 @@ server <- function(input, output, session) {
   # 2026-10-28): they are read one after the other in one task and combined;
   # file names stay out of the results. The stems are read once, on a worker,
   # when the source is selected; the species map only re-checks them.
+  # The session temp folder must exist for every upload, run and report: before each reactive flush it
+  # is recreated if something removed it while the app was running (workers do the same, see ensure_tempdir()).
+  session$onFlush(function() ensure_tempdir(), once = FALSE)
+  exportTestValues(session_tempdir = tempdir())     # test mode only: audit 42 deletes it
   hs_own <- reactiveVal(NULL)       # list(name, path) uploaded here (vectors, in upload order)
   hs_uploads <- character(0)        # Shiny's upload folders of this panel
   session$onSessionEnded(function() unlink(hs_uploads, recursive = TRUE))
@@ -134,6 +138,13 @@ server <- function(input, output, session) {
     f <- input$hs_upload; req(f)
     hs_uploads <<- unique(c(hs_uploads, dirname(f$datapath)))
     hs_own(list(name = f$name, path = f$datapath))
+  })
+  # The example file that comes with the package, used in place of an upload: read in place, never
+  # copied or deleted (hs_uploads only holds Shiny's upload folders). Bucking instructions A and B and
+  # tabs 4 and 5 take it over exactly as they take an uploaded file.
+  observeEvent(input$hs_use_example, {
+    f <- system.file("extdata", "example.hpr", package = "optBuck"); req(nzchar(f))
+    hs_own(list(name = basename(f), path = f))
   })
   # Independent of the scenarios (restructure R1.4): importing assortments
   # never changes, reloads or clears the stems, and loading stems never
@@ -173,7 +184,10 @@ server <- function(input, output, session) {
   output$hs_file_ui <- renderUI({
     tagList(
       file_input_lang("hs_upload", L("lbl_hpr_file", HPR_MAX_UPLOAD_MB),
-                      accept = c(".hpr", ".zip", ".gz"), lang = lang(), multiple = TRUE))
+                      accept = c(".hpr", ".zip", ".gz"), lang = lang(), multiple = TRUE),
+      div(class = "pm-actions",
+          actionButton("hs_use_example", L("btn_use_example"), class = "btn-secondary btn-sm"),
+          span(class = "note-muted", L("hs_example_note"))))
   })
 
   # Species groups, one row per group name (case-insensitive, trimmed) with
@@ -242,6 +256,9 @@ server <- function(input, output, session) {
       else div(class = "pm-msg-error", paste(c(if (!is.null(head)) head else if (!multi) L("err_file_unusable", ck$file),
                                                tr_msg(ck$errors, lang())), collapse = "\n")),
       failed,
+      # Where the file's own bucking instructions went (tab 2 takes them over automatically).
+      if (isTRUE(ck$ok) && any(c(sc$src_type("A"), sc$src_type("B")) == "tab1"))
+        div(class = "note-muted", L("hs_instr_note")),          # no file name: several files can be loaded
       if (isTRUE(ck$ok) && isTRUE(ck$n_estimated > 0L))      # estimated profiles are never mixed silently with measured ones
         div(class = "note-muted", L("hs_profiles_count", fmt_int(ck$n_measured), fmt_int(ck$n_estimated))),
       warn_div(ck$warnings))
@@ -249,7 +266,7 @@ server <- function(input, output, session) {
 
 
   # Stems are ready (R4 D1): the built-in source with its current selection
-  # always is; a tree list or .hpr stems once loaded and usable. Simulator and
+  # always is; a tree list or .hpr stems once loaded and usable. Simulation and
   # Price tuning show one message instead when they are not.
   stems_ready <- reactive({
     switch(or_default(input$tree_source, "nfi"),
@@ -260,7 +277,7 @@ server <- function(input, output, session) {
   output$stems_ready <- reactive(stems_ready())
   outputOptions(output, "stems_ready", suspendWhenHidden = FALSE)
 
-  # ---- Stems tab: summary per species and "use the assortments of this file" ----
+  # ---- Stem data tab: summary per species and "use the assortments of this file" ----
   # (restructure R1.2, R1.5). NFI trees are built at run time: no summary.
   # Built-in source (R4 D2): "Use this selection" builds the tree list of the
   # current settings (select_nfi_trees(), no bucking); any later change of a
@@ -298,7 +315,7 @@ server <- function(input, output, session) {
     d <- stem_data()
     stem_species_summary(d$trees$species_group, d$trees$dbh_cm, d$trees$height_m, d$excluded)
   })
-  # DBH and height per species (moved here from Simulator > Trees).
+  # DBH and height per species (moved here from Simulation > Trees).
   output$fig_stem_dists <- renderPlot(res = 96, {
     d <- stem_data()$trees
     optbuck_distribution_figure(d$dbh_cm, d$height_m, d$species_group,
@@ -380,7 +397,7 @@ server <- function(input, output, session) {
                           list(stems = st, species_map = hs_map(), species_by_name = sbn,
                                sources = data.frame(path = fl$path, name = fl$name, stringsAsFactors = FALSE))
                         }, error = function(e) NULL))
-  # The stem source as the Simulator reads it (R4 D7): what a job is prepared from, and
+  # The stem source as the Simulation tab reads it (R4 D7): what a job is prepared from, and
   # an identity that changes when the stems do (Price tuning clears its results then).
   stem_spec <- function() {
     src <- if (input$tree_source %in% c("list", "hpr")) input$tree_source else "nfi"

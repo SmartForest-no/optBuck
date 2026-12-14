@@ -94,3 +94,16 @@ ensure_dir <- function(path) {
   if (!dir.exists(path)) dir.create(path, recursive = TRUE)
   invisible(path)
 }
+
+# R's session temp folder, recreated if it has been removed while R was running (a clean-up of the
+# machine, a closed remote session): tempfile() and every file write into it then fail with "cannot open
+# the connection". The folder is recreated under its own path, because Shiny keeps that path for its uploads
+# (tempdir(check = TRUE) would make a new folder with another name, so it is only the fallback when the path
+# cannot be made). Called before optBuck writes a temporary file, before each bucking chunk (so also on the
+# parallel workers, which have their own session temp folder) and, in the app, before every reactive flush.
+# @return The session temp folder, invisibly.
+ensure_tempdir <- function() {
+  td <- tempdir()
+  if (!dir.exists(td) && !suppressWarnings(dir.create(td, recursive = TRUE))) td <- tempdir(check = TRUE)
+  invisible(td)
+}

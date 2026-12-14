@@ -341,7 +341,7 @@ dbh_class_summary <- function(tree_summary, width = DBH_CLASS_WIDTH_CM, from = D
   out
 }
 
-# Stems per species for the Stems tab (restructure R1.2): the stems that will
+# Stems per species for the Stem data tab (restructure R1.2): the stems that will
 # be bucked (count, mean DBH in cm, mean height in m) and, where the source
 # reports them, the stems left out, per species (spruce first, then pine).
 # Plain numbers only; a species with no stems and no exclusions is not listed.

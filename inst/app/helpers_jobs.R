@@ -65,6 +65,8 @@
 .backend_promise <- function(fun_name, args) {
   .async_future(
     quote({
+      local({ td <- tempdir()               # the worker's session temp folder may have been removed
+              if (!dir.exists(td) && !suppressWarnings(dir.create(td, recursive = TRUE))) tempdir(check = TRUE) })
       if (!isNamespaceLoaded("optBuck")) {
         if (dev) suppressPackageStartupMessages(pkgload::load_all(root, quiet = TRUE))   # development: the source folder
         else loadNamespace("optBuck")

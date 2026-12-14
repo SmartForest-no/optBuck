@@ -40,7 +40,7 @@
 #           missing altitude (synthetic) counts at the full range only
 #  5.  AppDriver$new("app") starts without error (load timeout 60 s)
 #  6.  Layout: three tabs, "Bucking instructions" first and open, then
-#      "Simulator"; no Home, tree-source tiles, AVAILABLE/PLANNED labels or
+#      "Simulation"; no Home, tree-source tiles, AVAILABLE/PLANNED labels or
 #      release footer; no striped bar (removed in the restyle, option 3
 #      "Combination"); the look's main colours, read from the browser: light grey
 #      page (#F3F4F3) behind white cards and sidebar, white navbar with a #E6E6E6 rule, grey tabs with a black active
@@ -518,7 +518,7 @@ browser_checks <- c(
   "Check 28: Altitude slider: full range at the start, a narrowed band changes the counts, full range restores them",
   "Check 29: Import from .hpr through the scenario upload field: dialog from A and B, a broken file blocked, species and products prefilled, Replace Scenario B changes B only",
   "Check 30: The kept .hpr upload is deleted when the session ends",
-  "Check 31: .hpr stems: not selected automatically; uploaded on the Stems tab with their own species map; a comparison runs on the stems, without plots",
+  "Check 31: .hpr stems: not selected automatically; uploaded on the Stem data tab with their own species map; a comparison runs on the stems, without plots",
   "Check 32: Copy from A / Copy from B: confirmation, Cancel keeps the scenario, Copy makes it equal to the other",
   "Check 33: Comparison with B imported from .hpr (no shared commercial assortments): no value-change figure, all assortments listed, tally without B − A",
   "Check 34: Norsk by default; the switch changes static and server text to English and back without a reload",
@@ -531,14 +531,14 @@ browser_checks <- c(
   "Check 41: Stem grades: two checkboxes per scenario only for .hpr stems, off by default; ticked in A the run compares A with B; Copy from A copies the boxes",
   "Check 42: Import .hpr/.pin: a .pin imported into Scenario A through the upload field (title says .hpr/.pin), the message, the assortments, no file kept for the .hpr stems source, and Download as .pin gives a ProductInstruction file without coordinates",
   "Check 43: Price tuning tab: message without .hpr stems; an Even target set in the target view, the assortment list, a tuning with two iterations gives the key-figure table (no figure, no iteration text) and the matrix views; Use tuned prices in the other scenario copies them and keeps the results; a change in the tuned scenario clears them",
-  "Check 44: Importing into a scenario leaves the stems untouched; loading other stems (0.3.2) gives A and B the new file's assortments; the Stems tab summary and the use-this-file buttons open the dialog without a second upload",
+  "Check 44: Importing into a scenario leaves the stems untouched; loading other stems (0.3.2) gives A and B the new file's assortments; the Stem data tab summary and the use-this-file buttons open the dialog without a second upload",
   "Check 45: No scenario names: no name fields, titles and headers say Scenario A/B, the scenario xlsx has no name",
   "Check 46: Demand matrix view: switch, Even button, a cell edit sets its file class, the sum per row (bold when not 100), the .pin and the xlsx carry the edited target, Clear",
   "Check 47: Stems panel of the built-in source (R4 D2): the intro, Use this selection builds the species table (equal to the live counts) and two density plots, and any setting change clears it",
   "Check 49: Price tuning on the built-in stems (R4 D7), in Norsk: all sawlog assortments are listed (those without a target greyed with the reason), an Even target on the spruce sawlog makes it tunable, and a tuning on the default selection ends with a result or the too-few-logs message and no error",
   "Check 50: Bucking analysis (tab 5, roadmap 8, revised 2026-11-05) as a background job, in Norsk: the intro, no run button and no products box before a file; after an upload the line 'Fil: ...', the reset link and Run; the result has the key-figure table (85,7 %), the 'left out' line, the quality-code table, no summary sentence, no excluded/control sections, the density figure and one download (PDF, no CSV); tab 2 shows no log position column when no assortment has a butt condition",
-  "Check 51: Assortment source (0.3.2), in Norsk: the source line and the button «Bytt kilde» replace the upload field and the tab-1 button, the bulk-edit row and the Stems tab buttons are gone, the remove button reads «Fjern sortiment»; the tab-1 choice of the dialog is greyed out without .hpr; an .hpr loaded in tab 1 is taken over by A and B without a dialog («Sortimenter fra: ... (fane 1)»); «Standardsortimenter» puts the standard assortments back in one scenario only",
-  "Check 48: Empty states and Help (R4 D1), in Norsk: a tree list with nothing loaded gives the message in Simulator and Pristilpasning and hides the run button; the Help tab has its three sections")
+  "Check 51: Assortment source (0.3.2), in Norsk: the source line and the button «Bytt kilde» replace the upload field and the tab-1 button, the bulk-edit row and the Stem data tab buttons are gone, the remove button reads «Fjern sortiment»; the tab-1 choice of the dialog is greyed out without .hpr; an .hpr loaded in tab 1 is taken over by A and B without a dialog («Sortimenter fra: ... (fane 1)»); «Standardsortimenter» puts the standard assortments back in one scenario only",
+  "Check 48: Empty states and Help (R4 D1), in Norsk: a tree list with nothing loaded gives the message in Simulering and Pristilpasning and hides the run button; the Help tab has its three sections")
 if (!browser_ok) {
   for (ck in browser_checks)
     rec(ck, FAIL, "skipped: browser dependencies missing (see Check 01)")
@@ -702,7 +702,7 @@ if (!browser_ok) {
       app$wait_for_idle(timeout = timeout)
     }
     run <- function(app) {
-      app$set_inputs(main_nav = "simulator", wait_ = FALSE); app$wait_for_idle()   # Run is on the Simulator tab
+      app$set_inputs(main_nav = "simulator", wait_ = FALSE); app$wait_for_idle()   # Run is on the Simulation tab
       app$click("run_btn"); wait_run(app)
     }
     tab_shown <- function(app, value) isTRUE(js(app, sprintf(paste0(
@@ -785,8 +785,8 @@ if (!browser_ok) {
     # collapsed menu or at most icon height).
     narrow_ok <- length(g700) == 7L && isTRUE(gi(g700, 4) <= 80L) && isTRUE(gi(g700, 2) <= 26L)
     logo6 <- if (length(g1920) == 7L) gi(g1920, 2) else 0L
-    ok6 <- identical(tabs, "1 Stems|2 Bucking instructions|3 Simulator|4 Price tuning|5 Bucking analysis|Help") &&
-      identical(active, "1 Stems") && identical(n_old, 0L) &&
+    ok6 <- identical(tabs, "1 Stem data|2 Bucking instructions|3 Simulation|4 Price tuning|5 Bucking analysis|Help") &&
+      identical(active, "1 Stem data") && identical(n_old, 0L) &&
       !grepl("AVAILABLE|PLANNED|Release ", body0) && !grepl("\\bHome\\b", body0) &&
       identical(stripe, 0L) && look_ok && grepl("optBuck", title, fixed = TRUE) && identical(brand, "optBuck") &&
       !grepl(paste0("Ap", "ter"), paste(title, brand), fixed = TRUE) &&
@@ -1000,7 +1000,7 @@ if (!browser_ok) {
     # 12. run with B = A (default selection: spruce, HKL 4; bonitet 17)
     busy_disabled <- NA; busy_status <- ""
     e12 <- try_drv({
-      # bonitet 17 from check 26 above; Run is on the Simulator tab
+      # bonitet 17 from check 26 above; Run is on the Simulation tab
       app$set_inputs(main_nav = "simulator", wait_ = FALSE); app$wait_for_idle()
       # Deterministic sampling (2026-11-06): a MutationObserver in the page records the state of
       # Run and of the status line on every change, so the busy state is seen whenever it occurs,
@@ -2090,7 +2090,7 @@ if (!browser_ok) {
       app$wait_for_idle()
       on_prices(); c44$a2 <- own_rows(app, "a"); c44$b2 <- own_rows(app, "b")
       c44$line_a2 <- txt(app, "#src_line_a"); c44$line_b2 <- txt(app, "#src_line_b")
-      # (c) the buttons on the Stems tab open the dialog for the loaded file, without an upload
+      # (c) the buttons on the Stem data tab open the dialog for the loaded file, without an upload
       on_stems()
       c44$buttons <- js(app, "Array.from(document.querySelectorAll('#stems_use_ui button')).map(function(b){ return b.innerText.trim(); }).join('|')")
       on_prices(); tab1_dialog(app, "a")
@@ -2343,11 +2343,11 @@ if (!browser_ok) {
         c34$state_back <- lang_state(app); c34$hdr_back <- hdr_a(app)
         c34$marker <- js(app, "window.__optbuck17 === 1")
       })
-      ok34 <- !nzchar(e34) && identical(c34$state, "nb|no") && identical(c34$nav, "1 Stammer|2 Apteringsinstruks|3 Simulator|4 Pristilpasning|5 Apteringsanalyse|Hjelp") &&
+      ok34 <- !nzchar(e34) && identical(c34$state, "nb|no") && identical(c34$nav, "1 Stammedata|2 Apteringsinstruks|3 Simulering|4 Pristilpasning|5 Apteringsanalyse|Hjelp") &&
         identical(c34$run, "Kjør optimering") && grepl("apteringssimulator", or_default(c34$title, "")) &&
         grepl("^Sortiment\\|Type\\|Treslag\\|Topp-Ø \\(cm\\)", or_default(c34$hdr, "")) &&
         grepl("Sagtømmer;SagtømmerMassevirkeAnnet;Gran", or_default(c34$row1, ""), fixed = TRUE) &&
-        identical(c34$state_en, "en|en") && identical(c34$nav_en, "1 Stems|2 Bucking instructions|3 Simulator|4 Price tuning|5 Bucking analysis|Help") &&
+        identical(c34$state_en, "en|en") && identical(c34$nav_en, "1 Stem data|2 Bucking instructions|3 Simulation|4 Price tuning|5 Bucking analysis|Help") &&
         identical(c34$run_en, "Run optimizer") && grepl("^Assortment\\|Type\\|Species\\|Top Ø \\(cm\\)", or_default(c34$hdr_en, "")) &&
         grepl("Bucking simulator", or_default(c34$title_en, "")) &&
         identical(c34$state_back, "nb|no") && identical(c34$hdr_back, c34$hdr) && isTRUE(c34$marker)
@@ -2492,15 +2492,15 @@ if (!browser_ok) {
         app$set_inputs(main_nav = "prices", wait_ = FALSE); app$wait_for_idle()
         c48$nerr <- n_err_notif(app)
       })
-      ok48 <- !nzchar(e48) && grepl("Velg stammer under 1 Stammer først.", c48$sim, fixed = TRUE) && !c48$run_visible &&
+      ok48 <- !nzchar(e48) && grepl("Velg stammer under 1 Stammedata først.", c48$sim, fixed = TRUE) && !c48$run_visible &&
         grepl("optBuck finner den mest verdifulle apteringen", c48$sim, fixed = TRUE) &&
-        grepl("Velg stammer under 1 Stammer først.", c48$tn, fixed = TRUE) &&
+        grepl("Velg stammer under 1 Stammedata først.", c48$tn, fixed = TRUE) &&
         grepl("Juster prisene i en apteringsinstruks", c48$tn, fixed = TRUE) &&
         grepl("Slik bruker du optBuck", c48$help, fixed = TRUE) && grepl("Begreper", c48$help, fixed = TRUE) &&
         grepl("Filformater", c48$help, fixed = TRUE) && grepl("Verdi med opprinnelig prismatrise", c48$help, fixed = TRUE) &&
         isTRUE(c48$run_nfi) && identical(c48$nerr, 0L)
       rec(grep("^Check 48:", browser_checks, value = TRUE), if (ok48) PASS else FAIL,
-          sprintf("Simulator: '%s' run visible %s | Pristilpasning: '%s' | Help sections %s | run visible with the built-in source %s | error notifications %s%s",
+          sprintf("Simulering: '%s' run visible %s | Pristilpasning: '%s' | Help sections %s | run visible with the built-in source %s | error notifications %s%s",
                   substr(gsub("[[:space:]]+", " ", or_default(c48$sim, "")), 1, 90), c48$run_visible,
                   substr(gsub("[[:space:]]+", " ", or_default(c48$tn, "")), 1, 90),
                   grepl("Filformater", or_default(c48$help, ""), fixed = TRUE), c48$run_nfi, c48$nerr, err_txt(e48)))
@@ -2684,7 +2684,7 @@ if (!browser_ok) {
         identical(c39$flat_b, "420") &&
         grepl("^Loaded optBuck_instruks_A\\.xlsx: 6 assortment\\(s\\) with prices\\.", or_default(c39$msg, "")) &&
         identical(c39$stored, "en") && identical(c39$after_reload, "en|en") &&
-        identical(c39$nav_reload, "1 Stems|2 Bucking instructions|3 Simulator|4 Price tuning|5 Bucking analysis|Help")
+        identical(c39$nav_reload, "1 Stem data|2 Bucking instructions|3 Simulation|4 Price tuning|5 Bucking analysis|Help")
       t_el_no <- as.numeric((proc.time() - t_no)["elapsed"])
       rec(browser_checks[35], if (!ok39) FAIL else if (t_el_no < 240) PASS else REVIEW,
           sprintf("summary numbers same after the switch %s ('%s') | tabs '%s' | B's flat price '%s' | Norsk file in English: '%s' | stored '%s', after reload %s, tabs '%s' | Norsk session %.1f s (threshold 240 s)%s",

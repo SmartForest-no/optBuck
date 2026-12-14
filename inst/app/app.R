@@ -1,8 +1,8 @@
 # inst/app/app.R
 #
 # Purpose : Shiny app of the optBuck package (the bucking simulator; roadmap 8 made the repository the
-#           package). Tabs: 1 Stems, 2 Bucking instructions (Scenarios A and B),
-#           3 Simulator (compares A and B when B differs), 4 Price tuning, 5 Bucking analysis, then Help.
+#           package). Tabs: 1 Stem data, 2 Bucking instructions (Scenarios A and B),
+#           3 Simulation (compares A and B when B differs), 4 Price tuning, 5 Bucking analysis, then Help.
 #
 # Run     : optBuck::run_app()
 #           In development (the repository): pkgload::load_all(); optBuck::run_app(), or

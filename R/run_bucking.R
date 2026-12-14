@@ -737,6 +737,7 @@ prepare_hpr_stems_job <- function(stems, species_map, price_matrix_path = "defau
 #   LogLength_dm) and the price matrix (pm_minimal layout, long).
 # @return The job with new `pps` and `prep`.
 swap_job_prices <- function(job, products, root = get_root_dir()) {
+  ensure_tempdir()
   path <- tempfile(fileext = ".csv")
   on.exit(unlink(path), add = TRUE)
   pm_export(products$pm, path)

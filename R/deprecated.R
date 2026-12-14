@@ -21,7 +21,8 @@
 #' names are now called bucking instructions everywhere. The old names still work, give a warning, and
 #' call the new functions. The argument `scenario` of [buck_stem()], [buck_tree_list()], [buck_nfi()],
 #' [buck_hpr()], [write_pin()] and [write_hpr()] is now `instructions`, and the element `scenario` of
-#' the result of [tune_scenario()] is now `instructions` (the old element is still there).
+#' the result of [tune_scenario()] is now `instructions` (the old element is still there). The argument
+#' `development_class` of [select_nfi()] is now `maturity_class` (hogstklasse); the old name still works and warns.
 #'
 #' | Old | New |
 #' |-----|-----|

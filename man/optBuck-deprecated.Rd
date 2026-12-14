@@ -45,7 +45,8 @@ These functions were renamed: the bucking instructions that optBuck calls a scen
 names are now called bucking instructions everywhere. The old names still work, give a warning, and
 call the new functions. The argument \code{scenario} of \code{\link[=buck_stem]{buck_stem()}}, \code{\link[=buck_tree_list]{buck_tree_list()}}, \code{\link[=buck_nfi]{buck_nfi()}},
 \code{\link[=buck_hpr]{buck_hpr()}}, \code{\link[=write_pin]{write_pin()}} and \code{\link[=write_hpr]{write_hpr()}} is now \code{instructions}, and the element \code{scenario} of
-the result of \code{\link[=tune_scenario]{tune_scenario()}} is now \code{instructions} (the old element is still there).
+the result of \code{\link[=tune_scenario]{tune_scenario()}} is now \code{instructions} (the old element is still there). The argument
+\code{development_class} of \code{\link[=select_nfi]{select_nfi()}} is now \code{maturity_class} (hogstklasse); the old name still works and warns.
 }
 \details{
 \tabular{ll}{

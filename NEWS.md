@@ -28,6 +28,19 @@ The app already says "bucking instructions" (Norwegian: "apteringsinstruks"). Th
 
 ## Other changes
 
+* The app and the backend no longer fail with "cannot open the connection" when R's session temp folder has
+  been removed while they run: the folder is recreated before each upload, run and report, and by each parallel
+  worker before it bucks a chunk.
+* Price tuning (`tune_prices()`, tab 4 and the help page) cites its method: Algorithm 1 in Engberg Sundström L,
+  Ene L, Möller JJ, Arlinger J (2025) Automatgenererade styrprislistor för skördare, Arbetsrapport 1234-2025,
+  Skogforsk, without its LP weighting of earlier price lists. The method itself is unchanged.
+
+* App tabs are renamed: "1 Stems" is "1 Stem data" (Norwegian "1 Stammedata") and "3 Simulator" is "3 Simulation"
+  ("3 Simulering"). Tab 2 stays "Bucking instructions" ("Apteringsinstruks"), tabs 4 and 5 are unchanged.
+* "Maturity class" (hogstklasse) is used everywhere instead of "development class", and the English label of
+  class 5 is "HKL 5 - mature forest". The argument `development_class` of `select_nfi()` is now `maturity_class`;
+  the old name still works and warns. The selection is unchanged.
+
 * Bucking analysis (`bucking_check()` and tab 5): the harvester's recorded logs are also candidates of the best
   possible bucking, at their exact positions and with their recorded value. The bucking yield index can no
   longer exceed 100 % for any stem; the best possible value is the same or slightly higher than before.

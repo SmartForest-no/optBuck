@@ -42,7 +42,7 @@ system.file("extdata", "example.hpr", package = "optBuck")
 
 ## The five tabs
 
-### 1 Stems
+### 1 Stem data
 
 Choose the stems from one of three sources: the Norwegian national forest inventory (NFI; plots and trees,
 CC BY 4.0, cite *Landsskogtakseringen, NIBIO*), your own tree list (CSV or xlsx with `tree_id`, `species`,
@@ -59,7 +59,7 @@ price matrices. Load them from an `.hpr` or `.pin` file or a spreadsheet, or edi
 hold the standard assortments with illustrative prices. B starts as a copy of A, and differences between the two are highlighted. Instructions A and B can each be downloaded as a spreadsheet or
 a `.pin` file, and for `.hpr` stems as an `.hpr` file with the simulated logs.
 
-### 3 Simulator
+### 3 Simulation
 
 <img src="man/figures/app-simulator.png" width="100%" alt="Tab 3: comparison of bucking instructions A and B">
 
@@ -125,7 +125,7 @@ buck_stem(dbh_cm = c(28, 34), height_m = c(22, 25), species = "spruce", instruct
 r <- buck_tree_list(demo("tree_list_example.csv"), instructions = a, workers = 1)
 r$per_m3_summary
 
-sel <- select_nfi("spruce", development_class = 4, site_index = 17, n_plots = 5)   # any subset of the stratum
+sel <- select_nfi("spruce", maturity_class = 4, site_index = 17, n_plots = 5)   # any subset of the stratum
 n <- buck_nfi(sel, instructions = a, workers = 1, cache = FALSE)
 n$product_summary
 
@@ -193,7 +193,9 @@ k$key_figures[, c("scope", "stems", "value_rec", "value_opt", "yield")]
 * **Price tuning.** Prices of the selected sawlog assortments are raised or lowered per diameter and length class
   in steps, bucking a sample of the stems (about 1,000 logs) again each time, towards the target share of logs or
   volume. The app and `tune_prices()` run 60 iterations by default (`max_iter`; more take longer); the prices of the iteration with the best fit are rounded to whole NOK and
-  evaluated on all stems. Diameter classes with fewer than 20 logs are not steered.
+  evaluated on all stems. Diameter classes with fewer than 20 logs are not steered. The method follows Algorithm 1 in
+  Engberg Sundström L, Ene L, Möller JJ, Arlinger J (2025) *Automatgenererade styrprislistor för skördare*, Arbetsrapport
+  1234-2025, Skogforsk, without its LP weighting of earlier price lists.
 
 ## Citation, licence and contact
 

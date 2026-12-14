@@ -32,6 +32,7 @@
   if (!isTRUE(v$ok)) stop("`", what, "`: ", paste(v$errors, collapse = " "), call. = FALSE)
   pm <- pm_minimal(sc$pm)
   p <- products_from_defs(sc$defs, pm)
+  ensure_tempdir()
   path <- tempfile(pattern = "optbuck_prices_", fileext = ".csv")
   pm_export(pm, path)
   list(price_matrix_path = path, products = p$pd, length_classes = p$lc, pm = pm)
@@ -202,6 +203,7 @@ write_instructions <- function(instructions, path) {
     return(prepare_hpr_stems_job(s$obj, species_map, price_matrix_path = a$price_matrix_path,
                                  products = a$products, length_classes = a$length_classes, scenario = b))
   if (!isTRUE(cache)) {                       # profiles of the selected plots only, in a temporary folder
+    ensure_tempdir()
     dir <- tempfile("optbuck_nfi_")
     old <- options(optbuck.cache_dir = dir)
     on.exit({ options(old); unlink(dir, recursive = TRUE) }, add = TRUE)
@@ -284,23 +286,28 @@ buck_tree_list <- function(trees, instructions = NULL, workers = NULL, scenario 
 #' 4.5 m height are left out. The selection is the one the app makes.
 #'
 #' @param species "spruce", "pine" or both.
-#' @param development_class Development class (hogstklasse), any of 3, 4 and 5 (production and mature
+#' @param maturity_class Maturity class (hogstklasse), any of 3, 4 and 5 (production and mature
 #'   forest; classes 1 and 2 are not offered). `NULL`: all three.
 #' @param site_index Site index (bonitet, H40): any of 6, 8, 11, 14, 17, 20, 23, 26.
 #' @param county County codes (fylkesnummer), as text or numbers, for example `c("34", "50")`.
 #' @param altitude `c(min, max)` in m a.s.l., inclusive; `NA` leaves that end open.
 #' @param n_plots `NULL` (every plot of the stratum) or the number of plots to draw at random (1 to 50).
 #' @param seed Seed of that draw.
+#' @param development_class Deprecated, use `maturity_class`.
 #' @return An object of class `optbuck_nfi`: `trees` (one row per selected tree), `plots` (plot IDs of
 #'   the package table) and `params` (what [buck_nfi()] passes to the backend).
 #' @examples
-#' sel <- select_nfi("spruce", development_class = 4, site_index = 17, n_plots = 3)
+#' sel <- select_nfi("spruce", maturity_class = 4, site_index = 17, n_plots = 3)
 #' sel
 #' head(sel$trees)
 #' select_nfi("pine", county = "34", altitude = c(NA, 400))
 #' @export
-select_nfi <- function(species = c("spruce", "pine"), development_class = NULL, site_index = NULL, county = NULL,
-                       altitude = NULL, n_plots = NULL, seed = 42L) {
+select_nfi <- function(species = c("spruce", "pine"), maturity_class = NULL, site_index = NULL, county = NULL,
+                       altitude = NULL, n_plots = NULL, seed = 42L, development_class = NULL) {
+  if (!is.null(development_class)) {
+    if (!is.null(maturity_class)) stop("Use `maturity_class`; `development_class` is its deprecated name.", call. = FALSE)
+    .deprecated_arg("development_class", "maturity_class"); maturity_class <- development_class
+  }
   species <- unique(match.arg(species, c("spruce", "pine"), several.ok = TRUE))
   trees <- as.data.frame(arrow::read_parquet(extdata_path("nfi", "nfi_tree_plot_stratum_ready_github.parquet")))
   pick <- function(x, known, what) {
@@ -311,7 +318,7 @@ select_nfi <- function(species = c("spruce", "pine"), development_class = NULL, 
            call. = FALSE)
     x
   }
-  dc <- as.integer(pick(development_class, 3:5, "development_class"))
+  dc <- as.integer(pick(maturity_class, 3:5, "maturity_class"))
   si <- as.integer(pick(site_index, sort(unique(as.integer(trees$abonitet))), "site_index"))
   if (!is.null(county)) {
     if (is.numeric(county)) county <- sprintf("%02d", as.integer(county))
@@ -367,7 +374,7 @@ print.optbuck_nfi <- function(x, ...) {
 #' @return The result list of the backend (`selected_logs_all`, `tree_summary`, `per_m3_summary` and
 #'   more) and `instruction`.
 #' @examples
-#' sel <- select_nfi("spruce", development_class = 4, site_index = 17, n_plots = 2)
+#' sel <- select_nfi("spruce", maturity_class = 4, site_index = 17, n_plots = 2)
 #' r <- buck_nfi(sel, workers = 1, cache = FALSE)
 #' r$per_m3_summary
 #' @export
@@ -521,6 +528,11 @@ compare_instructions <- function(stems, a, b, species_map = NULL, workers = NULL
 #' 20 logs are not steered. Only prices change; lengths, targets and other assortments do not. The tuned
 #' prices are a steering instrument: the value at the original prices (in `trace` and `totals`) is a reference,
 #' not what anyone is paid.
+#'
+#' The method follows Algorithm 1 in Engberg Sundström et al. (2025), without its LP weighting of earlier
+#' price lists.
+#'
+#' @references Engberg Sundström L, Ene L, Möller JJ, Arlinger J (2025) Automatgenererade styrprislistor för skördare. Arbetsrapport 1234-2025, Skogforsk.
 #'
 #' @param stems As in [compare_instructions()].
 #' @param instructions The bucking instructions to tune, or an optBuck file. `NULL`: the instruction of the .hpr file

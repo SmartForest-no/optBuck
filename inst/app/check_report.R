@@ -104,7 +104,7 @@ chk_tables <- function(r, lang = "en") {
 .chk_font <- function(pdf) if (pdf) ggplot2::theme(text = ggplot2::element_text(family = "sans")) else ggplot2::theme()
 
 #' Density of the per-stem bucking yield index (%), one line per species (colours and style of the DBH
-#' density plots on 1 Stammer). NULL when there are too few stems.
+#' density plots on 1 Stammedata). NULL when there are too few stems.
 chk_fig_density <- function(r, lang = "en", pdf = FALSE) {
   s <- r$stems[r$stems$use & is.finite(r$stems$yield), , drop = FALSE]
   d <- data.frame(Species = factor(tools::toTitleCase(s$species_group), levels = names(OPTBUCK_SPECIES)), x = 100 * s$yield)

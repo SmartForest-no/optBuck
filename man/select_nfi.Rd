@@ -7,12 +7,13 @@
 \usage{
 select_nfi(
   species = c("spruce", "pine"),
-  development_class = NULL,
+  maturity_class = NULL,
   site_index = NULL,
   county = NULL,
   altitude = NULL,
   n_plots = NULL,
-  seed = 42L
+  seed = 42L,
+  development_class = NULL
 )
 
 \method{print}{optbuck_nfi}(x, ...)
@@ -20,7 +21,7 @@ select_nfi(
 \arguments{
 \item{species}{"spruce", "pine" or both.}
 
-\item{development_class}{Development class (hogstklasse), any of 3, 4 and 5 (production and mature
+\item{maturity_class}{Maturity class (hogstklasse), any of 3, 4 and 5 (production and mature
 forest; classes 1 and 2 are not offered). \code{NULL}: all three.}
 
 \item{site_index}{Site index (bonitet, H40): any of 6, 8, 11, 14, 17, 20, 23, 26.}
@@ -32,6 +33,8 @@ forest; classes 1 and 2 are not offered). \code{NULL}: all three.}
 \item{n_plots}{\code{NULL} (every plot of the stratum) or the number of plots to draw at random (1 to 50).}
 
 \item{seed}{Seed of that draw.}
+
+\item{development_class}{Deprecated, use \code{maturity_class}.}
 
 \item{x}{A selection.}
 
@@ -48,7 +51,7 @@ Plots are eligible if the stratum has trees of the chosen species on them; trees
 4.5 m height are left out. The selection is the one the app makes.
 }
 \examples{
-sel <- select_nfi("spruce", development_class = 4, site_index = 17, n_plots = 3)
+sel <- select_nfi("spruce", maturity_class = 4, site_index = 17, n_plots = 3)
 sel
 head(sel$trees)
 select_nfi("pine", county = "34", altitude = c(NA, 400))

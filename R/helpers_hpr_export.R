@@ -148,6 +148,7 @@ product_fingerprint <- function(pm, key) {
   num <- function(x) ifelse(is.na(x), "NA", formatC(as.numeric(x), format = "f", digits = 4))
   s <- paste(sprintf("%s|%s|%s|%s", r$PriceDiameterClass_cm, r$LengthClass_dm, num(r$PriceNOKperM3), num(d)),
              collapse = ";")
+  ensure_tempdir()
   f <- tempfile(); on.exit(unlink(f))
   writeBin(charToRaw(s), f)
   unname(tools::md5sum(f))

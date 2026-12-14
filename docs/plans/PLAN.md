@@ -10,7 +10,7 @@ and CLAUDE.md refer to) is in git: `git show 269d2a5:docs/plans/PLAN.md`.
 ## Current state
 
 - R package `optBuck` 0.4.1 (tag v0.4.1), `SmartForest-no/optBuck`, MIT, copyright NIBIO.
-- Shiny app with the tabs 1 Stems, 2 Assortments and prices, 3 Simulator, 4 Price tuning, 5 Bucking analysis, Help.
+- Shiny app with the tabs 1 Stem data, 2 Bucking instructions, 3 Simulation, 4 Price tuning, 5 Bucking analysis, Help.
 - Every workflow of the app has an exported, documented function (SoftwareX preparation, 2026-12-03/04).
 - taperNOR from CRAN (>= 0.2.1); fieldPlot from GitHub.
 - Unreleased since v0.4.1: the SoftwareX preparation and the repository cleanup. The citation files name 0.4.1.

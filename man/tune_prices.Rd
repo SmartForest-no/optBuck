@@ -58,6 +58,10 @@ diameter class is 100 - half the sum of |share - target| (percent); diameter cla
 prices are a steering instrument: the value at the original prices (in \code{trace} and \code{totals}) is a reference,
 not what anyone is paid.
 }
+\details{
+The method follows Algorithm 1 in Engberg Sundström et al. (2025), without its LP weighting of earlier
+price lists.
+}
 \examples{
 f <- system.file("extdata", "inputs", "test_fixtures",
   "hpr_tuning_synthetic.hpr", package = "optBuck")
@@ -66,4 +70,7 @@ t1$trace[, c("r", "fg", "value_orig")]
 t1$assortments
 write_instructions(t1$instructions, tempfile(fileext = ".pin"))$ok
 # an even target instead of the file's: tune_prices(f, target = "even")
+}
+\references{
+Engberg Sundström L, Ene L, Möller JJ, Arlinger J (2025) Automatgenererade styrprislistor för skördare. Arbetsrapport 1234-2025, Skogforsk.
 }

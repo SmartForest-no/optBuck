@@ -387,6 +387,7 @@ read_hpr <- function(path, filename = basename(path)) {
   if (pre$found && !has_defs(x)) {                 # definitions after a stem: read all
     whole <- path
     if (!is.null(src$entry)) {                       # a zip: extract that entry first
+      ensure_tempdir()
       dir <- tempfile("hpr_zip_")
       whole <- tryCatch(utils::unzip(path, files = src$entry, exdir = dir, junkpaths = TRUE)[1L],
                         error = function(e) NA_character_)

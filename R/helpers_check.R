@@ -408,6 +408,7 @@ bucking_check <- function(path, species_map = NULL, filename = basename(path), r
     pm_o <- pm[pm$ProductKey %in% assortment_table_keys(defs_o), , drop = FALSE]
     pr_o <- products_from_defs(defs_o, pm_o)
   }
+  ensure_tempdir()
   price_path <- tempfile(fileext = ".csv"); pm_export(pm_o, price_path); on.exit(unlink(price_path), add = TRUE)
   opts <- list(use_grades = TRUE, cut_at_changes = FALSE, reject_zones = reject_zones)
   job <- prepare_hpr_stems_job(st, smap, price_matrix_path = price_path, root = root, products = pr_o$pd,

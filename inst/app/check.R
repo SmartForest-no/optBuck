@@ -3,7 +3,7 @@
 # Purpose : The "5 Apteringsanalyse" / "5 Bucking analysis" tab (roadmap 8, 2026-11-04): how the harvester bucked the
 #           stems of an .hpr file compared with the best possible bucking under the file's own
 #           instruction (R/helpers_check.R, bucking_check()). The file is the first .hpr loaded
-#           under 1 Stems, or one uploaded here for this tab only. The check runs as a background
+#           under 1 Stem data, or one uploaded here for this tab only. The check runs as a background
 #           job (ExtendedTask, run_check_async() in helpers_jobs.R) with a progress bar; the app
 #           stays responsive (about 40-125 s for 3,000-10,000 stems on 15 workers).
 # Texts   : every text comes from inputs/i18n/translations.csv (ids chk_*).
@@ -14,7 +14,7 @@ check_page <- nav_panel(
                  uiOutput("chk_main"),
                  uiOutput("chk_results"))))
 
-#' @param hs_own  Reactive: the files uploaded under 1 Stems (list(name, path)) or NULL.
+#' @param hs_own  Reactive: the files uploaded under 1 Stem data (list(name, path)) or NULL.
 #' @param hs_map  Reactive: the species map of those stems (or an error when not ready).
 check_server <- function(input, output, session, lang, hs_own, hs_map) {
   L <- function(id, ...) tr(id, ..., lang = lang())
@@ -30,7 +30,7 @@ check_server <- function(input, output, session, lang, hs_own, hs_map) {
   })
   observeEvent(input$chk_reset, { chk_own(NULL); res(NULL) })
 
-  # The file: an upload for this tab, else the first file loaded under 1 Stems.
+  # The file: an upload for this tab, else the first file loaded under 1 Stem data.
   chk_file <- reactive({
     o <- chk_own()
     if (!is.null(o)) return(list(name = o$name, path = o$path, src = "own"))
@@ -146,7 +146,7 @@ check_server <- function(input, output, session, lang, hs_own, hs_map) {
   # ---- download: the report as a PDF in the current language ---------------------------------------
   output$chk_dl_pdf <- downloadHandler(
     filename = function() L("chk_file_pdf"),
-    content = function(file) { r <- res(); req(isTRUE(r$ok)); chk_report_pdf(r, lang(), file, or_default(r$file_name, r$file)) })
+    content = function(file) { ensure_tempdir(); r <- res(); req(isTRUE(r$ok)); chk_report_pdf(r, lang(), file, or_default(r$file_name, r$file)) })
   outputOptions(output, "chk_dl_pdf", suspendWhenHidden = FALSE)
   invisible(NULL)
 }

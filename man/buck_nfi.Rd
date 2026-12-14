@@ -36,7 +36,7 @@ that is built for all inventory trees on first use (about 3 minutes on one core,
 Results describe the selected trees only: there are no per-area or stratum estimates.
 }
 \examples{
-sel <- select_nfi("spruce", development_class = 4, site_index = 17, n_plots = 2)
+sel <- select_nfi("spruce", maturity_class = 4, site_index = 17, n_plots = 2)
 r <- buck_nfi(sel, workers = 1, cache = FALSE)
 r$per_m3_summary
 }

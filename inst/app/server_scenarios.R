@@ -737,7 +737,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     modalDialog(
       title = tr("hpr_title", side, lang = l),
       size = "xl", easyClose = FALSE, fade = FALSE,
-      # The file comes from the scenario's upload field or from the Stems tab
+      # The file comes from the scenario's upload field or from the Stem data tab
       # (restructure R1.5/R1.6): the dialog has no upload of its own.
       uiOutput("hpr_check"), uiOutput("hpr_species"), uiOutput("hpr_products"),
       uiOutput("hpr_msg"),
@@ -748,7 +748,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
 
   # Read a product file (.hpr, .hpr.gz, .zip or .pin; decided by its content)
   # and open the dialog for a scenario. `uploaded`: Shiny's upload folder is
-  # deleted when the session ends. A file taken from the Stems tab is only
+  # deleted when the session ends. A file taken from the Stem data tab is only
   # read here: the stems keep their own copy and are never changed.
   hpr_uploads <- character(0)     # Shiny's upload folders of this session
   session$onSessionEnded(function() unlink(hpr_uploads, recursive = TRUE))
@@ -1253,5 +1253,6 @@ function(instance, td, row, col, prop, value, cellProperties) {
        differ = differ, pm_state = pm_state, key_label = key_label, grade_opts = grade_opts,
        grade_warnings = grade_warnings, grade_notes = grade_notes,
        replace_scenario = replace_scenario,
-       open_hpr_import = open_hpr_import)  # opens the import dialog for a file (Stems tab)
+       src_type = function(side) src[[side]]()$type,    # "default", "tab1" or "file": where the side's assortments came from
+       open_hpr_import = open_hpr_import)  # opens the import dialog for a file (Stem data tab)
 }

@@ -62,20 +62,28 @@ test_that("a tree list is bucked from a file, a data.frame or read_tree_list()",
 
 test_that("inventory trees are selected by any subset of the stratum variables and bucked", {
   all_ <- select_nfi()
-  s <- select_nfi("spruce", development_class = 4, site_index = 17, county = 34, altitude = c(200, 600))
+  s <- select_nfi("spruce", maturity_class = 4, site_index = 17, county = 34, altitude = c(200, 600))
   expect_s3_class(s, "optbuck_nfi")
   expect_true(all(s$trees$species_group == "spruce"))
   expect_true(all(s$trees$hogstkl %in% 41:42))
   expect_true(all(s$trees$abonitet == 17 & s$trees$fylnr == "34" & s$trees$hoh >= 200 & s$trees$hoh <= 600))
   expect_lt(nrow(s$trees), nrow(all_$trees))
   expect_output(print(s), "Inventory selection")
-  expect_error(select_nfi(development_class = 1), "Unknown development_class")
+  expect_error(select_nfi(maturity_class = 1), "Unknown maturity_class")
   expect_error(select_nfi(n_plots = 80), "between 1 and 50")
   skip_if_not_installed("taperNOR")
-  s <- select_nfi("spruce", development_class = 4, site_index = 17, n_plots = 2)
+  s <- select_nfi("spruce", maturity_class = 4, site_index = 17, n_plots = 2)
   r <- buck_nfi(s, workers = 1, cache = FALSE)
   expect_setequal(r$tree_summary$treid, s$trees$treid)
   expect_error(buck_nfi(s$trees), "select_nfi")
+})
+
+test_that("maturity_class selects the same trees as before, and development_class still works with a warning", {
+  s <- select_nfi(species = "spruce", maturity_class = 5, site_index = 17)
+  expect_equal(c(nrow(s$trees), length(s$plots)), c(1484L, 105L))
+  expect_warning(old <- select_nfi(species = "spruce", development_class = 5, site_index = 17), "deprecated, use `maturity_class`")
+  expect_identical(old, s)
+  expect_error(select_nfi(maturity_class = 4, development_class = 4), "deprecated name")
 })
 
 test_that("two scenarios are compared on tree lists, inventory trees and .hpr stems", {
@@ -95,7 +103,7 @@ test_that("two scenarios are compared on tree lists, inventory trees and .hpr st
   same <- compare_instructions(f, default_instructions(), default_instructions(), workers = 1)
   expect_true(all(same$logs$instructions == "both"))
   expect_true(all(same$stems$value_nok_diff == 0 & !same$stems$changed))
-  n <- compare_instructions(select_nfi("pine", development_class = 5, site_index = 11, n_plots = 2),
+  n <- compare_instructions(select_nfi("pine", maturity_class = 5, site_index = 11, n_plots = 2),
                          default_instructions(), demo("instructions_B.xlsx"), workers = 1, cache = FALSE)
   expect_gt(nrow(n$stems), 0L)
   h <- fixture("hpr_check_synthetic.hpr")

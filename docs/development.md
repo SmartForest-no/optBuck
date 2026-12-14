@@ -30,7 +30,7 @@ R/                          The package; one file per subject, the header of eac
 inst/app/                   Shiny app, files sourced explicitly by app.R
   app.R                     Entry point
   setup.R, theme.R          Data and constants; design tokens and theme
-  app_ui.R, app_server.R    UI (tabs 1 to 5 and Help); stems, simulator and results
+  app_ui.R, app_server.R    UI (tabs 1 to 5 and Help); stems, simulation and results
   server_scenarios.R        Tab 2 (scenarios A and B)
   tuning.R, check.R, check_report.R, help.R   Tabs 4 and 5, the PDF report, Help
   helpers_ui.R, helpers_validation.R, helpers_upload.R, helpers_jobs.R
@@ -65,7 +65,7 @@ root finder that looks for `R/helpers_paths.R` and then call `pkgload::load_all(
 The look is option 3 "Combination" (restyle,
 2026-10-16; it replaced the ForestSens-like "Forest & sand" look and its
 stripe). Since 2026-10-19 the page is light grey `#F3F4F3` (`--optbuck-page`)
-behind white cards: Scenario A and B, the Simulator sidebar (a card of its
+behind white cards: Scenario A and B, the Simulation sidebar (a card of its
 own) and the results card (`--optbuck-surface`; bs_theme `bg` stays white,
 because Bootstrap's cards take their background from it). The navbar is
 white with a hairline `#E6E6E6` rule, the

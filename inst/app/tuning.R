@@ -9,7 +9,7 @@
 #           other scenario (R/helpers_price_tuning.R). All sawlog assortments are
 #           listed; those that cannot be tuned are greyed with the reason.
 #
-# Method  : the stems are the ones the Simulator reads (stem_spec()); the job is
+# Method  : the stems are the ones the Simulation tab reads (stem_spec()); the job is
 #           prepared like a run's (prepare_job_async(): NFI profiles from the cache,
 #           taperNOR for a tree list, .hpr profiles on a worker); the tuning loop then
 #           runs in this process (tune_prices_backend() is synchronous and uses the workers
@@ -22,6 +22,7 @@
 tuning_page <- nav_panel(
   t_("tab_tuning"), value = "tuning",
   card(card_body(p(class = "page-intro", t_("intro_tuning")),
+                 p(class = "note-muted", t_("tn_reference")),
                  uiOutput("tn_main"),
                  uiOutput("tn_results"))))
 

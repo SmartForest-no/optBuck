@@ -378,6 +378,7 @@
 #   (lists in tree order; NULL where none), and stage times in seconds
 #   (t_cand shared by the runs; t_price, t_dp per run).
 .buck_trees <- function(pvs, tree_data, prep, stump_cm, step_cm) {
+  ensure_tempdir()      # a worker's session temp folder may have been removed since its last chunk
   tids   <- names(pvs)
   n      <- length(tids)
   n_runs <- length(prep$runs)
