@@ -1,27 +1,4 @@
-# ==============================================================================
-# R/helpers_hpr_profile.R  (2026-11-19)
-#
-# Purpose : Estimated stem profiles for .hpr files that have recorded logs but no
-#           StemDiameters (older John Deere files, some others). The profile of each
-#           single-tree stem is calibrated on the diameters the file does give: DBH at
-#           DBHHeight, and per log Mid ob (log middle), Top ob (log top) and, where the
-#           file has it, Butt ob (log start). docs/profile-estimation.md has the
-#           validation (profile RMSE 6.7 mm, yield index about 0.01 lower than with
-#           measured profiles, 14 files with real profiles).
-# Method  : (1) total height H: bounded 1-D least squares of taperNOR::taperNOR() at
-#           the DBH of the file (H between the highest measured point + 0.1 m and 55 m);
-#           (2) taperNOR::kublin_nor() (TapeR calibration on all diameters, mHt = H)
-#           gives the profile on the 10 cm grid. kublin_nor uses the spruce parameters
-#           for every species (sp = 1; taperNOR >= 0.2.1 has pine parameters, not used here); hfromd() was not used because it
-#           fails on short stems (heights of several hundred metres).
-# Range   : from the felling cut to the top of the last recorded log + 10 cm, rounded
-#           up to 10 cm (where the John Deere profiles end), and not above H.
-# Heights : above ground = position + (130 - DBHHeight), as for measured profiles
-#           (hpr_stump_offset()).
-# Reads   : per stem StemKey and DBH only (whitelist); the recorded logs come from
-#           read_hpr_logs(). Never names, coordinates, dates.
-# ==============================================================================
-
+# Estimated stem profiles for .hpr files that have recorded logs but no StemDiameters.
 
 # Highest total height (m) the estimate accepts.
 HPR_EST_MAX_HEIGHT_M <- 55

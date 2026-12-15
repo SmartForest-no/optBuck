@@ -1,10 +1,4 @@
-# app/helpers_ui.R
-#
-# Purpose : UI building blocks in the ForestSens / Redwood style (cards,
-#           read-only fields, tables, plots).
-#           Pure functions returning tags or widgets; styles in www/optbuck.css,
-#           colours in theme.R.
-
+# UI building blocks: cards, read-only fields, tables and plots.
 
 # ---- page chrome ---------------------------------------------------------------
 
@@ -33,7 +27,7 @@ navbar_logo <- function()
            height = NAVBAR_ICON_PX)
 
 
-# ---- language (Phase 1, 2026-10-27) ------------------------------------------------
+# ---- language ------------------------------------------------
 # Static text is a span carrying its id (and arguments): the page is built in
 # APP_LANG, and www/optbuck.js swaps the text when the viewer switches language.
 # The server renders its own outputs with tr(..., lang = lang()).
@@ -122,7 +116,7 @@ ro_field_row <- function(...) div(class = "ro-row", ...)
 #' @param on_click Optional reactable::JS() row-click handler (overrides the
 #'   "select" click of `selection`).
 #'
-#' Columns are sized to their content (Phase 4d): the width fits the longest
+#' Columns are sized to their content: the width fits the longest
 #' value and the longest word of the header, headers wrap, and the table is
 #' only as wide as its columns.
 optbuck_reactable <- function(df, digits = NULL, page_size = 10L,
@@ -319,8 +313,8 @@ optbuck_par <- function(mar = c(4, 5, 3, 1)) {
 }
 
 #' Horizontal bars, one row per assortment, sorted by value (largest on top),
-#' so every assortment name is shown however many there are (2026-10-22:
-#' .hpr files bring 17 or more). Value labels sit at the bar ends, where
+#' so every assortment name is shown however many there are
+#' (.hpr files bring 17 or more). Value labels sit at the bar ends, where
 #' they fit: the figure's height gives every bar a line of its own
 #' (hbar_height()), so labels never overlap, and the value axis keeps room
 #' for them. A missing bar (NA) gets no label.
@@ -399,7 +393,7 @@ optbuck_hbar_ab <- function(a, b, labels, title, xlab, fmt = format, lang = "en"
 #'
 #' @param logs_default,logs_scenario Selected logs of one tree under A and B
 #'   (StartPos, StopPos in cm; ProductType; LengthClass_dm). logs_scenario
-#'   NULL (a single run): one bar, Scenario A (2026-10-23).
+#'   NULL (a single run): one bar, Scenario A.
 #' @param height_m Tree height (m), for the x-axis extent.
 #' @param title    Plot title.
 #' @param lang     Language of the axis, legend and note.
@@ -471,7 +465,7 @@ function(instance, td, row, col, prop, value, cellProperties) {
 # ---- ggplot2 figures (layout-and-figures) -------------------------------------------
 # Styled by theme_optbuck() (theme.R): Inter, white background, light grid.
 
-#' DBH and height distributions side by side (2026-10-23, Trees tab): two
+#' DBH and height distributions side by side (Trees tab): two
 #' panels of overlapping density curves per species (alpha 0.45, thin
 #' outline in the species colour, legend when both species are present),
 #' each on its own axis.
@@ -503,7 +497,7 @@ optbuck_distribution_figure <- function(dbh, height, species, height_lbl = "Heig
     theme_optbuck()
 }
 
-#' NOK per m³ by DBH class (2026-10-23: lines only; the tree counts are in
+#' NOK per m³ by DBH class (lines only; the tree counts are in
 #' the distribution figure): NOK/m³ per class and species, points and lines;
 #' Scenario A solid, B dashed after a comparison.
 #'
@@ -563,7 +557,7 @@ optbuck_log_length_figure <- function(a, b = NULL, lang = "en", names = c("A", "
   p
 }
 
-#' Cell renderer of the Type column in the assortment table (R5): a dropdown
+#' Cell renderer of the Type column in the assortment table: a dropdown
 #' Sawlog / Pulpwood / Other per row; the reserved waste rows show plain text.
 #' A change sets the Shiny input `asm_type_<side>` (key, type).
 #'

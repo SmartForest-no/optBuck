@@ -1,21 +1,4 @@
-# ==============================================================================
-# data-raw/make_demo_files.R
-#
-# Purpose : The demo files in inst/extdata/demo/, for showing the app:
-#   instructions_A.xlsx       Scenario A: the default assortments and prices
-#                         (upload under Scenario A, "Upload scenario").
-#   instructions_B.xlsx       Scenario B: spruce sawlog min top diameter 14 cm
-#                         instead of 12 (a rule change), and spruce sawlog
-#                         prices +8 % for diameter classes >= 25 cm.
-#   prices_A.xlsx,        The price matrices only (wide layout; "Upload price
-#   prices_B.xlsx         matrix" in each column).
-#   tree_list_example.csv Two plots, spruce and pine, some heights missing:
-#                         15 of 26 spruce heights measured (fieldPlot), 4 of
-#                         14 pine heights measured (FinnHoyde x ratio).
-#
-# Usage   : Rscript data-raw/make_demo_files.R
-#           Audit 24 uploads and runs every file.
-# ==============================================================================
+# Builds the demo files in inst/extdata/demo/.
 
 root_dir <- local({
   r <- Sys.getenv("OPTBUCK_ROOT", "")

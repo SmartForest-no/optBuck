@@ -1,12 +1,4 @@
-# ==============================================================================
-# data-raw/make_test_fixtures.R
-#
-# Purpose : Build every .hpr / .pin test fixture in inst/extdata/inputs/test_fixtures/, one section per
-#           file (or pair), in the order their dependencies need. All content is synthetic; no real file
-#           is read. Fixed seeds: the same script gives the same bytes (audit 41 check 14).
-#
-# Usage   : Rscript data-raw/make_test_fixtures.R [output folder]
-# ==============================================================================
+# Builds the synthetic .hpr and .pin test fixtures in inst/extdata/inputs/test_fixtures/.
 
 args <- commandArgs(trailingOnly = TRUE)
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])
@@ -16,13 +8,12 @@ dir.create(fx, showWarnings = FALSE, recursive = TRUE)
 fx <- normalizePath(fx, winslash = "/")
 Sys.setenv(OPTBUCK_ROOT = root)
 
-# ==============================================================================
 # 1. hpr_example_synthetic.hpr (the base file; the next ones derive from it)
 # Purpose : Build inputs/test_fixtures/hpr_example_synthetic.hpr, the base .hpr fixture of the tests
-#           and audits (25, 26, 28, 31) and the source of the derived .hpr fixtures.
+#           and the source of the derived .hpr fixtures.
 #
 # Source  : everything is invented here from literals and the formulas below. No file is read.
-#           (Until 2026-12 this fixture copied species groups and products from a real example file.)
+# (this fixture copied species groups and products from a real example file.)
 #
 # Species groups : 21 Furu, 22 Gran (pine / spruce), 23 Lauv, 24 Flis (not used by optBuck); grades
 #           1-6 ("Klasse n"), StartGrade 3; DBHHeight 125 (Furu), 115 (the others). No bark function.
@@ -40,8 +31,7 @@ Sys.setenv(OPTBUCK_ROOT = root)
 #             5301 Lauvvirke, 5401 Biomassevirke   species groups that are not used
 # Stems   : invented, positions in cm from the felling cut, diameters in mm. Stem 1 is a smooth spruce;
 #           2-5 are bucked (pine, non-monotonic, off-grid, without DBH); 6-13 are dropped, one per
-#           reason (audit 26).
-# ==============================================================================
+#           reason.
 local({
 el <- function(tag, ..., attr = "") paste0("<", tag, attr, ">", paste0(..., collapse = ""), "</", tag, ">")
 
@@ -167,14 +157,13 @@ stopifnot(!any(grepl("Latitude|Longitude|StemCoordinates|ObjectName|Address", re
 cat("Wrote", basename(dest), "\n")
 })
 
-# ==============================================================================
 # 2. hpr_check_synthetic.hpr
-# Purpose : Build inputs/test_fixtures/hpr_check_synthetic.hpr, the .hpr file audit 36 (bucking
-#           check, tab 5) reads: invented stems WITH recorded logs, under the species groups and
+# Purpose : Build inputs/test_fixtures/hpr_check_synthetic.hpr, the .hpr file of the bucking
+#           check (tab 5): invented stems WITH recorded logs, under the species groups and
 #           products of the committed synthetic fixture hpr_example_synthetic.hpr.
 #
 # Privacy : nothing is read from a real file; no coordinates, names or dates are written. The script
-#           refuses to write a file containing coordinate or contact fields (as audit 26 check 10).
+#           refuses to write a file containing coordinate or contact fields.
 #
 # Stems (spruce group 22 unless noted; linear tapers, mm over bark = d0 - slope * position in cm;
 # products 5204 Gran sagtommer, 5201 Gran massevirke, 5102 Furu massevirke):
@@ -191,7 +180,6 @@ cat("Wrote", basename(dest), "\n")
 #   8  pine (21), H 600, d0 280, slope 0.25   pulpwood 410 (Automatic) + waste 190
 #   9  H 800, d0 300, slope 0.25   one waste log of 100 cm (the recorded logs cover 12.5 % of the measured
 #                                   stem: left out as incomplete)
-# ==============================================================================
 local({
 src_file <- file.path(fx, "hpr_example_synthetic.hpr")
 out_file <- file.path(fx, "hpr_check_synthetic.hpr")
@@ -264,10 +252,9 @@ file.copy(tmp, out_file, overwrite = TRUE)
 cat("Wrote", out_file, "(", file.size(out_file), "bytes )\n")
 })
 
-# ==============================================================================
 # 3. hpr_grades_synthetic.hpr
 # Purpose : Build inputs/test_fixtures/hpr_grades_synthetic.hpr, the .hpr file
-#           audit 30 (stem grades, Phase 6) reads, from the committed
+#           for the stem grade tests, from the committed
 #           synthetic fixture inputs/test_fixtures/hpr_example_synthetic.hpr.
 #
 # Privacy : nothing is read from a real file. The species groups and products
@@ -285,7 +272,6 @@ cat("Wrote", out_file, "(", file.size(out_file), "bytes )\n")
 #   105  pine (21), grade 2 from 0
 # Product changes: "Gran massevirke" (5201) loses its
 # PermittedGradesDefinition (permits all grades).
-# ==============================================================================
 local({
 src_file <- file.path(fx, "hpr_example_synthetic.hpr")
 out_file <- file.path(fx, "hpr_grades_synthetic.hpr")
@@ -327,7 +313,6 @@ file.copy(tmp, out_file, overwrite = TRUE)
 cat("Wrote", out_file, "(", file.size(out_file), "bytes )\n")
 })
 
-# ==============================================================================
 # 4. hpr_gradeunit_{dm,cm,dm_version}.hpr
 # Purpose : Build three small .hpr files for the grade position unit tests
 #           (tests/testthat/test-grade-unit.R), from the committed synthetic
@@ -343,7 +328,6 @@ cat("Wrote", out_file, "(", file.size(out_file), "bytes )\n")
 #           (HPR_GRADE_DM_APPS): it is the trigger the third file tests.
 # Privacy : nothing is read from a real file; every stem is invented (the smooth
 #           spruce profile of the old stem 1, DBH 300). No coordinates or names.
-# ==============================================================================
 local({
 make <- function(out, n, unit_div, version) {
   doc <- xml2::read_xml(file.path(fx, "hpr_example_synthetic.hpr")); xml2::xml_ns_strip(doc)
@@ -375,10 +359,9 @@ make("hpr_gradeunit_cm.hpr", 150L, 1, "Invented 1.0")
 make("hpr_gradeunit_dm_version.hpr", 6L, 10, "TimbermaticH 1.27.17")
 })
 
-# ==============================================================================
 # 5. hpr_tuning_synthetic.hpr
 # Purpose : Build inputs/test_fixtures/hpr_tuning_synthetic.hpr, the .hpr file
-#           audit 17 uses for the Price tuning tab (roadmap 7, session 3): the
+#           for the Price tuning tab: the
 #           same species groups and products as hpr_example_synthetic.hpr
 #           (Gran sagtommer has three priced lengths, 13 diameter classes and a
 #           demand matrix), but 120 invented spruce stems, enough logs for the
@@ -388,7 +371,6 @@ make("hpr_gradeunit_dm_version.hpr", 6L, 10, "TimbermaticH 1.27.17")
 #           spruce profile of the old stem 1 with all diameters scaled by an
 #           invented factor (0.62-1.10). The script refuses to write a file
 #           containing coordinate or contact fields.
-# ==============================================================================
 local({
 src_file <- file.path(fx, "hpr_example_synthetic.hpr")
 out_file <- file.path(fx, "hpr_tuning_synthetic.hpr")
@@ -435,13 +417,11 @@ file.copy(tmp, out_file, overwrite = TRUE)
 cat("Wrote", out_file, "(", file.size(out_file), "bytes )\n")
 })
 
-# ==============================================================================
 # 6. hpr_cp1252_synthetic.hpr, hpr_marker_synthetic.hpr
-# Builds two invented test fixtures for the reader repair (0.3.1) from the
+# Builds two invented test fixtures for the reader repair from the
 # synthetic example: (1) a file that declares UTF-8 but has a windows-1252 byte
 # in the header, (2) a file that starts with the literal text "<U+FEFF>".
 # Nothing from a real file is used.
-# ==============================================================================
 local({
 src <- readBin(file.path(fx, "hpr_example_synthetic.hpr"), "raw", file.size(file.path(fx, "hpr_example_synthetic.hpr")))
 txt <- rawToChar(src)
@@ -456,13 +436,11 @@ writeBin(out1, file.path(fx, "hpr_cp1252_synthetic.hpr"))
 writeBin(c(charToRaw("<U+FEFF>"), b), file.path(fx, "hpr_marker_synthetic.hpr"))
 })
 
-# ==============================================================================
 # 7. hpr_logsonly_synthetic.hpr (from the check file)
 # Builds inst/extdata/inputs/test_fixtures/hpr_logsonly_synthetic.hpr: the invented check fixture
 # (hpr_check_synthetic.hpr) with every StemDiameters block removed, so the file has recorded logs
 # (Butt/Mid/Top diameters), DBH and DBHHeight but no stem profiles (as the older John Deere files).
 # Nothing comes from a real file.
-# ==============================================================================
 local({
 x <- paste(readLines(file.path(fx, "hpr_check_synthetic.hpr"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
 n0 <- lengths(regmatches(x, gregexpr("<StemDiameters", x, fixed = TRUE)))
@@ -472,9 +450,8 @@ writeBin(charToRaw(paste0(x, "\n")), file.path(fx, "hpr_logsonly_synthetic.hpr")
 cat("removed", n0, "StemDiameters blocks\n")
 })
 
-# ==============================================================================
 # 8. distribution_synthetic.{hpr,pin}
-# Purpose : Build the small synthetic product files audit 34 reads (Phase 7a):
+# Purpose: Build the small synthetic product files of the distribution tests:
 #             inputs/test_fixtures/distribution_synthetic.hpr  (.hpr, no stems)
 #             inputs/test_fixtures/distribution_synthetic.pin  (.pin)
 #           Both hold the same two products per species group:
@@ -485,7 +462,6 @@ cat("removed", n0, "StemDiameters blocks\n")
 #             "Spruce Fibre" without any distribution data
 #
 # Privacy : everything is invented here from literals; no real file is read.
-# ==============================================================================
 local({
 classes <- function(x) paste0("<DiameterClass><DiameterClassLowerLimit>", x, "</DiameterClassLowerLimit></DiameterClass>", collapse = "")
 lclasses <- function(x) paste0("<LengthClass><LengthClassLowerLimit>", x, "</LengthClassLowerLimit><LengthClassMargin>0</LengthClassMargin></LengthClass>", collapse = "")
@@ -552,9 +528,8 @@ for (x in list(list(hpr, "distribution_synthetic.hpr"), list(pin, "distribution_
 }
 })
 
-# ==============================================================================
 # 9. pin_{minimal,full}_synthetic.pin
-# Purpose : Build the synthetic .pin files audit 32 reads (Phase 5b):
+# Purpose: Build the synthetic .pin files of the export tests:
 #             inputs/test_fixtures/pin_minimal_synthetic.pin  hand-made layout:
 #               a header with two dates, four products, no PriceDefinition, no
 #               DiameterMINTop, no top position, no grades
@@ -566,9 +541,8 @@ for (x in list(list(hpr, "distribution_synthetic.hpr"), list(pin, "distribution_
 #
 # Privacy : everything is invented here from literals and formulas. No real .pin or .hpr
 #           file is read or copied. The script refuses to write a file that holds a
-#           coordinate or contact element (the audit injects invented
+#           coordinate or contact element (a test injects invented
 #           coordinates into a temp copy to test that they are never read).
-# ==============================================================================
 local({
 ROOT_OPEN <- paste0('<ProductInstruction xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ',
                     'xmlns:xsd="http://www.w3.org/2001/XMLSchema" messageType="pin" ',

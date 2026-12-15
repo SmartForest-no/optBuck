@@ -1,27 +1,8 @@
-# ==============================================================================
-# R/helpers_commercial_volume.R
-#
-# Purpose : The NOK/m3 denominator: commercial solid volume under bark
-#           (docs/plans/PLAN.md, "Value denominator").
-#
-# Definition:
-#   - Commercial stem: the parts of the stem allocated to non-waste products.
-#     Excludes bark, the stump, the top above the last merchantable log, waste
-#     logs, and any unallocated gaps.
-#   - Volume: sum of 10 cm cylinders along the commercial stem; each cylinder
-#     uses the under-bark diameter at the TOP of its 10 cm section.
-#   - Independent of how products are priced or measured: this function takes
-#     no prices and no product volume rules (sawlog top-cylinder price volume
-#     does not change the denominator).
-#
-# Usage   : logs$commercial_volume_m3 <- commercial_volume_ub(
-#             pv$diameterPosition, pv$DiameterValueUB, logs)
-# ==============================================================================
-
+# Commercial solid volume under bark, the denominator of NOK/m3.
 
 # optBuck's "solid volume" rule, shared by the NOK/m3 denominator and the
 # pulpwood/waste price volume (helpers_candidate_generation.R), so the two
-# cannot diverge (decided 2026-10-12, see CLAUDE.md).
+# cannot diverge.
 #
 # Solid volume between two positions = the sum of 10 cm cylinders, each
 # using the diameter at the TOP of its section, not rounded. Pass under-bark

@@ -1,13 +1,13 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
-^audits$
+^dev$
 ^scripts$
 ^docs$
 ^outputs$
 ^logs$
 ^data_processed$
 ^CLAUDE\.md$
-^LICENSE\.txt$
+^LICENSE\.md$
 ^CITATION\.cff$
 ^\.claude$
 ^\.github$

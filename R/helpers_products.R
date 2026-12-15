@@ -1,35 +1,6 @@
-# ==============================================================================
-# R/helpers_products.R
-#
-# Purpose : Load and validate ProductData and LengthClasses for the optBuck
-#           bucking simulation.
-#
-# Accepted assumptions (see CLAUDE.md):
-#   DiameterUnderBark = TRUE for all active products (2026-10-12: limits,
-#     price class and price volume use under-bark diameters; profiles stay
-#     over bark and are converted with the bark model in helpers_bark.R)
-#   DiameterSource    = taperNOR_over_bark for all active products
-#   Six active ProductKey values (ACTIVE_PRODUCT_KEYS constant below): the
-#     base products. Custom assortments (Phase 4b, 2026-10-13) are extra
-#     ProductData rows built with custom_assortment_rows() and checked with
-#     validate_products(); which products a species gets comes from
-#     ProductData itself (species_products()).
-#   PriceType: "matrix" (length x diameter-class grid) or "flat" (one price).
-#   VolumeDiameterCategory: one of VOLUME_METHODS (helpers_volume_methods.R).
-#
-# Usage   : source("R/helpers_paths.R")
-#           source("R/helpers_products.R")
-#           pd <- load_products()
-#           lc <- load_length_classes()
-#           chk <- check_product_assumptions(pd)
-# ==============================================================================
+# Loading and validation of ProductData and LengthClasses.
 
-
-
-
-# ------------------------------------------------------------------------------
 # Constants
-# ------------------------------------------------------------------------------
 
 # The six active ProductKey values recognised by optBuck.
 ACTIVE_PRODUCT_KEYS <- c(
@@ -44,9 +15,7 @@ EXPECTED_DIAMETER_UNDER_BARK <- TRUE
 EXPECTED_DIAMETER_SOURCE <- "taperNOR_over_bark"
 
 
-# ------------------------------------------------------------------------------
 # Loaders
-# ------------------------------------------------------------------------------
 
 # Load ProductData from the default CSV.
 #
@@ -94,9 +63,7 @@ load_length_classes <- function(
 }
 
 
-# ------------------------------------------------------------------------------
 # Validation
-# ------------------------------------------------------------------------------
 
 # Check that ProductData satisfies the accepted assumptions.
 #
@@ -189,9 +156,7 @@ check_product_assumptions <- function(pd) {
 }
 
 
-# ------------------------------------------------------------------------------
-# Species products and custom assortments (Phase 4b, 2026-10-13)
-# ------------------------------------------------------------------------------
+# Species products and custom assortments
 
 # Supported species groups.
 PRODUCT_SPECIES <- c("spruce", "pine")
@@ -250,7 +215,7 @@ validate_products <- function(pd, lc = NULL) {
       "SpeciesGroupKey differs from species_group")
   bad(is.na(pd$ProductType) | !nzchar(trimws(as.character(pd$ProductType))),
       "ProductType (assortment class) is empty")
-  # (Phase 4d) A renamed base waste row keeps type "waste" under a new key;
+  # A renamed base waste row keeps type "waste" under a new key;
   # custom assortments never get it (custom_type(); validate_assortment_defs()).
   bad(!pd$VolumeDiameterCategory %in% VOLUME_METHODS,
       sprintf("VolumeDiameterCategory must be one of: %s", paste(VOLUME_METHODS, collapse = "; ")))
@@ -299,7 +264,7 @@ validate_products <- function(pd, lc = NULL) {
 # A lower-case key part from an assortment name ("Large sawlogs" ->
 # "large_sawlogs").
 assortment_slug <- function(name) {
-  # Letters outside a-z are transliterated, not dropped (2026-11-11): ae, o, a (and a, o, u for the umlauts).
+  # Letters outside a-z are transliterated, not dropped: ae, o, a (and a, o, u for the umlauts).
   s <- tolower(trimws(as.character(name)))
   s <- gsub("[\u00e6\u00c6]", "ae", s); s <- gsub("[\u00f8\u00d8\u00f6\u00d6]", "o", s)
   s <- gsub("[\u00e5\u00c5\u00e4\u00c4]", "a", s); s <- gsub("[\u00fc\u00dc]", "u", s)
@@ -414,10 +379,8 @@ products_for_run <- function(base_pd, base_lc, defs, run = c("default", "scenari
   list(pd = pd, lc = lc)
 }
 
-# The base products with their limits before Phase 4c (no maximum top or
-# butt diameter). Phase 4c set the default maxima from optBuck's
-# example.hpr; the audits that compare against older baselines (20 check 8,
-# 22 check 5) run with this, so that the limits are the only change.
+# The base products with the limits they had before maximum top and butt
+# diameters were added (no maximum), for comparisons against older results.
 pre_phase4c_limits <- function(pd) {
   base <- pd$ProductKey %in% ACTIVE_PRODUCT_KEYS
   pd$MaxTopDiameter[base]  <- Inf
@@ -426,9 +389,7 @@ pre_phase4c_limits <- function(pd) {
 }
 
 
-# ------------------------------------------------------------------------------
-# Assortment table (Phase 4c, 2026-10-13)
-# ------------------------------------------------------------------------------
+# Assortment table
 # The app edits all assortments, base and custom, in one table with one row
 # per product (ProductKey = "<Species>_<slug of Name>", so "Sawlog" / spruce
 # is spruce_sawlog). Units are the app's: cm. Hidden ProductData columns are
@@ -436,34 +397,34 @@ pre_phase4c_limits <- function(pd) {
 # DiameterUnderBark (always TRUE), DiameterSource and Priority (derived:
 # matrix-priced 1, flat-priced commercial 2, waste 99). A matrix-priced
 # product's lengths are the columns of the run's price matrix; a flat-priced
-# product's are MinLength_cm..MaxLength_cm by 10 cm (Phase 4d: no step
+# product's are MinLength_cm..MaxLength_cm by 10 cm (no step
 # setting). Diameter rounding follows the volume method (volume_rounding()).
 # Type (ProductType) is hidden: base rows keep theirs (a renamed base waste
 # row stays waste); user-added rows are always commercial (custom_type()).
-# custom_assortment_rows() / products_for_run() above are the Phase 4b
-# definition format, kept for the performance cases and audit 20.
-# PriceLengths_cm is hidden too (hpr import, 2026-10-20): the length-class
+# custom_assortment_rows() / products_for_run() above are the older
+# definition format, kept for the performance cases.
+# PriceLengths_cm is hidden too (hpr import): the length-class
 # lower limits (cm, comma-separated) of a matrix product imported from an
 # .hpr file whose price volume uses "Length as defined in LengthClasses".
 # Each limit belongs to the matrix column it rounds up to (365 -> 37 dm),
 # and that column's price volume uses the limit, not the cut length
 # (price_lengths()). Empty (NA) for every other assortment: price volume on
 # the cut length, as before.
-# PermittedGrades is hidden as well (Phase 6, 2026-10-28): the stem grades an
+# PermittedGrades is hidden as well: the stem grades an
 # .hpr product permits, ";"-separated ("1;2;3"). Empty (NA) = all grades (not
 # from an .hpr file, or the file gives the product no permitted grades). Used
 # only for .hpr stems with "Use stem grades" on.
-# ReferenceGrades (2026-10-28, hidden too): the reference grade(s) of the
+# ReferenceGrades (hidden too): the reference grade(s) of the
 # product's species group in the .hpr file, in the same format. A stem without
 # grade data (NFI, tree list) or with "Use stem grades" off has that grade in
 # every cell, so such a stem can use the product only if its PermittedGrades
 # meet it. Empty (NA) = no such filter.
-# HprProductKey is hidden as well (.hpr export, 2026-10-28): the ProductKey of
+# HprProductKey is hidden as well (.hpr export): the ProductKey of
 # the .hpr product an imported assortment came from (NA otherwise). The export
 # gives that product's metadata (buyer, organisation, ...) back to the
 # assortment; it has no effect on runs. Kept on edits and in scenario files.
 
-# The four distribution fields are hidden as well (Phase 7a, 2026-10-30): the
+# The four distribution fields are hidden as well: the
 # product's LengthDistributionDefinition from an .hpr/.pin file
 # (DistributionAllowed, DistributionCategory, DistributionWithinProduct,
 # MAXDeviation), with the per-cell Distribution column of the price matrix
@@ -477,7 +438,7 @@ DISTRIBUTION_DEF_COLS <- c("DistributionAllowed", "DistributionCategory",
                            "DistributionWithinProduct", "MAXDeviation")
 
 # Two more hidden fields keep what the StanForD export needs of an imported
-# product (R4 D6): SourceXml, the source product's own elements that optBuck does
+# product: SourceXml, the source product's own elements that optBuck does
 # not edit (ProductUserID, SpeciesGroupUserID, ModificationDate, ManualFreeBuck,
 # TopLogFreeBuck, ProductCondition, CuttingWindowDefinition, LimitationDefinition, ...;
 # R/helpers_hpr_export.R, source_xml_parts()), and SourceFingerprint, a hash of
@@ -489,7 +450,7 @@ DISTRIBUTION_DEF_COLS <- c("DistributionAllowed", "DistributionCategory",
 # The hidden source fields of the assortment table.
 SOURCE_DEF_COLS <- c("SourceXml", "SourceFingerprint", "SourceCells")   # SourceCells: cells of source diameter classes without a whole-cm row
 
-# Where on the stem a product may be cut (StanForD ProductCondition; roadmap 8, 2026-11-04):
+# Where on the stem a product may be cut (StanForD ProductCondition):
 # "Buck butt-log only" = only as the log that starts at the first cut, "Do not buck butt log" =
 # never as that log; NA ("Buck always") = anywhere. Shown read-only in the assortment table.
 BUTT_CONDITIONS <- c("Buck butt-log only", "Do not buck butt log")
@@ -539,7 +500,7 @@ price_lengths <- function(limits, log_len) {
   ifelse(is.na(i), as.numeric(log_len), lim[i])
 }
 
-# Length step (cm) of flat-priced assortments (Phase 4d: fixed).
+# Length step (cm) of flat-priced assortments (fixed).
 FLAT_LENGTH_STEP_CM <- 10
 
 # The hidden Type of a user-added assortment: the slug of its name, never
@@ -549,7 +510,7 @@ custom_type <- function(name) {
   ifelse(s == "waste", "waste_commercial", s)
 }
 
-# The type of an assortment as the user sees it (R5): "sawlog", "pulpwood",
+# The type of an assortment as the user sees it: "sawlog", "pulpwood",
 # "waste" (the reserved base waste rows) or "other" (any custom type).
 type_choice <- function(type) {
   t <- as.character(type)
@@ -557,14 +518,14 @@ type_choice <- function(type) {
 }
 
 # The Type value stored for the user's choice "sawlog" / "pulpwood" / "other"
-# (R5). "other" is the slug of the name, kept apart from the reserved types.
+# "other" is the slug of the name, kept apart from the reserved types.
 type_from_choice <- function(choice, name) {
   if (choice %in% c("sawlog", "pulpwood")) return(choice)
   s <- custom_type(name)
   if (s %in% c("sawlog", "pulpwood", "waste")) paste0(s, "_other") else s
 }
 
-# The assortment table with row `key`'s type set by the user (R5): Type
+# The assortment table with row `key`'s type set by the user: Type
 # becomes the choice and TypeUser TRUE. Waste rows (reserved) and unknown
 # keys are left alone.
 set_assortment_type <- function(defs, key, choice) {
@@ -597,7 +558,7 @@ assortment_table_keys <- function(defs) {
                                           "DistributionWithinProduct", SOURCE_DEF_COLS))
   # Files without the hidden Type: rows are user assortments (commercial).
   if (!"Type" %in% names(d)) d$Type <- rep(NA_character_, nrow(d))
-  # TypeUser (R5): TRUE when the user chose the Type; files without it: automatic.
+  # TypeUser: TRUE when the user chose the Type; files without it: automatic.
   if (!"TypeUser" %in% names(d)) d$TypeUser <- rep(FALSE, nrow(d))
   d$TypeUser <- .dist_logical(d$TypeUser); d$TypeUser[is.na(d$TypeUser)] <- FALSE
   # Tables without the hidden price lengths (all but hpr imports): none.

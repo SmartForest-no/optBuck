@@ -1,41 +1,11 @@
-# ==============================================================================
-# R/run_bucking.R
-#
-# Purpose : The bucking backend of the package: the runners for inventory (NFI)
-#           trees (run_sampled_plot_bucking()), tree lists
-#           (run_tree_list_bucking()) and .hpr stems (run_hpr_bucking()), each
-#           as prepare_*_job() -> buck_job() -> finish_job(). The app and the
-#           exported functions (R/api.R, R/api_workflows.R) call these.
-#
-# Design principles:
-#   - NFI tree filtering: dbh_cm >= 5.0 AND height_m >= 4.5, no tilstand filter.
-#   - NFI taper profiles are read from the cache (R/helpers_nfi_cache.R), built
-#     on first use; tree lists call taperNOR at run time; .hpr stems use the
-#     measured (or estimated) profile.
-#   - plot_id_github is renamed to plot_id before all helper calls, and
-#     renamed back before any data is returned. No returned object contains
-#     a column named plot_id.
-#   - Prices come from lookup_prices() (R/helpers_valuation.R): matrix
-#     products by 3 keys, flat products by 1 key; each matrix product's
-#     price-diameter class is capped at its matrix's largest class.
-#   - products / length_classes give the run's product set; NULL loads the
-#     default files. validate_products() errors stop the run.
-#   - The backend writes no output files.
-#   - Profiles are over bark; an under-bark profile is added per tree
-#     (R/helpers_bark.R). Products with DiameterUnderBark = TRUE use it for
-#     limits, price class and price volume.
-#   - Outputs: NOK per m3 of commercial volume under bark
-#     (R/helpers_commercial_volume.R), total, by species and by assortment.
-#     No per-ha or plot-level outputs: results describe the selected trees
-#     only. Plots are still how NFI trees are sampled.
-# ==============================================================================
+# The bucking backend: runners for inventory trees, tree lists and .hpr stems.
 
 # (The helpers are the other files of this package.)
 
 # ---- constants ---------------------------------------------------------------
 BACKEND_MIN_DBH_CM               <- NFI_MIN_DBH_CM     # R/helpers_tree_selection.R
 BACKEND_MIN_HEIGHT_M             <- NFI_MIN_HEIGHT_M
-BACKEND_MAX_PRICE_DIAMETER_CLASS_CM <- 50L   # default matrices' cap; runs cap per product (Phase 4b)
+BACKEND_MAX_PRICE_DIAMETER_CLASS_CM <- 50L   # default matrices' cap; runs cap per product
 
 # ---- internal utilities ------------------------------------------------------
 
@@ -92,10 +62,10 @@ BACKEND_MAX_PRICE_DIAMETER_CLASS_CM <- 50L   # default matrices' cap; runs cap p
 # Fast DP optimizer (v3): pre-split candidates by StartPos + vectorised inner loop.
 # Benchmark showed 10x speedup vs optimize_one_tree_dp() with identical results
 # across all tested trees. Returns the same structure as optimize_one_tree_dp().
-# Tie-breaking (Phase 4a): the same documented rule as optimize_one_tree_dp()
+# Tie-breaking: the same documented rule as optimize_one_tree_dp()
 # in R/helpers_dp_optimizer.R (DP_TIE_TOL_NOK; fewer logs, priority, longer
-# log, ProductKey; unallocated last at equal log count). Audits 16 and 19
-# assert the two agree exactly.
+# log, ProductKey; unallocated last at equal log count). The tests check that
+# the two agree exactly.
 .optimize_dp_fast <- function(valued_candidates) {
   dp_in <- valued_candidates[
     !is.na(valued_candidates$value_nok) &
@@ -134,8 +104,8 @@ BACKEND_MAX_PRICE_DIAMETER_CLASS_CM <- 50L   # default matrices' cap; runs cap p
        optimizer_message = sprintf("Selected %d logs", n_sel))
 }
 
-# Products, length classes and prices for one run, validated (step 6 of the
-# runners). Stops on invalid products or a FAILing price matrix.
+# Products, length classes and prices for one run, validated.
+# Stops on invalid products or a FAILing price matrix.
 .load_products_prices <- function(price_matrix_path, root, products, length_classes) {
   t0_products_prices <- proc.time()
   pd <- or_default(products, load_products(root))
@@ -156,7 +126,7 @@ BACKEND_MAX_PRICE_DIAMETER_CLASS_CM <- 50L   # default matrices' cap; runs cap p
   }
 
   pm[["FileDiameterClass_mm"]] <- NULL
-  pm[["Distribution"]] <- NULL   # hidden target distribution (Phase 7a): never used by a run
+  pm[["Distribution"]] <- NULL   # hidden target distribution: never used by a run
 
   val_result <- validate_price_matrix_against_products(pd, lc, pm)
   fail_rows  <- val_result$checks[val_result$checks$result == "FAIL", ]
@@ -292,8 +262,8 @@ BACKEND_MAX_PRICE_DIAMETER_CLASS_CM <- 50L   # default matrices' cap; runs cap p
 # Run the sampled-plot bucking pipeline.
 #
 # @param params Named list. Required: species_group, hogstkl, abonitet.
-#   Optional: all_plots (TRUE: every eligible plot, no sampling; the app,
-#   Phase 4d), n_plots (default 10, max 50; ignored with all_plots), seed
+#   Optional: all_plots (TRUE: every eligible plot, no sampling; the app),
+#   n_plots (default 10, max 50; ignored with all_plots), seed
 #   (default 42),
 #   fylnr (character vector or NULL), hoh_min, hoh_max (altitude in m,
 #   numeric or NULL; inclusive, plot level, a set bound excludes plots with
@@ -407,7 +377,7 @@ prepare_sampled_job <- function(params, price_matrix_path = "default_2021",
   t0_taper_profiles <- proc.time()
   taper_cache_dir <- nfi_cache_dir(root)
 
-  # First use of the built-in NFI source: build the profile cache (roadmap 8, step 6). The app builds it
+  # First use of the built-in NFI source: build the profile cache. The app builds it
   # on its workers before the job is prepared (app/helpers_jobs.R); a script or a worker builds it here.
   if (!nfi_profiles_ready(root)) {
     message("Building the NFI stem profiles (first use only, about 3 minutes) ...")
@@ -569,7 +539,7 @@ prepare_sampled_job <- function(params, price_matrix_path = "default_2021",
 }
 
 
-# Buck an uploaded tree list (Phase 5).
+# Buck an uploaded tree list.
 #
 # @param prepared Result of prepare_tree_list() (R/helpers_tree_list.R):
 #   validated trees with heights (measured or imputed) and height_source.
@@ -659,7 +629,7 @@ prepare_tree_list_job <- function(prepared, price_matrix_path = "default_2021",
                        excluded = excluded, profile_failures = profile_failures))
 }
 
-# Buck the stems of a StanForD 2010 .hpr file (hpr Phase B): each stem's
+# Buck the stems of a StanForD 2010.hpr file (hpr): each stem's
 # measured over-bark profile, from the felling cut (stump 0) to its last
 # measured position; under bark with barkNOR and DBH from the profile at
 # 1.3 m above ground (R/helpers_hpr_stems.R).
@@ -694,7 +664,7 @@ prepare_hpr_job <- function(prepared, price_matrix_path = "default_2021",
   step_cm <- as.integer(or_default(params$start_pos_step_cm, 10L))
   params$stump_height_cm <- 0L
   pps <- .load_runs(price_matrix_path, root, products, length_classes, scenario)
-  # Stem-grade options (Phase 6): A's, and the scenario's own (B).
+  # Stem-grade options: A's, and the scenario's own (B).
   pps[[1L]]$grade_opts <- normalize_grade_opts(grade_opts)
   if (length(pps) > 1L) pps[[2L]]$grade_opts <- normalize_grade_opts(scenario$grade_opts)
   if (any(unlist(lapply(pps, function(pp) grade_flags(pp$grade_opts)))) && is.null(prepared$profiles$grade))
@@ -822,9 +792,7 @@ subset_job_stems <- function(job, idx) {
 }
 
 
-# ------------------------------------------------------------------------------
 # Jobs: prepare -> buck (in this process or on parallel workers) -> finish
-# ------------------------------------------------------------------------------
 
 # Products, length classes and prices of the run, and of the scenario run
 # when `scenario` is given (list(price_matrix_path, products, length_classes)).
@@ -849,7 +817,7 @@ subset_job_stems <- function(job, idx) {
        bark_model = getOption("optbuck.bark_model", DEFAULT_BARK_MODEL))
 }
 
-# Step 9 of a job: the per-tree loop (.buck_trees(), R/helpers_bucking_core.R),
+# The per-tree loop of a job (.buck_trees(), R/helpers_bucking_core.R),
 # in this process (workers = 1) or in chunks on parallel workers
 # (R/helpers_parallel.R). Returns .buck_trees()'s structure for all trees.
 buck_job <- function(job, workers = optbuck_workers()) {

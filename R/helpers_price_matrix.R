@@ -1,36 +1,4 @@
-# ==============================================================================
-# R/helpers_price_matrix.R
-#
-# Purpose : Price-matrix scenarios (Phase 4a): editable grids, differences
-#           from the default, reset, upload (long or wide layout, detected
-#           automatically) with validation, templates and export.
-#
-# Layouts :
-#   - Long  : PriceMatrix_long rows; the four columns optBuck needs are
-#             ProductKey, LengthClass_dm, PriceDiameterClass_cm (sawlogs),
-#             PriceNOKperM3. Flat products (pulpwood, waste) have empty
-#             LengthClass_dm / PriceDiameterClass_cm. A long upload replaces
-#             the whole scenario. Export of a full scenario is long CSV.
-#   - Wide  : the source layout of PriceMatrixGran.xlsx / PriceMatrixFuru.xlsx
-#             and of the editor: rows = top-diameter classes (cm), columns =
-#             length classes (dm), top-left cell = the matrix (ProductKey,
-#             e.g. spruce_sawlog). xlsx: one sheet per sawlog matrix (sheet
-#             name = ProductKey) plus an optional "flat_prices" sheet
-#             (ProductKey, PriceNOKperM3). CSV: one grid. A wide upload
-#             replaces only the matrices it contains.
-#   Both layouts go through validate_scenario_pm(). Units are never converted.
-#
-# Matrix ids: one per matrix-priced ProductKey (sawlogs and matrix custom
-#             assortments), plus "flat_prices" (all flat-priced products:
-#             pulpwood, waste and flat custom assortments, all species).
-#
-# Custom assortments (Phase 4b, 2026-10-13): definitions are rows of
-#   ASSORTMENT_COLS (app units: cm), turned into ProductData by
-#   custom_assortment_rows() (helpers_products.R). pm_new_assortment_prices()
-#   gives a new assortment's starting prices; assortments_export() /
-#   assortments_import() move definitions and their default and scenario
-#   prices as one xlsx.
-# ==============================================================================
+# Price matrices: editable grids, differences from the default, upload with validation, templates and export.
 
 # Matrix id of the flat-price table.
 PM_FLAT_ID <- "flat_prices"
@@ -47,13 +15,13 @@ ASSORTMENT_COLS <- c("Name", "Class", "Species", "MinTopDiameter_cm",
                      "VolumeDiameterAdjustment", "PriceType", "UseIn")
 
 
-# Optional hidden column of a price matrix (Phase 7a, 2026-10-30): the
+# Optional hidden column of a price matrix: the
 # target distribution (percent) of a cell, read from .hpr/.pin files and
 # written back on export. It is not used by the optimizer. The column exists
 # only when some cell has a value; NA = the cell has none.
 PM_DISTRIBUTION_COL <- "Distribution"
 
-# Second optional hidden column (2026-10-30): the lower limit (mm) of the
+# Second optional hidden column: the lower limit (mm) of the
 # .hpr/.pin diameter class a whole-cm row was spread from (e.g. 142). Kept
 # like Distribution; used by price tuning only; never in a run or a price
 # file; not in the scenario xlsx. NA = not from a file / a new row.
@@ -161,7 +129,7 @@ pm_drop_empty_cells <- function(long) {
 # Write a grid back into a (minimal) long price matrix, replacing that
 # matrix's rows. For the flat table only the products in the grid change.
 #
-# @param by_class TRUE for an edit in the grid (R4 D6): a price that differs
+# @param by_class TRUE for an edit in the grid: a price that differs
 #   from the old one is set for every whole-cm row of the same length column
 #   that has the same hidden file diameter class (FileDiameterClass_mm), as
 #   a target edit does; a row without a file class changes alone. Bulk edits,
@@ -249,7 +217,7 @@ pm_reset <- function(scenario, default, id) {
 }
 
 
-# ---- rows and columns (Phase 4c) ---------------------------------------------------
+# ---- rows and columns ---------------------------------------------------
 # A matrix's columns are its allowed lengths (dm) and its rows its
 # top-diameter classes (cm). Classes are consecutive whole cm, so rows are
 # added and removed at the ends only; a new row or column copies its
@@ -262,7 +230,7 @@ pm_reset <- function(scenario, default, id) {
 #
 # @param max_top_cm The assortment's max top diameter (cm): a class above
 #   floor(max_top_cm) is never used (a log's price class is its top
-#   diameter rounded down), so it is not added (2026-10-22). Inf: no limit.
+#   diameter rounded down), so it is not added. Inf: no limit.
 pm_add_class <- function(pm, id, end = c("low", "high"), max_top_cm = Inf) {
   end <- match.arg(end); pm <- pm_minimal(pm); s <- .matrix_rows(pm, id)
   if (nrow(s) == 0L) stop("No matrix '", id, "'.")
@@ -314,7 +282,7 @@ pm_remove_length <- function(pm, id, dm) {
                 drop = FALSE])
 }
 
-# ---- bulk edits (Phase 4) ----------------------------------------------------------
+# ---- bulk edits ----------------------------------------------------------
 # Prices of a range or of the whole matrix changed at once. Empty (forbidden)
 # cells stay empty; results are rounded to 2 decimals and never below 0.
 
@@ -381,7 +349,7 @@ pm_row_first_prices <- function(pm, id) {
 }
 
 
-# ---- assortment table prices (Phase 4c) ---------------------------------------------
+# ---- assortment table prices ---------------------------------------------
 
 # Starting prices of a new product: a grid of diameter classes
 # class_lo..class_hi (cm) x lengths (cm, whole dm), or one flat price.
@@ -404,7 +372,7 @@ pm_start_prices <- function(key, price_type, price, class_lo = NA, class_hi = NA
 }
 
 # The same price in every priced cell of the products `keys` ("flat price" on
-# a matrix assortment, 2026-11-11): length classes, diameter classes, empty
+# a matrix assortment): length classes, diameter classes, empty
 # (forbidden) cells and the hidden Distribution / file-class columns stay as
 # they are; only PriceNOKperM3 changes.
 pm_fill_price <- function(pm, keys, price) {
@@ -422,7 +390,7 @@ pm_rename_key <- function(pm, from, to) {
   pm_minimal(pm)
 }
 
-# Write one scenario (Phase 4d) to an xlsx: sheet "assortments" (the
+# Write one scenario to an xlsx: sheet "assortments" (the
 # assortment table, cm; Type is the hidden product type, keep it as it is)
 # and its prices in the wide layout of pm_template_wide() (one sheet per
 # matrix, "flat_prices").
@@ -431,7 +399,7 @@ SCENARIO_META_SHEETS <- c("assortments", "scenario", "file_classes")
 .is_target_sheet <- function(x) grepl("^target_[0-9]+$", x)
 
 scenario_export <- function(defs, pm, path) {
-  # The target distribution (restructure R2.5): the four fields as columns of
+  # The target distribution: the four fields as columns of
   # the assortment table (only when some assortment has them), one sheet
   # target_<n> per assortment with a target (the price sheet's layout; the
   # corner cell is the ProductKey) and one sheet file_classes (matrix id,
@@ -518,7 +486,7 @@ check_price_set <- function(defs, pm) {
   vv
 }
 
-# ---- two independent scenarios (Phase 4d) -------------------------------------------
+# ---- two independent scenarios -------------------------------------------
 # Scenarios A and B each hold their own assortment table and price matrix;
 # B starts as a copy of A and nothing is linked. These helpers compare the
 # two and copy an assortment or prices from one to the other.
@@ -570,7 +538,7 @@ same_prices <- function(pm_a, pm_b, key)
 
 # TRUE when Scenarios A and B differ: in their assortments (membership or
 # any field), in the prices of their assortments, or in their stem-grade
-# options (Phase 6; NULL = both off). Then a run compares them.
+# options (NULL = both off). Then a run compares them.
 scenarios_differ <- function(defs_a, pm_a, defs_b, pm_b, opts_a = NULL, opts_b = NULL) {
   if (!identical(normalize_grade_opts(opts_a), normalize_grade_opts(opts_b))) return(TRUE)
   if (!same_assortments(defs_a, defs_b)) return(TRUE)
@@ -684,7 +652,7 @@ validate_scenario_pm <- function(pm, pd, lc, default = NULL) {
         "%s: the smallest diameter class is %d cm but the minimum top diameter is %g cm; logs below %d cm are unpriced.",
         k[j], lo_cls[[k[j]]], as.numeric(pd$MinTopDiameter[match(k[j], pd$ProductKey)]) / 10,
         lo_cls[[k[j]]]))
-    # The largest class is the product's price-diameter cap (Phase 4b).
+    # The largest class is the product's price-diameter cap.
     if (!is.null(default)) {
       dm  <- pm_minimal(default); dm <- dm[.is_matrix_row(dm), , drop = FALSE]
       cap_new <- tapply(saw$PriceDiameterClass_cm, saw$ProductKey, max, na.rm = TRUE)
@@ -708,7 +676,7 @@ validate_scenario_pm <- function(pm, pd, lc, default = NULL) {
     if (nrow(fails) > 0L)
       errors <- c(errors, paste0(fails$check, ": ", fails$detail))
     rev <- v[v$result == "REVIEW", , drop = FALSE]
-    # Zero-priced waste is an accepted assumption (CLAUDE.md); not a warning.
+    # Zero-priced waste is an accepted assumption; not a warning.
     zero_rows <- m[!is.na(m$PriceNOKperM3) & m$PriceNOKperM3 == 0, , drop = FALSE]
     waste_keys <- pd$ProductKey[pd$ProductType == "waste"]
     if (nrow(zero_rows) > 0L && all(zero_rows$ProductKey %in% waste_keys))
@@ -895,7 +863,7 @@ apply_price_upload <- function(path, filename, scenario, default, pd, lc) {
 #
 # A wide upload replaces only the matrices it contains (and the flat prices
 # of the products in its flat_prices sheet); a long upload replaces the
-# scenario's whole price set. Scenarios A and B are independent (Phase 4d):
+# scenario's whole price set. Scenarios A and B are independent:
 # the same function serves both.
 #
 # @param defs,pm The scenario's assortment table and prices.
@@ -1002,7 +970,7 @@ pm_template_wide <- function(default, path) {
 }
 
 
-# ---- custom assortments (Phase 4b) --------------------------------------------------
+# ---- custom assortments --------------------------------------------------
 
 # Column types of a definition table (numbers numeric, flags logical, rest
 # character; AllowedLengths_cm stays a "310;340" string).

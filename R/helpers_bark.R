@@ -1,36 +1,9 @@
-# ==============================================================================
-# R/helpers_bark.R
-#
-# Purpose : Swappable bark model: over-bark -> under-bark diameters along the
-#           whole stem, for every tree source (NFI taperNOR profiles now;
-#           uploaded tree lists and over-bark stem profiles later).
-#
-# Default : taperNOR::barkNOR() (Hannrup 2004 via Stangle et al. 2017, as
-#           packaged in taperNOR). Double bark B (mm) = b0 + b1*dbh + b2*d,
-#           with d the local over-bark diameter and dbh the tree's over-bark
-#           dbh, both in cm. barkNOR's help page says the result is in cm,
-#           but taperNOR(with_bark = FALSE) and the help example both use
-#           d - B/10, so it is mm.
-#
-# Floor   : B >= 0, so the under-bark diameter never exceeds the over-bark
-#           diameter. barkNOR's pine coefficients make B negative near the
-#           top of large pines (e.g. d < 12.6 cm for dbh 45 cm).
-#           PROVISIONAL (decided 2026-10-12), pending clarification from the
-#           taperNOR authors. See docs/plans/PLAN.md, open questions.
-#
-# Swap    : register a function(d_cm, dbh_cm, species_group) -> double bark
-#           in mm in BARK_MODELS and select it with
-#           options(optbuck.bark_model = "<name>").
-#
-# Usage   : pv <- add_under_bark_profile(pv)        # adds pv$DiameterValueUB
-#           d_ub <- under_bark_diameter(d_ob_mm, dbh_ob_mm, "pine")
-# ==============================================================================
-
+# Bark model: over-bark to under-bark diameters along the stem.
 
 # barkNOR as an optBuck bark model.
 #
 # taperNOR::barkNOR() type-checks h and h_top but does not use them
-# (verified 2026-10-12), so they are passed as numeric placeholders.
+# (verified), so they are passed as numeric placeholders.
 #
 # @param d_cm          Over-bark diameter(s) along the stem (cm).
 # @param dbh_cm        Tree dbh over bark (cm), scalar.
@@ -85,7 +58,7 @@ dbh_from_profile <- function(positions_cm, d_ob_mm) {
   stats::approx(positions_cm, d_ob_mm, xout = 130, rule = 2)$y
 }
 
-# The bark function of an .hpr species group (2026-11-11, decided by Lennart): StanForD "Swedish Zacco" gives double
+# The bark function of an .hpr species group: StanForD "Swedish Zacco" gives double
 # bark (mm) = ConstantA + FactorB * d_ob (mm), "None" gives 0. Both reproduce the recorded log diameters of the
 # owner's files (residual 0.3 mm = rounding). Any other category (e.g. "Skogforsk 2004", which also depends on the
 # position on the stem) or none is not supported: a = b = NA and barkNOR is used for the stem.
@@ -93,9 +66,9 @@ dbh_from_profile <- function(positions_cm, d_ob_mm) {
 # @param sp species table with bark_category, bark_a, bark_b.
 # @return sp with bark_a / bark_b set to 0 for "None" and NA for unsupported categories.
 #
-# "Skogforsk 2004, Norway spruce" (2026-11-12): the published spruce function of Hannrup (2004), see
+# "Skogforsk 2004, Norway spruce": the published spruce function of Hannrup (2004), see
 # skogforsk2004_spruce_double_bark(). It reproduces the recorded Top/Mid/Butt ub diameters of the owner's
-# files within rounding (sd 0.29 mm, max 0.56 mm; audit-style check in the PLAN). "Skogforsk 2004, Scots pine"
+# files within rounding (sd 0.29 mm, max 0.56 mm). "Skogforsk 2004, Scots pine"
 # was tested the same way and does NOT reproduce them (residual sd 0.8-1.3 mm, up to 10 mm on stems of
 # the owner's files), so it is not implemented: pine stays on barkNOR with the tab-1 message.
 #

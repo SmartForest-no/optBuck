@@ -1,50 +1,10 @@
-# ==============================================================================
-# R/helpers_dp_optimizer.R
-#
-# Purpose : Dynamic-programming (backward-induction) log-bucking optimiser
-#           extracted from the accepted prototype scripts 06 and 11.
-#
-# Algorithm (identical to accepted scripts):
-#   1. Filter out candidates with missing price / value.
-#   2. Build a sorted unique-position state space from all StartPos/StopPos.
-#   3. Backward induction: dp_val[i] = best total value achievable from
-#      position all_pos[i] to the end.
-#   4. Traceback: follow dp_log chain to recover selected logs.
-#
-# Tie-breaking (2026-10-12, Phase 4a): deterministic and documented.
-#   At each position, every option (skip this position, or start one of the
-#   candidates here) has a total = its own value + the best total from where
-#   it ends. Options whose total is within DP_TIE_TOL_NOK of the best total
-#   count as equal; among those the choice is, in order:
-#     1. fewer logs in the rest of the stem,
-#     2. higher-priority product (ProductPriority, from ProductData$Priority:
-#        sawlog 1, pulpwood 2, waste 99; 99 if absent),
-#     3. the longer log,
-#     4. ProductKey (alphabetical; only matters for equal-priority products),
-#   and leaving the position unallocated ranks after any log at equal log
-#   count. The rule is independent of input row order and of prices (prices
-#   only decide which options tie). The stored value is the chosen option's
-#   own total, so the reported value is always the sum of the selected logs;
-#   at most DP_TIE_TOL_NOK is given up per position.
-#   The fast optimizer (.optimize_dp_fast in
-#   R/run_bucking.R) implements the same
-#   rule; audits 16 (checks 14-15) and 19 assert they agree exactly.
-#
-# Usage:
-#   source("R/helpers_dp_optimizer.R")
-#   result <- optimize_one_tree_dp(valued_candidates)
-#   result$selected_logs   # data.frame of selected logs
-#   result$dp_best_value   # total value (NOK)
-# ==============================================================================
-
+# Dynamic-programming (backward induction) optimiser that picks the best logs of a stem.
 
 # Totals within this many NOK of the best count as a tie (see header).
 DP_TIE_TOL_NOK <- 1e-6
 
 
-# ------------------------------------------------------------------------------
 # Main DP function
-# ------------------------------------------------------------------------------
 
 # Run the backward-induction DP optimiser for one tree.
 #
@@ -200,9 +160,7 @@ optimize_one_tree_dp <- function(valued_candidates) {
 }
 
 
-# ------------------------------------------------------------------------------
 # Post-optimisation checks
-# ------------------------------------------------------------------------------
 
 # Check for overlapping logs in the selected-log output.
 #
@@ -225,9 +183,7 @@ check_selected_logs_no_overlap <- function(selected_logs) {
 }
 
 
-# ------------------------------------------------------------------------------
 # Summary helper
-# ------------------------------------------------------------------------------
 
 # Summarise the optimiser result for one tree.
 #

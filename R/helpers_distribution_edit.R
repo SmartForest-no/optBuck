@@ -1,26 +1,4 @@
-# ==============================================================================
-# R/helpers_distribution_edit.R
-#
-# Purpose : The target distribution editor (restructure R2, 2026-10-30): pure
-#           functions on the price matrix and the assortment table. The target
-#           is the hidden price-matrix column Distribution (percent per cell,
-#           PM_DISTRIBUTION_COL) and the four hidden assortment fields
-#           DISTRIBUTION_DEF_COLS. Runs never read them; price tuning does.
-#
-# Rules   : * A cell can only carry a target where the assortment has a price
-#             there (an unavailable cell has no pm row).
-#           * An edit of one cell sets the same value in every whole-cm row of
-#             the same file diameter class (FileDiameterClass_mm), the way the
-#             .hpr import spread it; a row without a file class is its own class.
-#           * Price edits never change Distribution and target edits never
-#             change prices (the functions here touch only the Distribution
-#             column).
-#           * Even / Longer logs use tuning_target()'s rules (R/helpers_price_tuning.R).
-#
-# Needs   : helpers_price_matrix.R (pm_minimal(), pm_to_grid()),
-#           helpers_products.R (assortment_table_keys(), DISTRIBUTION_DEF_COLS),
-#           helpers_price_tuning.R (tuning_target()).
-# ==============================================================================
+# Editing of the target distribution on the price matrix and the assortment table.
 
 DIST_CATEGORIES <- c("Number of logs", "Volume of logs")
 DIST_TOL <- 1e-6
@@ -124,7 +102,7 @@ dist_clear <- function(pm, id) {
 }
 
 # The four distribution fields when an assortment gets a target for the first
-# time (all four NA): NOT allowed (distribution bucking unticked; roadmap 8 R5),
+# time (all four NA): NOT allowed (distribution bucking unticked),
 # "Volume of logs", within product, MAXDeviation 0 (hidden in the app until
 # the box is ticked). Fields from a file are kept as they are.
 dist_init_fields <- function(defs, id) {

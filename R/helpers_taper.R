@@ -1,26 +1,4 @@
-# ==============================================================================
-# R/helpers_taper.R
-#
-# Purpose : Taper profile generation using taperNOR (over-bark, Norwegian
-#           equations) for the optBuck bucking simulation.
-#
-# Accepted conventions (see CLAUDE.md):
-#   - taperNOR over-bark  (with_bark = TRUE)
-#   - DiameterSource = "taperNOR_over_bark"
-#   - Positions in cm above terrain
-#   - Profile step default 0.10 m
-#   - height_m = beregnet_hoyde / 10 when beregnet_hoyde is in decimetres
-#   - Profiles are over bark; under-bark diameters are added later (R/helpers_bark.R)
-#
-# Usage   : profile <- generate_taper_profile_one_tree(
-#                        treid="242251", plot_id="C64024",
-#                        species_group="spruce", dbh_cm=50.1, height_m=20.0)
-#           pvs     <- profiles_to_profile_vectors(profile)
-#           pv      <- pvs[["242251"]]
-# ==============================================================================
-
-
-
+# Taper profiles from taperNOR (over bark, Norwegian equations).
 
 # Minimum DBH (cm) accepted by taperNOR.
 TAPER_MIN_DBH_CM <- 5.0
@@ -32,9 +10,7 @@ TAPER_MIN_HEIGHT_M <- 4.5
 PROFILE_STEP_CM <- 10L
 
 
-# ------------------------------------------------------------------------------
 # Input normalisation
-# ------------------------------------------------------------------------------
 
 # Normalise a single-row data frame or named list to the inputs required by
 # generate_taper_profile_one_tree().
@@ -91,9 +67,7 @@ normalise_tree_inputs_for_taper <- function(tree_row) {
 }
 
 
-# ------------------------------------------------------------------------------
 # One-tree profile generation
-# ------------------------------------------------------------------------------
 
 # Generate a taper profile for one tree using taperNOR (over-bark).
 #
@@ -154,9 +128,7 @@ generate_taper_profile_one_tree <- function(treid, plot_id = NA_character_,
 }
 
 
-# ------------------------------------------------------------------------------
 # Batch profile generation
-# ------------------------------------------------------------------------------
 
 # Generate taper profiles for multiple trees.
 #
@@ -211,9 +183,7 @@ generate_taper_profiles_for_trees <- function(tree_data,
 }
 
 
-# ------------------------------------------------------------------------------
 # Profile vector extraction (for per-tree candidate generation)
-# ------------------------------------------------------------------------------
 
 # Convert a profiles data.frame to a named list of per-tree profile vectors.
 #
@@ -227,7 +197,7 @@ generate_taper_profiles_for_trees <- function(tree_data,
 #   plot_id           character scalar
 #   treid             character scalar
 #   grade             numeric vector, one per position (optional; .hpr stem
-#                     grades, Phase 6: the grade of the cell [pos, pos + 10 cm))
+#                     grades: the grade of the cell [pos, pos + 10 cm))
 #
 # @param profiles        data.frame from generate_taper_profiles_for_trees().
 # @param profile_step_cm Profile step in cm; default PROFILE_STEP_CM (10L).
@@ -258,7 +228,7 @@ profiles_to_profile_vectors <- function(profiles,
   pos_col  <- profiles$diameterPosition
   dv_col   <- profiles$DiameterValue
   grade_col <- profiles$grade                       # NULL unless the profiles carry grades
-  file_col  <- profiles$file                        # the stem file (.hpr stems with grades, R5)
+  file_col  <- profiles$file                        # the stem file (.hpr stems with grades)
   bark_fn_col <- profiles$bark_fn
   bark_a_col <- profiles$bark_a; bark_b_col <- profiles$bark_b   # .hpr stems: the file's bark function (NA = barkNOR)
   reject_col <- profiles$reject                     # recorded waste zones (bucking check), NULL otherwise
@@ -278,7 +248,7 @@ profiles_to_profile_vectors <- function(profiles,
       diameterPosition = as.integer(pos_col[ii]),
       DiameterValue    = as.numeric(dv_col[ii])
     )
-    # Stem grade per grid point (.hpr stems with grades on, Phase 6).
+    # Stem grade per grid point (.hpr stems with grades on).
     if (!is.null(grade_col)) pvs[[tid]]$grade <- as.numeric(grade_col[ii])
     if (!is.null(file_col)) pvs[[tid]]$file <- as.integer(file_col[i1])
     if (!is.null(reject_col)) pvs[[tid]]$reject <- as.logical(reject_col[ii])

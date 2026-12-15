@@ -1,17 +1,4 @@
-# ==============================================================================
-# R/helpers_tree_selection.R
-#
-# Purpose : Which NFI trees a run bucks (steps 3-5 of prepare_sampled_job(),
-#           moved here unchanged in the layout-and-figures branch): stratum
-#           filter, plot selection (all plots, or a seeded sample of
-#           n_plots), and the dbh/height filter. The backend and the app's
-#           live tree counts call the same function, so the counts are the
-#           trees the run will buck.
-#
-# Errors  : none; an empty selection returns zero rows. prepare_sampled_job()
-#           raises its own messages.
-# ==============================================================================
-
+# Which inventory trees a run bucks: stratum, plot selection and the dbh/height filter.
 
 NFI_MIN_DBH_CM   <- 5.0     # taperNOR validity filter (script 11 convention)
 NFI_MIN_HEIGHT_M <- 4.5

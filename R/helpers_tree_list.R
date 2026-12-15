@@ -1,24 +1,4 @@
-# ==============================================================================
-# R/helpers_tree_list.R
-#
-# Purpose : Uploaded tree lists (Phase 5, 2026-10-13): read, validate, impute
-#           heights (helpers_heights.R) and check taperNOR's range. The
-#           validation layer's tree-list part (docs/plans/PLAN.md): errors
-#           block a run, warnings do not; units are never converted.
-#
-# Format  : one row per tree, CSV or xlsx (first sheet); column names
-#           case-insensitive.
-#             tree_id  required  unique within plot_id (or overall)
-#             species  required  spruce or pine
-#             dbh      required  cm, over bark
-#             height   optional  m; empty where not measured
-#             plot_id  optional  groups trees for the height model
-#
-# Trees   : the internal key (treid) is "plot_id/tree_id" when plot IDs are
-#           given, else tree_id. Results show the user's tree_id and plot_id;
-#           the plot goes in the plot_id_github column used by the backend
-#           and the comparison.
-# ==============================================================================
+# Uploaded tree lists: reading, validation, height imputation and the taperNOR range check.
 
 # Tree-list columns.
 TREE_LIST_REQUIRED <- c("tree_id", "species", "dbh")

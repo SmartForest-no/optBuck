@@ -1,11 +1,4 @@
-# app/helpers_upload.R
-#
-# Purpose : Price files for the runs and uploads to price set A or B
-#           (Phase 4c/4d). R/helpers_price_matrix.R reads, validates and writes
-#           price matrices (and merges an uploaded price file into a scenario,
-#           upload_price_set()); here a price set is written to the file the
-#           backend reads, and one assortment's prices are uploaded.
-
+# Price files for the runs and uploads to price set A or B.
 
 #' Write a price matrix to a temporary long CSV for the backend. The caller
 #' removes the file after the run.

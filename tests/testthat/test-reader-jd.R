@@ -1,4 +1,4 @@
-# John Deere files of the archive test (2026-11-12): the header repair must not push the reader
+# John Deere files of the archive test: the header repair must not push the reader
 # onto the slow whole-file path, definitions-only files get one clear message, and a failed
 # check always carries its reason. Synthetic fixtures only.
 

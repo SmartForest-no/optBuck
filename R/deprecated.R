@@ -1,10 +1,4 @@
-# ==============================================================================
-# R/deprecated.R
-#
-# The exported "scenario" names of optBuck up to 0.4.1, kept as deprecated aliases of the functions
-# that now say "instructions". They warn once per call and then call the new function, so existing
-# scripts keep working. Remove them in a later release.
-# ==============================================================================
+# Deprecated aliases of the exported functions that used the name "scenario".
 
 .deprecated_fn <- function(old, new) {
   warning(sprintf("`%s()` is deprecated, use `%s()`.", old, new), call. = FALSE)

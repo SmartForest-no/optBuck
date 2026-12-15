@@ -1,30 +1,4 @@
-# ==============================================================================
-# R/helpers_hpr.R
-#
-# Purpose : StanForD 2010 .hpr files (harvester production reports), Phase A
-#           (2026-10-20): read the species groups, products, price matrices
-#           and permitted grades, and turn them into a scenario (assortment
-#           table and prices) for "Import from .hpr" on the Assortments and
-#           prices tab. Stems are not read here: hpr Phase B reads them in
-#           R/helpers_hpr_stems.R (".hpr stems" tree source).
-#
-# Source  : ported from optBuck (SmartForest-no/optBuck: getSpeciesGroup-
-#           Definition(), getProductData(), getPriceMatrices(),
-#           getPermittedGrades()), written on xml2. Deliberate departures
-#           (CLAUDE.md): min top = DiameterMINTop, max top = DiameterClassMAX,
-#           max butt = DiameterMAXButt; length classes round UP to whole dm;
-#           "Forbidden to buck the log even manually" and "Only logs bucked
-#           manually allowed" cells are left empty (Phase 5b);
-#           the price volume of "Length as defined in LengthClasses" products
-#           uses the class lower limit (PriceLengths_cm, helpers_products.R).
-#
-# Privacy : never reads StemCoordinates, dates, operators, ObjectName or any
-#           contact fields.
-#
-# Errors  : read_hpr() and hpr_to_scenario() return errors and warnings as
-#           character vectors (shown in the import dialog); they do not stop.
-# ==============================================================================
-
+# Reading StanForD 2010 .hpr files: species groups, products, price matrices and permitted grades.
 
 # Token prefixes that identify a species group's species (lower case).
 HPR_SPECIES_PATTERNS <- list(
@@ -35,8 +9,8 @@ HPR_SPECIES_PATTERNS <- list(
 HPR_FORBIDDEN <- "Forbidden to buck the log even manually"
 
 # Bucking criterion of a price cell for logs bucked by hand only. optBuck
-# simulates automatic bucking, so such cells are left empty too (decided
-# 2026-10-29, Phase 5b). "The log is excluded from apportionment bucking,
+# simulates automatic bucking, so such cells are left empty too.
+# "The log is excluded from apportionment bucking,
 # only bucking according to value allowed" stays priced.
 HPR_MANUAL <- "Only logs bucked manually allowed"
 
@@ -46,7 +20,7 @@ HPR_UNAVAILABLE <- c(HPR_FORBIDDEN, HPR_MANUAL)
 # StanForD volume categories optBuck computes (others become solid volume).
 HPR_VOLUME_METHODS <- c("Top", "Calculated Norwegian mid", "Mid", "All diameters (solid volume)")
 
-# The price volume method an imported product gets (0.3.1): the file's own method, per product.
+# The price volume method an imported product gets: the file's own method, per product.
 # StanForD "Top" is the cylinder at the top diameter (optBuck's "Top cylinder"); the other three
 # keep their names. A method that is not listed gets the frustum (optBuck's "Top") and one warning.
 HPR_VOLUME_METHOD_MAP <- c("Top" = "Top cylinder", "Calculated Norwegian mid" = "Calculated Norwegian mid",
@@ -54,14 +28,14 @@ HPR_VOLUME_METHOD_MAP <- c("Top" = "Top cylinder", "Calculated Norwegian mid" = 
 HPR_VOLUME_FALLBACK <- "Top"
 
 # Volume method of a .pin product without a PriceDefinition: the default of a
-# new assortment in the app (Phase 5b). Never read from a file, so it is not
+# new assortment in the app. Never read from a file, so it is not
 # in HPR_VOLUME_METHODS; hpr_to_scenario() accepts it without a warning.
 PIN_DEFAULT_VOLUME_METHOD <- "Top cylinder"
 
 # Product group / name tokens of sawlogs and pulpwood (the hidden Type).
 HPR_SAWLOG_TOKENS   <- c("t\u00f8mmer", "tommer", "sag", "timber", "saw", "kubb", "stock")
 HPR_PULPWOOD_TOKENS <- c("massevirke", "massa", "pulp", "energi", "energy", "bio")
-# Extra pulpwood prefixes read from the product name only (R5): a product group "MASSE" also
+# Extra pulpwood prefixes read from the product name only: a product group "MASSE" also
 # holds a birch product that stays a custom type.
 HPR_PULPWOOD_NAME_TOKENS <- c("masse", "rmasse", "t\u00f8rr", "torr")
 
@@ -117,7 +91,7 @@ guess_hpr_species <- function(name, user_id = NA) {
   dd <- "./DiameterDefinition"; dc <- paste0(dd, "/DiameterClasses")
   items <- xml2::xml_find_all(cp, "./ProductMatrixes/ProductMatrixItem")
   grades <- .hall(cp, "./PermittedGradesDefinition/PermittedGradeNumber")
-  # Phase 7a: the product's LengthDistributionDefinition (target distribution), kept
+  # The product's LengthDistributionDefinition (target distribution), kept
   # as it is (NA when the product has none); not used by runs.
   ld <- "./LengthDistributionDefinition"
   has_ld <- !inherits(xml2::xml_find_first(cp, ld), "xml_missing")
@@ -127,7 +101,7 @@ guess_hpr_species <- function(name, user_id = NA) {
     dist_category = if (has_ld) .hx1(cp, paste0(ld, "/DistributionCategory")) else NA_character_,
     dist_within   = if (has_ld) ldl(.hx1(cp, paste0(ld, "/DistributionWithinProduct"))) else NA,
     dist_maxdev   = if (has_ld) .hnum(cp, paste0(ld, "/MAXDeviation")) else NA_real_,
-    # R4 D6: the product's own text and identity elements, kept for the export
+    # The product's own text and identity elements, kept for the export
     # (source_xml_build()). A .pin has the ProductUserID on the ProductDefinition.
     src_cp  = as.character(cp),
     src_uid = {
@@ -158,7 +132,7 @@ guess_hpr_species <- function(name, user_id = NA) {
     volume_adjustment = .hx1(cp, "./PriceDefinition/VolumeDiameterAdjustment"),
     volume_length = .hx1(cp, "./PriceDefinition/VolumeLengthCategory"),
     volume_under_bark = .hx1(cp, "./PriceDefinition/VolumeUnderBark"),
-    condition = .hx1(cp, "./ProductCondition"),   # roadmap 8: "Buck always" | "Buck butt-log only" | "Do not buck butt log"
+    condition = .hx1(cp, "./ProductCondition"),   # "Buck always" | "Buck butt-log only" | "Do not buck butt log"
     grades = if (inherits(xml2::xml_find_first(cp, "./PermittedGradesDefinition"), "xml_missing")) NULL
              else suppressWarnings(as.numeric(grades)),
     cells = data.frame(
@@ -172,7 +146,7 @@ guess_hpr_species <- function(name, user_id = NA) {
       stringsAsFactors = FALSE))
 }
 
-# The hidden SourceCells text (R4 polish): the cells of the source diameter classes
+# The hidden SourceCells text (polish): the cells of the source diameter classes
 # that have no whole-cm row in optBuck (two classes inside one cm, classes below the
 # min or above the max top diameter), so an export can write every class of the
 # source. One row per cell "d_mm|l_cm|price|dist|limit|criteria" joined by ";"
@@ -425,7 +399,7 @@ read_hpr <- function(path, filename = basename(path)) {
       if (any(!is.na(g))) min(g, na.rm = TRUE) else NA_real_ }, 0),
     start_grade = vapply(sgs, .hnum, 0, "./Grades/StartGrade"),
     dbh_height  = vapply(sgs, .hnum, 0, "./DBHHeight"),    # cm from the felling cut (hpr stems)
-    # The group's BarkFunction (2026-11-11): category and, for the supported ones, double bark (mm) = a + b * d_ob.
+    # The group's BarkFunction: category and, for the supported ones, double bark (mm) = a + b * d_ob.
     bark_category = vapply(sgs, function(s) {
       e <- xml2::xml_find_first(s, "./BarkFunction")
       if (inherits(e, "xml_missing")) NA_character_ else as.character(xml2::xml_attr(e, "barkFunctionCategory")) }, ""),
@@ -447,10 +421,10 @@ read_hpr <- function(path, filename = basename(path)) {
     errors <- c(errors, sprintf("Product key(s) defined twice: %s.",
                                 paste(unique(pkeys[duplicated(pkeys)]), collapse = ", ")))
   names(products) <- pkeys
-  # Roadmap 8: the unclassified product(s) = waste logs. Found by the element, not by the number
+  # The unclassified product(s) = waste logs. Found by the element, not by the number
   # (999999 in most files, 2147483647 in one of the owner's).
   unclassified_keys <- unique(.hall(machine, "./ProductDefinition[UnclassifiedProductDefinition]/ProductKey"))
-  # Roadmap 8: the file's own grade names per species group (GradeNumber -> GradeName).
+  # The file's own grade names per species group (GradeNumber -> GradeName).
   grade_names <- do.call(rbind, c(list(data.frame(species_key = character(0), grade = numeric(0),
                                                   name = character(0), stringsAsFactors = FALSE)),
     lapply(sgs, function(s) {
@@ -479,7 +453,7 @@ read_hpr <- function(path, filename = basename(path)) {
 }
 
 
-# ---- .pin files (Phase 5b) ---------------------------------------------------------------
+# ---- .pin files ---------------------------------------------------------------
 
 # Read the products of a StanForD 2010 .pin file (ProductInstruction): the
 # same ProductDefinition elements as an .hpr, without species group
@@ -577,7 +551,7 @@ read_product_file <- function(path, filename = basename(path)) {
 
 # ---- products and the grade filter ----------------------------------------------------
 
-# Reference grades per species group (decided 2026-10-22): the grade(s)
+# Reference grades per species group: the grade(s)
 # permitted by the most products of the group, each product counted once
 # (ties keep all tied grades); if no product of the group lists permitted
 # grades, its StartGrade, else its lowest GradeNumber. Grade names and
@@ -620,7 +594,7 @@ hpr_grade_ok <- function(p, ref) {
 # One row per product for the import dialog: its species (after the
 # species map), forbidden cells, and whether it is imported by default
 # (not if its species is not used or it has no priced cells), with the
-# reason. Grades no longer untick products (2026-10-28): a product that
+# reason. Grades no longer untick products: a product that
 # permits none of its group's reference grades (hpr_reference_grades()) is
 # kept, and the run leaves it out for stems without grade data
 # (`ReferenceGrades`, .candidate_species_plan()).
@@ -710,7 +684,7 @@ hpr_product_table <- function(hpr, species_map) {
   long <- data.frame(ProductKey = key, LengthClass_dm = as.integer(cut[g$j] / 10),
                      PriceDiameterClass_cm = as.integer(rows_cm[g$i]),
                      PriceNOKperM3 = price, stringsAsFactors = FALSE)
-  # Phase 7a: the cell's target Distribution (%) goes to every whole-cm row of its file
+  # The cell's target Distribution (%) goes to every whole-cm row of its file
   # class, the same way as the price; the column exists only if the product has any.
   if (any(!is.na(ok_cells$dist)))
     long[[PM_DISTRIBUTION_COL]] <- ok_cells$dist[match(paste(cls[g$i], L[g$j]), paste(ok_cells$d_mm, ok_cells$l_cm))]
@@ -824,28 +798,28 @@ hpr_to_scenario <- function(hpr, species_map, keep = NULL, base_defs = NULL, man
         VolumeDiameterCategory = method, PriceType = "matrix",
         PriceLengths_cm = if (class_len && any(grid$limits %% 10 != 0))
           paste(grid$limits, collapse = ",") else NA_character_,
-        # Phase 6: the product's permitted stem grades (NA = the file lists none: all grades)
+        # The product's permitted stem grades (NA = the file lists none: all grades)
         PermittedGrades = if (length(p$grades)) norm_permitted_grades(paste(p$grades, collapse = ";"))
                           else NA_character_,
         # The reference grade(s) of the product's own species group(s) of this species: the grade
-        # of every cell of a stem without grade data (decided 2026-10-28).
+        # of every cell of a stem without grade data.
         # (.pin files have no species group definitions: no reference grade, no .hpr key.)
         ReferenceGrades = {
           r <- if (identical(hpr$kind, "pin")) NULL
                else unlist(ref[intersect(p$species_keys[species_map[p$species_keys] == sp], names(ref))])
           if (length(r)) norm_permitted_grades(paste(r, collapse = ";")) else NA_character_
         },
-        # The file's own diameter rounding for the price volume (2026-11-11); NA = the method's default.
+        # The file's own diameter rounding for the price volume; NA = the method's default.
         VolumeDiameterAdjustment = if (method == "All diameters (solid volume)" || is.na(p$volume_adjustment)) NA_character_
                                    else if (identical(p$volume_adjustment, VOLUME_ROUND_DOWN_CM)) VOLUME_ROUND_DOWN_CM
                                    else if (identical(p$volume_adjustment, "Measured diameter in mm")) "None" else NA_character_,
         HprProductKey = if (identical(hpr$kind, "pin")) NA_character_ else p$key,
-        # Roadmap 8: where on the stem the product may be cut (NA = anywhere)
+        # Where on the stem the product may be cut (NA = anywhere)
         ButtCondition = if (isTRUE(p$condition %in% BUTT_CONDITIONS)) p$condition else NA_character_,
-        # Phase 7a: the product's LengthDistributionDefinition (NA = the file has none)
+        # The product's LengthDistributionDefinition (NA = the file has none)
         DistributionAllowed = p$dist_allowed, DistributionCategory = p$dist_category,
         DistributionWithinProduct = p$dist_within, MAXDeviation = p$dist_maxdev,
-        # R4 D6: the source product's own elements (ProductUserID, SpeciesGroupUserID,
+        # The source product's own elements (ProductUserID, SpeciesGroupUserID,
         # ModificationDate, ...); the fingerprint of its prices and targets is set below.
         SourceCells = source_cells_build(p, unique(grid$pm[[PM_FILE_CLASS_COL]])),
         SourceXml = source_xml_build(p$src_cp, p$src_uid, {
@@ -875,7 +849,7 @@ hpr_to_scenario <- function(hpr, species_map, keep = NULL, base_defs = NULL, man
   pm <- pm_minimal(do.call(pm_bind, lapply(pms, pm_minimal)))
   v <- check_price_set(defs, pm)
   if (!v$ok) return(fail(v$errors, w))
-  # The fingerprint of each imported product's prices and targets (R4 D6).
+  # The fingerprint of each imported product's prices and targets.
   fpm <- pm_minimal(v$pm)
   defs$SourceFingerprint <- ifelse(is.na(defs$SourceXml), NA_character_,
     vapply(assortment_table_keys(defs), function(k) product_fingerprint(fpm, k), "", USE.NAMES = FALSE))

@@ -1,42 +1,13 @@
-# ==============================================================================
-# R/helpers_bucking_core.R
-#
-# Purpose : The per-tree bucking core shared by both backend runners
-#           (R/run_bucking.R): candidate
-#           geometry, pricing and the DP for a set of trees, for one run or
-#           several runs at once (Performance phase, 2026-10-13).
-#
-# Design  :
-#   - Price-independent work once: the candidates (positions, price volumes,
-#     price-diameter classes) are generated once per tree for the union of
-#     the runs' products. Each run keeps the candidates of its own products,
-#     then prices them and runs the DP. A comparison (default + scenario)
-#     therefore costs one candidate pass, not two. Product definitions are
-#     shared between runs (only membership and prices differ); runs whose
-#     shared products are defined differently get their own pass.
-#   - Plain vectors, no per-tree data.frames: .candidate_columns() (helpers_
-#     candidate_generation.R) gives the usable candidates as column vectors;
-#     .price_vectors() (helpers_valuation.R) prices them; .dp_select() is the
-#     backend DP (.optimize_dp_fast() is its data.frame wrapper). Result rows
-#     are built only for the selected logs.
-#   - Results equal those of the per-tree data.frame loop this replaces
-#     (audit 22; main baseline audits/baselines/baseline_main_3fa0a9d_newids.rds).
-#   - No RNG and no global state: a tree's result depends only on the tree,
-#     so trees can be processed in any chunking or on any worker.
-# ==============================================================================
+# The per-tree bucking core shared by the backend runners: candidates, pricing and the optimiser.
 
-
-
-# ------------------------------------------------------------------------------
 # DP (backend optimizer, v3)
-# ------------------------------------------------------------------------------
 
 # Backward-induction DP over candidate logs given as vectors.
 #
-# Tie-breaking (Phase 4a, R/helpers_dp_optimizer.R): totals within
+# Tie-breaking (R/helpers_dp_optimizer.R): totals within
 # DP_TIE_TOL_NOK are equal; then fewer logs, higher priority (lower
 # ProductPriority), longer log, ProductKey; skipping a position (unallocated)
-# wins a tie only when it needs fewer logs. Audits 16 and 19 assert that
+# wins a tie only when it needs fewer logs. The tests check that
 # this agrees with optimize_one_tree_dp().
 #
 # @param sp_vec,ep_vec Integer start and stop positions (cm).
@@ -116,9 +87,7 @@
 }
 
 
-# ------------------------------------------------------------------------------
 # Runs
-# ------------------------------------------------------------------------------
 
 # Prepare the runs bucked together: per run its product keys, price lookup
 # and own candidate plan (for its error messages), and the candidate plans
@@ -131,7 +100,7 @@
 .prepare_runs <- function(runs) {
   runs <- lapply(runs, function(r) {
     r$keys     <- as.character(r$pd$ProductKey)
-    r$opts     <- normalize_grade_opts(r$opts)             # stem-grade options (Phase 6)
+    r$opts     <- normalize_grade_opts(r$opts)             # stem-grade options
     r$own_plan <- .candidate_plan(r$pd, r$lc, grade_opts = r$opts)
     r
   })
@@ -189,9 +158,7 @@
 }
 
 
-# ------------------------------------------------------------------------------
 # Trees
-# ------------------------------------------------------------------------------
 
 # A data.frame from equal-length column vectors, without data.frame()'s
 # checks (the per-tree loop builds many small ones).
@@ -378,7 +345,7 @@
 #   (lists in tree order; NULL where none), and stage times in seconds
 #   (t_cand shared by the runs; t_price, t_dp per run).
 .buck_trees <- function(pvs, tree_data, prep, stump_cm, step_cm) {
-  ensure_tempdir()      # a worker's session temp folder may have been removed since its last chunk
+  ensure_tempdir()      # a worker's temp folder may have been removed since its last chunk
   tids   <- names(pvs)
   n      <- length(tids)
   n_runs <- length(prep$runs)

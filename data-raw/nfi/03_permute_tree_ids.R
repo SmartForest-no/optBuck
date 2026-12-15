@@ -1,23 +1,5 @@
-# ==============================================================================
-# data-raw/nfi/03_permute_tree_ids.R  (roadmap 8, step 2, 2026-11-04)
-#
-# Purpose : Prepare the NFI tables in data_processed_github/ for publication.
-#           - drops the columns the app never reads (volm, volu, plot_area_m2);
-#           - replaces the original NFI tree number `treid` by a random
-#             permutation of 1..N (set.seed(20261104)), so a tree can no longer be
-#             looked up in the NFI database;
-#           - keeps `plot_id_github` as it is. It is a synthetic sequential ID and
-#             the sampled-plot path of the backend (n_plots, seed) draws from the
-#             SORTED plot IDs: relabelling the plots would change which plots a
-#             seeded sample picks and with it the performance baseline. (Decision
-#             2026-11-04, PLAN.md Roadmap 8; the rank order of the original plot IDs
-#             stays recoverable in principle, which is accepted.)
-#           The old -> new tree number map is written ONLY to
-#           C:/optbuck_private/nfi_id_map.rds (never committed); the original
-#           tables are copied to C:/optbuck_private/nfi_original/ first.
-#
-# Usage   : Rscript data-raw/nfi/03_permute_tree_ids.R   (run once; refuses to run twice)
-# ==============================================================================
+# Prepares the NFI tables for publication: drops unused columns and permutes tree numbers.
+
 root_dir <- local({
   is_root <- function(d) file.exists(file.path(d, "R", "helpers_paths.R"))
   d <- normalizePath(Sys.getenv("OPTBUCK_ROOT", unset = getwd()), winslash = "/", mustWork = FALSE)

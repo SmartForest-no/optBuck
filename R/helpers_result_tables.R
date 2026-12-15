@@ -1,27 +1,4 @@
-# ==============================================================================
-# R/helpers_result_tables.R
-#
-# Purpose : Result tables derived from a run's selected logs and trees
-#           (2026-10-22): the log tally per price matrix (stocknota) and
-#           value by DBH class. Pure functions on result tables; the app
-#           renders them (Selected logs and Per m3 tabs) and offers downloads.
-#
-# Tally   : commercial logs (not waste) per price-diameter class x length
-#           class of each matrix-priced assortment, laid out like its price
-#           grid (pm_to_grid(): the scenario's own axes; cells without a price
-#           are NA, priced cells without logs 0). Logs above the largest class
-#           count in it (PriceDiameterClass_cm_used, as priced). Flat-priced
-#           assortments: one row per length class. Volume = the logs'
-#           commercial volume under bark (the NOK/m3 denominator), so the
-#           grand total equals the run's commercial volume. Matrix vs flat
-#           comes from the price matrix (rows with a length class), never
-#           from key names; waste from ProductType.
-#
-# DBH     : trees, commercial volume, value and NOK/m3 per species and 5 cm
-#           DBH class (..., 5-9.9, ..., 55-59.9, >= 60 cm), plus a total per
-#           species.
-# ==============================================================================
-
+# Result tables derived from the selected logs and trees of a run.
 
 # Tally measures: column in log_tally() -> label.
 TALLY_MEASURES <- c(logs = "Logs", volume = "Volume (m\u00b3 u.b.)")
@@ -214,9 +191,9 @@ log_tally_long <- function(tallies) {
 # @param label   function(key) -> sheet title (e.g. "Spruce sawlog").
 # @param scenario_keys Optional list(A = , B = ) of each scenario's
 #   assortment keys: an assortment only one scenario has gets only that
-#   scenario's grids, without B - A (2026-10-22). NULL: every assortment
+#   scenario's grids, without B - A. NULL: every assortment
 #   gets every scenario's grids.
-# @param lang    "en" (as before) or "no": headers, table titles, values and
+# @param lang    "en" or "no": headers, table titles, values and
 #   the "long" sheet's name through the translation table (helpers_i18n.R);
 #   `label` gives the sheet titles in that language.
 log_tally_xlsx <- function(path, tallies, pms, label = identity, scenario_keys = NULL, lang = "en") {
@@ -261,7 +238,7 @@ log_tally_xlsx <- function(path, tallies, pms, label = identity, scenario_keys =
 # ---- per assortment (Products tab) ----------------------------------------------------
 
 # Logs, price volume, value, NOK/m3 contribution and share of commercial
-# volume per assortment, for one run or A and B (2026-10-23, Products tab).
+# volume per assortment, for one run or A and B (Products tab).
 # Sums of the selected logs (product_summary's columns, unrounded). The
 # contribution is the assortment's value / the run's total commercial
 # volume, so the contributions add up to the run's NOK/m3; the share is
@@ -341,7 +318,7 @@ dbh_class_summary <- function(tree_summary, width = DBH_CLASS_WIDTH_CM, from = D
   out
 }
 
-# Stems per species for the Stem data tab (restructure R1.2): the stems that will
+# Stems per species for the Stem data tab: the stems that will
 # be bucked (count, mean DBH in cm, mean height in m) and, where the source
 # reports them, the stems left out, per species (spruce first, then pine).
 # Plain numbers only; a species with no stems and no exclusions is not listed.
@@ -364,7 +341,7 @@ stem_species_summary <- function(species, dbh_cm, height_m, excluded_species = c
   out
 }
 
-# The Summary comparison of two runs (R4 D4): total value, NOK per m3,
+# The Summary comparison of two runs: total value, NOK per m3,
 # commercial volume, price volume and the sawlog share of the commercial
 # volume (sawlog m3 / all m3, under bark) for A and B, with B - A and the
 # relative difference (%).

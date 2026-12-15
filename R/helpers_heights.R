@@ -1,39 +1,4 @@
-# ==============================================================================
-# R/helpers_heights.R
-#
-# Purpose : Heights for uploaded tree lists (Phase 5, 2026-10-13). Measured
-#           heights are kept; missing heights are imputed per species:
-#
-#   >= HEIGHT_MIN_MEASURED_PER_SPECIES (10) measured heights
-#       fieldPlot (Lennart Noordermeer, https://github.com/lennartnoordermeer/
-#       fieldPlot): Naslund height-diameter model with a plot random effect,
-#       fitHD_Plot() (Sharma & Breidenbach 2015), or fitHD() (nls, no plot
-#       effect) with one plot, no plot IDs, an error or a timeout. Trees in a
-#       plot with measured heights of that species get the plot-level
-#       prediction ("fieldPlot (plot)"), others the species curve
-#       ("fieldPlot (species curve)").
-#   1-9 measured heights
-#       FinnHoyde reference curve calibrated to the measured trees as in the
-#       NFI tariff method: prediction x ratio, ratio = sum(h measured) /
-#       sum(FinnHoyde at their dbh) ("FinnHoyde (calibrated, n = k)"). A
-#       ratio outside 0.7-1.3 is reported as a warning.
-#   no measured heights
-#       FinnHoyde reference curve ("FinnHoyde (uncalibrated)"): average NFI
-#       curves, independent of site; reported as a warning.
-#
-# FinnHoyde reference curves (d = dbh in cm over bark, h in m):
-#   Spruce: d < 15      h = 1.3 + 0.6 d                      (Eid & Fitje 1993)
-#           d >= 15     h = -14.17 + 20.86 log10(d)          (Fitje & Vestjordet 1977)
-#   Pine:   d < 10      h = 1.3 + 0.65456 d                  (Eid & Fitje 1993)
-#           10 <= d < 35 h = 0.39 + 0.852 d - 0.010644 d^2   (Vestjordet 1968)
-#           d >= 35     h = 13.35 + 0.107 d                  (Eid & Fitje 1993)
-#
-# fieldPlot is used through its exported fitHD_Plot() / fitHD(), not vendored.
-# Its predictMissingHeights() is not used: it always fits species codes 1-3
-# and errors when one is absent, and fitHD_Plot()'s timeout never interrupts
-# nlme() (both confirmed 2026-10-13). This wrapper fits only species present
-# with enough heights and enforces its own time limit (setTimeLimit()).
-# ==============================================================================
+# Heights for uploaded tree lists: measured heights are kept, missing ones are imputed per species.
 
 # Minimum measured heights of a species for a fieldPlot model.
 HEIGHT_MIN_MEASURED_PER_SPECIES <- 10L

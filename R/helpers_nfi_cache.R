@@ -1,14 +1,4 @@
-# ==============================================================================
-# R/helpers_nfi_cache.R  (roadmap 8, step 6, 2026-11-04)
-#
-# Purpose : The NFI stem profiles (taperNOR profiles of the 101,156 usable trees of
-#           data_processed_github/) are built on first use instead of by a separate script:
-#           a run on the built-in NFI source that finds no cache builds it (about 3 minutes on
-#           one core, 0.3 minutes on 8 workers, about 200 MB of parquet), with a progress
-#           callback, and never at load/start. Nothing is built for tree lists or .hpr stems.
-# The cache : outputs/app_cache/taper_profiles_by_plot_block_github/, a parquet dataset
-#           partitioned by plot_block = "B%03d" of floor((plot number - 1) / 500).
-# ==============================================================================
+# The NFI stem profile cache, built on first use.
 
 NFI_CACHE_PROFILE_STEP_M <- 0.10
 NFI_CACHE_BLOCK_PLOTS    <- 500L
@@ -18,7 +8,7 @@ NFI_CACHE_COLS <- c("plot_id_github", "treid", "sesong", "species_group", "dbh_c
 .nfi_option_state <- new.env(parent = emptyenv())
 
 # The explicit cache folder ("" if none): options(optbuck.cache_dir). The spelling
-# optBuck.cache_dir (read by 0.3.0-0.4.1) is still accepted, with a deprecation
+# optBuck.cache_dir (read by -) is still accepted, with a deprecation
 # message once per session; the documented name wins when both are set.
 nfi_cache_option <- function() {
   o <- getOption("optbuck.cache_dir", "")

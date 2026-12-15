@@ -1,4 +1,4 @@
-# A flat price on a matrix assortment (2026-11-11) puts one price in every priced cell: lengths,
+# A flat price on a matrix assortment puts one price in every priced cell: lengths,
 # diameter classes, empty cells and the demand matrix stay, so a bucking differs only by the price.
 test_that("pm_fill_price keeps the product structure and a run changes only through the price", {
   f <- system.file("extdata", "example.hpr", package = "optBuck"); skip_if(!nzchar(f))
@@ -31,7 +31,7 @@ test_that("pm_fill_price keeps the product structure and a run changes only thro
   expect_equal(sum(lb$value_nok), sum(lb$price_volume_m3 * lb$PriceNOKperM3))
 })
 
-# Products without a demand matrix (2026-11-11): Distribution 0 and DistributionAllowed false in the
+# Products without a demand matrix: Distribution 0 and DistributionAllowed false in the
 # exports (never allowed with an all-zero matrix); existing demand matrices survive xlsx and .pin.
 test_that("exports never allow a distribution without a demand matrix; matrices round-trip", {
   f <- system.file("extdata", "example.hpr", package = "optBuck"); skip_if(!nzchar(f))
@@ -68,7 +68,7 @@ test_that("exports never allow a distribution without a demand matrix; matrices 
                sort(dist_grid(pm, k_has)[!is.na(dist_grid(pm, k_has))]))
 })
 
-# Keys transliterate ae/o/a instead of dropping the letters (2026-11-11); old scenario files still load.
+# Keys transliterate ae/o/a instead of dropping the letters; old scenario files still load.
 test_that("assortment keys transliterate and old keys are still found in a scenario file", {
   expect_equal(assortment_slug("140 Sagtømmer gran"), "140_sagtommer_gran")
   expect_equal(assortment_slug("Ære år Ø"), "aere_ar_o")

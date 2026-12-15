@@ -1,17 +1,5 @@
-# ==============================================================================
-# data-raw/nfi/04_permute_plot_ids.R  (roadmap 8, answer 1, 2026-11-04)
-#
-# Purpose : The synthetic NFI plot IDs (P000001 ... P006348) were numbered in the alphabetical
-#           order of the original plot codes, so their order leaks information about the original
-#           codes. This replaces them by a random permutation (set.seed(20261105)), in
-#           data_processed_github/ and in the taper cache (outputs/app_cache/, rebuilt by the
-#           caller with build_nfi_cache(), or relabelled
-#           here when the cache exists). The seeded plot sample (n_plots, seed) draws from the
-#           sorted plot IDs, so it now picks other plots: the three sampled NFI baseline cases are
-#           regenerated deliberately.
-#           The old -> new plot map is written ONLY to C:/optbuck_private/nfi_plot_id_map.rds.
-# Usage   : Rscript data-raw/nfi/04_permute_plot_ids.R   (run once; refuses to run twice)
-# ==============================================================================
+# Permutes the synthetic NFI plot IDs.
+
 root_dir <- local({
   is_root <- function(d) file.exists(file.path(d, "R", "helpers_paths.R"))
   d <- normalizePath(Sys.getenv("OPTBUCK_ROOT", unset = getwd()), winslash = "/", mustWork = FALSE)

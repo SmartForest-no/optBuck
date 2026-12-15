@@ -1,31 +1,7 @@
-# ==============================================================================
-# R/helpers_parallel.R
-#
-# Purpose : Per-tree parallelism for the backend runners (Performance phase,
-#           2026-10-13). Trees are split into contiguous chunks; each chunk is
-#           bucked by .buck_trees() (R/helpers_bucking_core.R) in a future on
-#           a PSOCK worker (future::multisession: no forking, so the same on
-#           Windows and Linux). Chunk results are combined in chunk order, so
-#           results are identical for any number of workers and any chunking.
-#
-# Options :
-#   optbuck.workers    number of workers; default detectCores() - 1. That
-#                    default assumes one R process on the machine: on a
-#                    multi-user server with several R processes, set it so
-#                    that processes x workers <= cores. The env var
-#                    OPTBUCK_WORKERS does the same when the option is not set.
-#   optbuck.chunk_size trees per chunk; default max(25, ceiling(n / (4 * workers))),
-#                    about four chunks per worker to balance uneven trees.
-#
-# Workers : a chunk ships the bucking core as one environment (.core_env()):
-#           the core helper files sourced into a fresh environment whose
-#           parent is package:stats, so nothing is looked up in a worker's
-#           global environment (or_default() comes from helpers_utils.R). Workers
-#           need no setup and keep no state between chunks.
-# ==============================================================================
+# Per-tree parallelism for the backend runners.
 
 # Number of parallel workers: option optbuck.workers, else the env var
-# OPTBUCK_WORKERS (how audits/run_audits.R gives each audit process its share
+# OPTBUCK_WORKERS (how a test runner gives each process its share
 # of the cores), else detectCores() - 1 (at least 1).
 optbuck_workers <- function() {
   w <- getOption("optbuck.workers")
@@ -64,7 +40,7 @@ optbuck_workers <- function() {
                        "helpers_bucking_core")
 .optbuck_core_cache <- new.env(parent = emptyenv())
 
-# TRUE while the package is loaded from its source folder (pkgload::load_all(): audits, scripts, development).
+# TRUE while the package is loaded from its source folder (pkgload::load_all(): scripts, development).
 .optbuck_dev <- function()
   requireNamespace("pkgload", quietly = TRUE) && isTRUE(tryCatch(pkgload::is_dev_package("optBuck"), error = function(e) FALSE))
 

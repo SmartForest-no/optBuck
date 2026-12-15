@@ -1,14 +1,7 @@
-# app/theme.R
-#
-# Purpose : Visual design tokens and the bslib (Bootstrap 5) theme.
-#           Look: option 3 "Combination" of
-#           docs/design_reference/optbuck_design_directions.html (2026-10-16):
-#           white page and navbar, hairline rules, forest green for actions,
-#           grey-green tables and summary boxes. Component CSS lives in
-#           www/optbuck.css; keep the two in sync.
+# Design tokens and the bslib theme.
+# Component CSS is in www/optbuck.css; keep the two in sync.
 
-
-#' THE green of the app (2026-11-09): one constant. The theme, the CSS (through the variables written by
+#' THE green of the app: one constant. The theme, the CSS (through the variables written by
 #' `optbuck_css_vars()`), the chart and species colours and the PDF report all take it from here. The one
 #' static copy is the icon file www/optbuck-icon.svg (an image, it cannot read R); tests/testthat/test-theme.R
 #' checks that it holds this value.
@@ -35,7 +28,7 @@ optbuck_css_vars <- function()
 
 #' Design tokens shared by the theme, the CSS and the base-R plots.
 OPTBUCK_TOKENS <- list(
-  page_bg     = "#F3F4F3",   # page background behind the cards (2026-10-19)
+  page_bg     = "#F3F4F3",   # page background behind the cards
   surface     = "#FFFFFF",   # cards, sidebar, navbar, dialogs
   border      = "#E6E6E6",   # navbar rule, card borders
   ink         = "#111111",   # primary text, active navbar tab
@@ -57,10 +50,10 @@ OPTBUCK_TOKENS <- list(
   success     = "#2F6B3A"
 )
 
-#' Chart colours (option 3 "Combination", 2026-10-16). Ink and grid follow
+#' Chart colours (option 3 "Combination"). Ink and grid follow
 #' the page's grey-green chrome.
 #'
-#' NOTE (2026-11-09): sawlog is now the green (OPTBUCK_GREEN) and pulpwood and Scenario B / "best possible" are
+#' NOTE: sawlog is now the green (OPTBUCK_GREEN) and pulpwood and Scenario B / "best possible" are
 #' the pine colour (OPTBUCK_PINE); the validation below was made for the earlier colours (sawlog #3F6E58,
 #' pulpwood sand #C09A66) and has not been re-run for the new set.
 #' Requested: sawlog green, pulpwood #C9A97A, waste #B9BFBC. Checked with
@@ -80,7 +73,7 @@ OPTBUCK_TOKENS <- list(
 #' colour: colour is never the only cue.
 OPTBUCK_CHART <- list(
   series1  = OPTBUCK_GREEN,   # single-series bars, Scenario A
-  series2  = OPTBUCK_PINE,   # Scenario B, "best possible" (the pine colour; was a sand #C09A66 until 2026-11-09)
+  series2  = OPTBUCK_PINE,   # Scenario B, "best possible" (the pine colour; was a sand #C09A66 until)
   neutral  = "#6A726E",   # delta bars (sign is carried by position)
   ink      = "#111111",
   ink2     = "#4A4F4C",   # value labels
@@ -97,9 +90,9 @@ OPTBUCK_CHART <- list(
 )
 
 
-#' Species colours in all figures, the app's and the PDF report's (the one place, 2026-11-09): spruce is the
-#' green (#00564b), pine #c0704a. (Before: #3F6E58 and #C9A97A, validated as above in 2026-10-19; the new pair
-#' has not been run through the validator.) The curves have an outline and a legend names each colour.
+#' Species colours in all figures, the app's and the PDF report's (the one place): spruce is the
+#' green (#00564b), pine #c0704a. The new pair
+#' has not been run through the colour validator. The curves have an outline and a legend names each colour.
 OPTBUCK_SPECIES <- c(Spruce = OPTBUCK_GREEN, Pine = OPTBUCK_PINE)
 
 #' Font of the ggplot2 figures: the app's Inter, from the TTFs next to the

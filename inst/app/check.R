@@ -1,12 +1,4 @@
-# app/check.R
-#
-# Purpose : The "5 Apteringsanalyse" / "5 Bucking analysis" tab (roadmap 8, 2026-11-04): how the harvester bucked the
-#           stems of an .hpr file compared with the best possible bucking under the file's own
-#           instruction (R/helpers_check.R, bucking_check()). The file is the first .hpr loaded
-#           under 1 Stem data, or one uploaded here for this tab only. The check runs as a background
-#           job (ExtendedTask, run_check_async() in helpers_jobs.R) with a progress bar; the app
-#           stays responsive (about 40-125 s for 3,000-10,000 stems on 15 workers).
-# Texts   : every text comes from inputs/i18n/translations.csv (ids chk_*).
+# The bucking analysis tab.
 
 check_page <- nav_panel(
   t_("tab_check"), value = "check",

@@ -1,4 +1,4 @@
-# .hpr stems use the harvester's own bark function where the file has a supported one (2026-11-11).
+# .hpr stems use the harvester's own bark function where the file has a supported one.
 test_that("the Swedish Zacco bark function of the file reproduces the recorded under-bark diameters", {
   f <- system.file("extdata", "example.hpr", package = "optBuck"); skip_if(!nzchar(f))
   h <- read_hpr(f); expect_true(isTRUE(h$ok))

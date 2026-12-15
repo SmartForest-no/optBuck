@@ -1,26 +1,11 @@
-# app/app_server.R
-#
-# Purpose : Shiny server function (`server`). Sourced by app.R after setup.R
-#           and the app helpers (helpers_ui.R, helpers_validation.R,
-#           helpers_upload.R, helpers_jobs.R). Styling via CSS classes
-#           (www/optbuck.css) and OPTBUCK_CHART colours (theme.R); no inline colours.
-#           Not named server.R: Shiny/shinytest2 reject ui.R/server.R next to app.R.
-#
-# State   : Scenarios A and B (assortments and prices) live in
-#           scenario_server() (server_scenarios.R, Phase 4d); this file holds
-#           the Simulation tab: tree sources, runs and results.
-#           Internal names: "default" and "scenario" in the backend mean A and B.
-#
-# Text    : every text comes from the translation table in the viewer's
-#           language, lang() (R/helpers_i18n.R): tr() by id, tr_msg() for the
-#           backend's English messages, tr_value() for data values. Outputs
-#           depend on lang(), so a switch re-renders them; nothing else
-#           changes.
+# Server function of the app.
+# Not named ui.R/server.R: Shiny and shinytest2 reject those names next to app.R.
+# "default" and "scenario" in the backend mean scenario A and B.
 
 # ---- server -----------------------------------------------------------------
 server <- function(input, output, session) {
 
-  # ---- language (Phase 1, 2026-10-27) ----------------------------------------
+  # ---- language ----------------------------------------
   # The browser sends input$lang (the navbar switch, remembered per browser;
   # www/optbuck.js). Until it arrives: the page's start language.
   lang <- reactive(i18n_lang(or_default(input$lang, APP_LANG)))
@@ -72,7 +57,7 @@ server <- function(input, output, session) {
   warn_div <- function(w) if (length(w) > 0L)
     div(class = "pm-msg-warn", paste(paste0(L("lbl_warning"), " ", tr_msg(w, lang())), collapse = "\n"))
 
-  # ---- Uploaded tree list (Phase 5; R/helpers_tree_list.R) -----------------
+  # ---- Uploaded tree list (R/helpers_tree_list.R) -----------------
   tl_prepared <- reactiveVal(NULL)   # prepare_tree_list() result + $file
 
   observeEvent(input$tl_upload, {
@@ -120,17 +105,17 @@ server <- function(input, output, session) {
     content  = function(file) tree_list_template(file))
 
 
-  # ---- .hpr stems (hpr Phase B; R/helpers_hpr_stems.R) ---------------------
+  # ---- .hpr stems (hpr; R/helpers_hpr_stems.R) ---------------------
   # The file: one uploaded in this panel, else the file imported into a
   # scenario this session (with its confirmed species map; a new import
-  # takes over again). Several files can be uploaded at once (Phase 2,
-  # 2026-10-28): they are read one after the other in one task and combined;
+  # takes over again). Several files can be uploaded at once:
+  # they are read one after the other in one task and combined;
   # file names stay out of the results. The stems are read once, on a worker,
   # when the source is selected; the species map only re-checks them.
   # The session temp folder must exist for every upload, run and report: before each reactive flush it
   # is recreated if something removed it while the app was running (workers do the same, see ensure_tempdir()).
   session$onFlush(function() ensure_tempdir(), once = FALSE)
-  exportTestValues(session_tempdir = tempdir())     # test mode only: audit 42 deletes it
+  exportTestValues(session_tempdir = tempdir())     # test mode only: a test deletes it
   hs_own <- reactiveVal(NULL)       # list(name, path) uploaded here (vectors, in upload order)
   hs_uploads <- character(0)        # Shiny's upload folders of this panel
   session$onSessionEnded(function() unlink(hs_uploads, recursive = TRUE))
@@ -146,7 +131,7 @@ server <- function(input, output, session) {
     f <- system.file("extdata", "example.hpr", package = "optBuck"); req(nzchar(f))
     hs_own(list(name = basename(f), path = f))
   })
-  # Independent of the scenarios (restructure R1.4): importing assortments
+  # Independent of the scenarios: importing assortments
   # never changes, reloads or clears the stems, and loading stems never
   # changes a scenario.
   hs_file <- reactive({
@@ -265,7 +250,7 @@ server <- function(input, output, session) {
   })
 
 
-  # Stems are ready (R4 D1): the built-in source with its current selection
+  # Stems are ready: the built-in source with its current selection
   # always is; a tree list or .hpr stems once loaded and usable. Simulation and
   # Price tuning show one message instead when they are not.
   stems_ready <- reactive({
@@ -278,8 +263,8 @@ server <- function(input, output, session) {
   outputOptions(output, "stems_ready", suspendWhenHidden = FALSE)
 
   # ---- Stem data tab: summary per species and "use the assortments of this file" ----
-  # (restructure R1.2, R1.5). NFI trees are built at run time: no summary.
-  # Built-in source (R4 D2): "Use this selection" builds the tree list of the
+  # NFI trees are built at run time: no summary.
+  # Built-in source: "Use this selection" builds the tree list of the
   # current settings (select_nfi_trees(), no bucking); any later change of a
   # setting clears it again.
   nfi_used <- reactiveVal(NULL)               # list(params, trees)
@@ -315,7 +300,7 @@ server <- function(input, output, session) {
     d <- stem_data()
     stem_species_summary(d$trees$species_group, d$trees$dbh_cm, d$trees$height_m, d$excluded)
   })
-  # DBH and height per species (moved here from Simulation > Trees).
+  # DBH and height per species.
   output$fig_stem_dists <- renderPlot(res = 96, {
     d <- stem_data()$trees
     optbuck_distribution_figure(d$dbh_cm, d$height_m, d$species_group,
@@ -324,7 +309,7 @@ server <- function(input, output, session) {
   })
   output$stem_summary <- renderUI({   # uiOutput: an empty result really clears the table
     d <- tryCatch(stem_summary_df(), error = function(e) NULL)   # nothing to show: clear the table
-    if (is.null(d) || nrow(d) == 0L) return(div(class = "note-muted", L("stems_empty_hint")))   # 0.3.1: a hint, not an empty panel
+    if (is.null(d) || nrow(d) == 0L) return(div(class = "note-muted", L("stems_empty_hint")))   # a hint, not an empty panel
     l <- lang()
     d$species <- vapply(d$species, function(x) L(paste0("sp_", x)), "")
     names(d) <- c(L("col_species"), L("col_stems"), L("col_mean_dbh"), L("col_mean_height"), L("col_excluded"))
@@ -397,7 +382,7 @@ server <- function(input, output, session) {
                           list(stems = st, species_map = hs_map(), species_by_name = sbn,
                                sources = data.frame(path = fl$path, name = fl$name, stringsAsFactors = FALSE))
                         }, error = function(e) NULL))
-  # The stem source as the Simulation tab reads it (R4 D7): what a job is prepared from, and
+  # The stem source as the Simulation tab reads it: what a job is prepared from, and
   # an identity that changes when the stems do (Price tuning clears its results then).
   stem_spec <- function() {
     src <- if (input$tree_source %in% c("list", "hpr")) input$tree_source else "nfi"
@@ -479,8 +464,8 @@ server <- function(input, output, session) {
     }
     run_rejected(FALSE)
 
-    # A with the default assortments and prices runs exactly as before
-    # Phase 4c (the default price file and products).
+    # A with the default assortments and prices is a plain run
+    # (the default price file and products).
     files <- character(0); path <- "default_2021"; pd <- NULL; lc <- NULL
     if (!(identical(d, APP_DEFS) && identical(a, APP_PM_DEFAULT))) {
       path <- write_price_file(pm_prices(a)); files <- path
@@ -503,7 +488,7 @@ server <- function(input, output, session) {
                       what = switch(src, nfi = "Loading NFI data and taper profiles",
                                     hpr = "Preparing stem profiles", "Taper profiles")))
     # Each scenario's assortments at run time: per-assortment B - A only for
-    # assortments both have (2026-10-22).
+    # assortments both have.
     run_task$invoke(spec, list(price_matrix = a, price_matrix_b = if (compare) b$pm,
                                keys = list(A = assortment_table_keys(d),
                                            B = if (compare) assortment_table_keys(b$defs)),
@@ -515,7 +500,7 @@ server <- function(input, output, session) {
     if (run_rejected()) return(NULL)
     run_task$result()
   })
-  # Scenarios are called A and B (names were removed in R4).
+  # Scenarios are called A and B (names were removed in).
   nm <- function(side) side
   nm_diff <- function() paste(nm("B"), "−", nm("A"))
   has_result <- reactive(input$run_btn > 0L && !task_busy() && !is.null(result()))
@@ -579,7 +564,7 @@ server <- function(input, output, session) {
   # "spruce_sawlog" -> "Spruce sawlog"; assortment classes ("sawlog") -> "Sawlog".
   # From the assortment's own name where a scenario has it ("Spruce 140 Sagtømmer gran
   # Sagtømmer", file names as written; only the base names start in lower case, "Spruce
-  # sawlog"), else from the key (2026-10-22: keys drop ø, å and capitals).
+  # sawlog"), else from the key (keys drop ø, å and capitals).
   # In Norsk the species and the base names (Sawlog, Pulpwood, Waste) are
   # translated ("Gran sagtømmer"); other names are the user's own.
   asm_label  <- function(k) {
@@ -603,7 +588,7 @@ server <- function(input, output, session) {
     PriceDiameterClass_cm_used = "col_price_class_used_cm",
     PriceNOKperM3 = "col_price_nok_m3", price_volume_m3 = "col_price_volume_m3",
     commercial_volume_m3 = "col_commercial_volume_m3", value_nok = "col_value_nok")
-  # .hpr stems (hpr Phase B): no plots, so no Plot column or Plots figure;
+  # .hpr stems: no plots, so no Plot column or Plots figure;
   # stems instead of trees, measured length instead of tree height.
   is_hpr <- reactive(has_result() && identical(result()$tree_source, "hpr"))
   drop_plot <- function(df) if (isTRUE(is_hpr())) df[, setdiff(names(df), L("col_plot")), drop = FALSE] else df
@@ -628,17 +613,17 @@ server <- function(input, output, session) {
 
   # ---- Summary ----------------------------------------------------------------
   # The notes of the run (stored when it started): stems whose grades are not used. The grade
-  # mismatch warnings (0.3.1) are shown in tab 2 only.
+  # mismatch warnings are shown in tab 2 only.
   grade_warn_ui <- function(r) {
     l <- lang()
     if (is.null(r$grade_note)) return(NULL)
-    # R5: stems whose grades are not used (above the sentence)
+    # stems whose grades are not used (above the sentence)
     notes <- unlist(lapply(c("A", "B"), function(s) grade_unused_text(r$grade_note[[s]], s, l)))
     tagList(
       if (length(notes)) div(class = "pm-msg-warn", paste(notes, collapse = "
 ")))
   }
-  # A and B identical: only A runs (2026-11-11).
+  # A and B identical: only A runs.
   output$same_ab_note <- renderUI(if (!sc$differ()) p(class = "note-muted", L("same_ab")))
   output$summary_cards <- renderUI({
     if (input$run_btn == 0L) return(div(class = "note-muted", L("no_run_yet")))
@@ -662,7 +647,7 @@ server <- function(input, output, session) {
         ro_field(L("lbl_total_value"), value(r)),
         ro_field(L("lbl_nok_per_m3"), nok(r)),
         ro_field(L("lbl_price_volume"), pvol(r)))))
-    # A comparison (R4 D4): one sentence, the A / B table, the run info as
+    # A comparison: one sentence, the A / B table, the run info as
     # small tiles and the value by assortment type.
     cmp <- summary_comparison(r, result_b())
     dv <- cmp$diff[cmp$id == "value"]; pv <- cmp$pct[cmp$id == "value"]
@@ -680,7 +665,7 @@ server <- function(input, output, session) {
         ro_field(L(unit_id("lbl_trees_with_logs_ab")),
                  sprintf("%s / %s", fmt_int(r$n_trees_with_logs), fmt_int(result_b()$n_trees_with_logs))),
         # Trees whose cutting pattern changed (compare_cutting_patterns());
-        # a short one-line label, the total is the Trees card (2026-10-23).
+        # a short one-line label, the total is the Trees card.
         ro_field(L(if (isTRUE(is_hpr())) "lbl_changed_stems" else "lbl_changed_patterns"),
                  fmt_int(sum(cmp_trees()$changed)))),
       plotOutput("bar_value_by_type", height = "auto"))
@@ -713,7 +698,7 @@ server <- function(input, output, session) {
   })
 
 
-  # ---- Products (results restructure, 2026-10-23) --------------------------------
+  # ---- Products (results) --------------------------------
   # One row per assortment (assortment_summary(), R/helpers_result_tables.R).
   # A single run: logs, price volume, value, NOK/m3 contribution and volume
   # share. After a comparison the table shows value and contribution as A,
@@ -830,7 +815,7 @@ server <- function(input, output, session) {
   })
 
 
-  # ---- Trees (replaces Per m3, 2026-10-23) ---------------------------------------
+  # ---- Trees (replaces Per m3) ---------------------------------------
   # Figures (DBH classes, heights), the trees table (all trees, server-side
   # pages, sortable; after a comparison value A, B and change) and the
   # cutting pattern of the tree clicked in it.
@@ -958,7 +943,6 @@ server <- function(input, output, session) {
   })
 
 
-
   # ---- Logs (renamed from Selected logs) ------------------------------------------------------------
   # A short preview (Scenario A's first logs); all logs are a CSV download,
   # with both scenarios and a Scenario column after a comparison.
@@ -1001,7 +985,7 @@ server <- function(input, output, session) {
                       selected = if (!is.null(cur) && cur %in% keys) cur else keys[1L])
   })
   # The views of the selected assortment: the scenarios that have it, and
-  # B − A only when both have it (2026-10-22).
+  # B − A only when both have it.
   tally_views <- reactive({
     if (!compared()) return("A")
     k <- or_default(input$tally_key, ""); sk <- result()$keys

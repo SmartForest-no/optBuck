@@ -1,9 +1,4 @@
-# ==============================================================================
-# R/api.R  (roadmap 8, step 8, 2026-11-05)
-#
-# The exported functions of optBuck, with their documentation (roxygen2) and examples on the synthetic
-# fixtures. The files of the package otherwise use plain comments, so only this file makes man pages.
-# ==============================================================================
+# The exported functions of optBuck, with their documentation and examples.
 
 #' optBuck: bucking simulator and bucking analysis for harvester files
 #'

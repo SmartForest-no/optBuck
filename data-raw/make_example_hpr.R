@@ -1,34 +1,4 @@
-# ==============================================================================
-# data-raw/make_example_hpr.R
-#
-# Purpose : Build inst/extdata/example.hpr, the example file of the package: a fully synthetic
-#           StanForD 2010 harvester production file. Nothing in it comes from a real file: every stem,
-#           grade section, product, price, demand matrix, log and header value is made by this script
-#           from the distributions and formulas below. No real names, places or coordinates.
-#
-# Usage   : Rscript data-raw/make_example_hpr.R [output file]       (default inst/extdata/example.hpr)
-#           The seed is fixed: the same script, R and taperNOR give the same bytes (audit 41).
-#           Needs only base R and taperNOR; it does not use optBuck's own code, so a change in
-#           optBuck does not change the file.
-#
-# Contents
-#   Species groups : 1 Gran (spruce), 2 Furu (pine), 3 Lauv (broadleaf, not bucked by optBuck).
-#   Bark           : Swedish Zacco, double bark (mm) = A + B x diameter over bark (mm). Published example
-#                    coefficients (spruce 3.18 + 0.042 d; pine, transition ("mellan") bark, 4.17 + 0.0344 d)
-#                    from http://slojd-data.se/virke/fakta/bark.htm, which cites Virkesmatningsradet,
-#                    VMR 1-99 bilaga 1. The broadleaf group deducts nothing ("None").
-#   Stems          : DBH log-normal per species; height from a Naslund curve plus noise; stem profile from
-#                    taperNOR (over bark) with a small stem-level and point noise, never increasing; stump
-#                    height normal around 15 cm; measured up to about 60 mm; a few broken tops.
-#   Stem grades    : 1 normal, 2 lower quality (some butts and tops), 3 energy only (some rotten butts).
-#   Prices         : price(NOK/m3) = base + diameter step x min(class rank, cap) + length step x length rank
-#                    (ranks from 0), see PRODUCTS below.
-#   Demand         : (sawlogs) per diameter class a bell over the length classes whose peak moves to longer
-#                    logs with the diameter, whole percent adding to 100; volume based, distribution on.
-#   Recorded logs  : a simulated operator. Dynamic programming on a 10 cm grid with the price list
-#                    disturbed cell by cell (log-normal), some logs chosen at random (manual cuts), some
-#                    butts cut off by hand (defects), and a few centimetres of over-length.
-# ==============================================================================
+# Builds inst/extdata/example.hpr, a fully synthetic StanForD 2010 file.
 
 SEED <- 20300101L
 

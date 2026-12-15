@@ -1,29 +1,4 @@
-# ==============================================================================
-# R/helpers_hpr_export.R
-#
-# Purpose : Export a simulated run of .hpr stems as a StanForD 2010 .hpr file,
-#           one file per scenario (roadmap Phase 5a, 2026-10-28).
-#
-# What is written (decided 2026-10-28):
-#   - Everything before the first stem (header, Machine, ObjectDefinition,
-#     SpeciesGroupDefinitions, ...) is copied from the first source file,
-#     except the coordinates, and except the classified ProductDefinitions,
-#     which are the scenario's own (hpr_export_products()).
-#   - Each stem that was bucked is copied from its source file unchanged
-#     (StemGrade, DBH, StemDiameters, ...), minus StemCoordinates, with its
-#     recorded Log elements replaced by the simulated logs.
-#   - Stems the run dropped or cleaned out are left out. Keys stay as written.
-#   - Streamed: the source is read in chunks of complete stem records (as
-#     read_hpr_stems() does), so memory stays low on large files.
-#   - Coordinates never reach the output: the writer removes them from
-#     everything it copies. It does not scan the written file (since 0.3.3);
-#     .hpr_export_has_coordinates() is run by the .pin writer and by audits 31
-#     and 32.
-#   Product definitions keep the metadata (buyer, organisation, ...) of the
-#   original product with the same ProductKey (the assortment's hidden
-#   HprProductKey); other products get new keys above the existing ones.
-# ==============================================================================
-
+# Export of a simulated run of .hpr stems as a StanForD 2010 .hpr file.
 
 # Elements removed from everything copied from a source file.
 HPR_EXPORT_COORD_TAGS <- c("StemCoordinates", "DefaultCoordinate",
@@ -87,10 +62,10 @@ HPR_EXPORT_META_BEFORE <- c("ProductInfo", "ProductVersion", "ProductBuyer", "Pr
 
 # ---- product definitions ----------------------------------------------------------------
 
-# The LengthDistributionDefinition of an assortment (Phase 7a): its stored
+# The LengthDistributionDefinition of an assortment: its stored
 # DistributionAllowed, DistributionCategory, MAXDeviation and
 # DistributionWithinProduct, in the element order of the source files; NULL
-# when none is stored (then nothing is written, as before).
+# when none is stored (then nothing is written).
 .hpr_export_length_distribution <- function(d, has_matrix = TRUE) {
   g <- function(n) if (n %in% names(d)) d[[n]][1L] else NA
   al <- g("DistributionAllowed"); ct <- g("DistributionCategory")
@@ -107,7 +82,7 @@ HPR_EXPORT_META_BEFORE <- c("ProductInfo", "ProductVersion", "ProductBuyer", "Pr
          "</LengthDistributionDefinition>")
 }
 
-# ---- what an imported product keeps (R4 D6) ---------------------------------------------
+# ---- what an imported product keeps ---------------------------------------------
 
 # ASCII text for an ID: Norwegian letters transliterated (ae, o, aa), every
 # other character outside [A-Za-z0-9_-] a "_" (runs squeezed, ends trimmed).
@@ -188,7 +163,7 @@ source_xml_part <- function(src, tag) {
   Encoding(v) <- "UTF-8"; v
 }
 
-# TRUE for a valid xs:dateTime ("2026-11-03T10:15:00", optional fraction and zone).
+# TRUE for a valid xs:dateTime ("2001-01-01T10:15:00", optional fraction and zone).
 .valid_datetime <- function(x) {
   x <- as.character(x)
   !is.na(x) & grepl("^-?[0-9]{4,}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?$", trimws(x))
@@ -210,7 +185,7 @@ source_xml_part <- function(src, tag) {
   txt
 }
 
-# Neutral values for what a product created in optBuck has no source for (R4 D6).
+# Neutral values for what a product created in optBuck has no source for.
 EXPORT_NEUTRAL_MID <- paste0("<ManualFreeBuck>false</ManualFreeBuck><TopLogFreeBuck>false</TopLogFreeBuck>",
                              "<ProductCondition>Buck always</ProductCondition>")
 EXPORT_NEUTRAL_LIMIT <- paste0('<LimitationDefinition modificationRestricted="false"><LimitationCategory>',
@@ -245,7 +220,7 @@ EXPORT_MAX_TOP_NONE_MM <- 2000     # DiameterClassMAX is required: no max top di
 # @param groups data.frame(key, species): the header's species groups.
 # @param used_keys All ProductKeys of the source file (numeric-looking ones
 #   set the start of the new keys).
-# @param style  "hpr" (default) or "pin" (Phase 5b): a .pin ProductDefinition
+# @param style  "hpr" (default) or "pin": a .pin ProductDefinition
 #   has the ProductUserID first and a SpeciesGroupUserID last, no ProductKey
 #   and no SpeciesGroupKey.
 # @param now    The export time (ModificationDate of edited and new products).
@@ -373,7 +348,7 @@ hpr_export_products <- function(defs, pm, orig, groups, used_keys = names(orig),
              '<Distribution>%s</Distribution><Limitation>%s</Limitation><BuckingCriteria>%s</BuckingCriteria>',
              '</ProductMatrixItem>'),
       int(pmax(1, cells$dc)), int(lim[cells$li]), ifelse(is.na(pr), "0", int(pr)),
-      ifelse(is.na(dist), "0", int(dist)),     # stored target distribution (Phase 7a), 0 when none
+      ifelse(is.na(dist), "0", int(dist)),     # stored target distribution, 0 when none
       int(lm_v), .xesc(cr_v))
     gk <- groups$key[groups$species == as.character(d$Species)]
     grades <- if (nzchar(part("grades"))) part("grades") else {
@@ -417,7 +392,7 @@ hpr_export_products <- function(defs, pm, orig, groups, used_keys = names(orig),
       "</VolumeLengthCategory><VolumeUnderBark>true</VolumeUnderBark></PriceDefinition>",
       if (nzchar(part("mid"))) part("mid") else EXPORT_NEUTRAL_MID,
       grades,
-      # LengthDistributionDefinition (Phase 7a): the stored fields, else a neutral one (the element is required).
+      # LengthDistributionDefinition: the stored fields, else a neutral one (the element is required).
       or_default(.hpr_export_length_distribution(d, has_demand), EXPORT_NEUTRAL_LENGTH_DIST),
       if (nzchar(part("limit"))) part("limit") else EXPORT_NEUTRAL_LIMIT,
       '<ProductMatrixes modificationRestrictedPrice="false" modificationRestrictedDistribution="false" ',

@@ -12,10 +12,9 @@ summary statistics, nothing alike).
 Rscript data-raw/make_example_hpr.R       # inst/extdata/example.hpr (the user-facing example)
 Rscript data-raw/make_test_fixtures.R     # all of inst/extdata/inputs/test_fixtures/ (one section per file)
 Rscript data-raw/make_demo_files.R        # inst/extdata/demo/, from the default products and prices
-Rscript data-raw/readme_screenshots.R     # man/figures/, from the example file (needs Chrome)
 ```
 
-Audit 41 rebuilds the example and the fixtures and compares them byte for byte. Change a file only through its
+Rebuilding the example and the fixtures must give the same bytes. Change a file only through its
 script. `.gitattributes` keeps the line endings.
 
 ## NFI tables (`nfi/`)

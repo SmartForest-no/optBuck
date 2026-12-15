@@ -1,32 +1,4 @@
-# ==============================================================================
-# data-raw/nfi/01_extract.R  (formerly 00_prepare_nfi_2024_data.R of the prototype)
-#
-# Purpose : Read NFI (National Forest Inventory) tree and plot data from the
-#           Oracle database for the 2024 period (full 2020-2024 cycle), clean
-#           and filter the data, and export it for use in optBuck.
-#
-# Requires: Oracle access (ROracle; a keyring entry, set your own service and user
-#           name in place of ORACLE_SERVICE / ORACLE_USER and never commit them).
-# Usage   : Rscript data-raw/nfi/01_extract.R   (from the repository root)
-#
-#           NORGE_TRE_2024_V and NORGE_FLA_2024_V cover the full 2020-2024
-#           cycle.  All seasons in those tables are kept – no sesong filter.
-#
-#           Height source: beregnet_hoyde from SKOG.NORGE_TRE_2024_V.
-#           No join to SKOG.LSKOV_TRE_BEREGNET is performed.
-#           Original Norwegian NFI variable names are preserved.
-#
-# Species : Spruce and pine only (initial scope).
-#
-# Outputs :
-#   data_processed/nfi_trees_2024_spruce_pine.parquet / .rds
-#   data_processed/nfi_plots_2024.parquet              / .rds
-#   data_processed/nfi_tree_plot_2024_spruce_pine.parquet / .rds
-#   data_processed/nfi_tree_plot_2024_spruce_pine_stratum_ready.parquet / .rds
-#   logs/nfi_2024_data_summary.txt
-#
-# ==============================================================================
-
+# Extracts NFI tree and plot data from the database for optBuck.
 
 # ---- setup ----
 

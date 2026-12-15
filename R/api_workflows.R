@@ -1,13 +1,4 @@
-# ==============================================================================
-# R/api_workflows.R  (2026-12-03)
-#
-# Exported functions for the workflows that needed internal functions before:
-# bucking instructions (read, default, write), tree lists, inventory (NFI) trees, the
-# comparison of two sets of bucking instructions on the same stems and price tuning. They only
-# arrange the arguments: reading, bucking, comparing and tuning are the
-# functions the app uses (scenario_import(), prepare_tree_list(), the job
-# pipeline of R/run_bucking.R, compare_cutting_patterns(), tuning_run()).
-# ==============================================================================
+# Exported workflow functions: instructions, tree lists, inventory trees, comparing two sets of instructions, price tuning.
 
 # ---- bucking instructions -------------------------------------------------------------------
 

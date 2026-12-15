@@ -1,30 +1,23 @@
-# app/setup.R
-#
-# Purpose : App-wide data and constants: plot metadata, product/price
-#           default assortments and prices, HKL/bonitet/county choice
-#           mappings, fixed sampling settings and the release version
-#           (internal). Styling is in theme.R and
-#           www/optbuck.css.
-#           Sourced by app.R after ROOT is resolved and the backend is loaded.
+# App-wide data and constants.
 
 # ---- load plot metadata for stratum availability preview --------------------
 plots_all <- as.data.frame(arrow::read_parquet(
   extdata_path("nfi", "nfi_plots_github.parquet", root_dir = ROOT)))
 
 # ---- default assortments and prices -------------------------------------------
-# The base products as the assortment table (Phase 4c; R/helpers_products.R)
+# The base products as the assortment table (R/helpers_products.R)
 # and the default prices in optBuck's minimal long form. Both scenarios start
 # from these; "Reset to defaults" and "Reset to default prices" restore them.
 APP_PRODUCTS   <- load_products(ROOT)
 APP_PM_DEFAULT <- pm_minimal(load_price_matrix_long(ROOT))
 APP_DEFS       <- defs_from_products(APP_PRODUCTS)
 
-# ---- NFI plots (Phase 4d) -------------------------------------------------------
+# ---- NFI plots -------------------------------------------------------
 # NFI runs use every plot of the selected stratum (no sampling). The test-only
-# OPTBUCK_N_PLOTS samples that many plots instead (seed 42; audit 17 runs with 5).
+# OPTBUCK_N_PLOTS samples that many plots instead (seed 42; runs with 5).
 APP_N_PLOTS <- suppressWarnings(as.integer(Sys.getenv("OPTBUCK_N_PLOTS")))   # NA = all plots
 APP_SEED    <- 42L
-# Test-only: the number of tuning iterations of the Price tuning tab (audit 17).
+# Test-only: the number of tuning iterations of the Price tuning tab.
 if (nzchar(Sys.getenv("OPTBUCK_TUNE_MAX_ITER")))
   options(optbuck.tune_max_iter = as.integer(Sys.getenv("OPTBUCK_TUNE_MAX_ITER")))
 
@@ -97,7 +90,7 @@ species_group_choices <- function(lang)
 hpr_species_choices <- function(lang)
   stats::setNames(c("spruce", "pine", "none"), tr(c("sp_spruce", "sp_pine", "sp_not_used"), lang = lang))
 
-# ---- language (Phase 1, 2026-10-27; R/helpers_i18n.R) -------------------------
+# ---- language (R/helpers_i18n.R) -------------------------
 # The language the page starts in: Norsk, or the test-only OPTBUCK_LANG. The
 # browser then applies the viewer's own choice (www/optbuck.js).
 APP_LANG <- i18n_lang(Sys.getenv("OPTBUCK_LANG", ""))

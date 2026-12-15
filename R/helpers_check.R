@@ -1,23 +1,4 @@
-# ==============================================================================
-# R/helpers_check.R  (roadmap 8, step 4, 2026-11-04)
-#
-# Purpose : The bucking check (tab 5): how a harvester bucked the stems of an .hpr file
-#           compared with the best possible bucking under the file's own instruction
-#           (products, prices, permitted grades). One engine: the optimum comes from the
-#           shared bucking core (prepare_hpr_stems_job() / buck_job()); the recorded logs
-#           are valued with exactly the same price volume, price class and price lookup
-#           (value_recorded_logs()), so the two differ only by the cutting pattern.
-#
-# Rules   : * Instruction = the file's own: hpr_to_scenario() of the file, grades on
-#             (use_grades), no forced cut at grade changes, recorded waste logs are defect
-#             zones where only waste may be cut (reject_zones; the old optBuck's grade -1).
-#           * Waste = the file's unclassified product (found by definition, not by number).
-#           * Recorded logs are valued even when outside the product's limits (counted).
-#           * Manual cut = CuttingReason other than "Automatic" and "Spinning".
-#           * Bucking yield index (apteringsgrad) = sum recorded value / sum best possible
-#             value over the checked stems.
-# Backend text is English (the app translates messages, tr_msg()).
-# ==============================================================================
+# The bucking check: the recorded bucking of an .hpr file against the best possible bucking under the file's own instruction.
 
 # A stem whose recorded logs (waste included) cover less than this share of its measured length is
 # left out of the check (incomplete data, e.g. one 3 dm waste piece on 6 m of profile).
@@ -36,7 +17,7 @@ CHECK_MIN_COVER <- 0.5
 # @param prodmap data.frame(HprProductKey, Species, key) mapping a file product + species to the
 #   assortment key of the job's products.
 # @param rec_prices NULL, or hpr_rec_prices(): the file's own price grid by length class (cm) and diameter row
-#   (decided 2026-11-04: a recorded log in a "manual only" cell or in a length class the import drops is valued
+#   (a recorded log in a "manual only" cell or in a length class the import drops is valued
 #   with the file's price; the optimiser still cannot choose such cells). NULL: the job's price lookup.
 # @return data.frame, one row per log of `logs` (same order): ProductKey (assortment key, NA for
 #   waste or unknown), is_waste, unknown_product, StartPos, StopPos, LogLength, price_volume_m3,
@@ -125,7 +106,7 @@ value_recorded_logs <- function(job, logs, prodmap, hpr_products = NULL, rec_pri
   out
 }
 
-# The file's own price grid for valuing recorded logs (decided 2026-11-04): every priced cell of the product,
+# The file's own price grid for valuing recorded logs: every priced cell of the product,
 # also cells marked "Only logs bucked manually allowed" and file length classes the import drops (no whole-dm
 # length inside the class), by the file's length class lower limit (cm) and whole-cm diameter row (the import's
 # row rule). Forbidden cells and positions outside the matrix have no price. The optimiser never gets the extra cells.
@@ -266,7 +247,7 @@ CHECK_DEVIATIONS <- c("product", "length limit", "diameter limit", "grade", "but
 .share <- function(a, b) if (is.finite(b) && b > 0) a / b else NA_real_
 
 # A product counts as "used" in the bucking check when it has at least this share of the recorded
-# (non-waste) logs of a species (0.3.1; was: at least one log).
+# (non-waste) logs of a species.
 CHECK_USED_MIN_SHARE <- 0.01
 
 # The ProductKeys the harvester used in a file: for each species, the products with at least
@@ -292,7 +273,7 @@ check_used_products <- function(logs, species_map,
 # @param path        .hpr (or .hpr.gz / .zip with an .hpr).
 # @param species_map Named character (species group key -> "spruce"/"pine"/"none"); default: guessed.
 # @param filename    Name for messages.
-# @param reject_zones TRUE: recorded waste logs are defect zones (the decision of 2026-11-04).
+# @param reject_zones TRUE: recorded waste logs are defect zones.
 # @param used_only  TRUE (default; the tab has no box): the best possible bucking may use only the products
 #   the harvester used (check_used_products(): at least 1 % of a species' recorded logs); FALSE: every product of the file's instruction.
 # @param manual_ok  TRUE (default): the best possible bucking may also use cells marked "Only logs bucked
@@ -306,7 +287,7 @@ check_used_products <- function(logs, species_map,
 bucking_check <- function(path, species_map = NULL, filename = basename(path), reject_zones = TRUE,
                           used_only = TRUE, manual_ok = TRUE, progress = NULL, root = get_root_dir(),
                           stage = "all", prep = NULL, b = NULL) {
-  # Any failure comes back as ok = FALSE with a message, never as a bare R error (2026-11-12).
+  # Any failure comes back as ok = FALSE with a message, never as a bare R error.
   tryCatch(
     .bucking_check_run(path, species_map, filename, reject_zones, used_only, manual_ok, progress, root, stage, prep, b),
     error = function(e) list(ok = FALSE, errors = sprintf("%s could not be checked: %s", filename, conditionMessage(e)),
@@ -420,7 +401,7 @@ bucking_check <- function(path, species_map = NULL, filename = basename(path), r
   rec_prices <- hpr_rec_prices(h, defs)
   vr <- value_recorded_logs(job_rec, lgj, prodmap, hpr_products = h$products, rec_prices = rec_prices)
   rec <- cbind(lgj, vr)
-  # The recorded logs are also candidates of the best possible bucking (2026-12-11). Test switch:
+  # The recorded logs are also candidates of the best possible bucking. Test switch:
   # options(optbuck.check_recorded_candidates = FALSE) gives the grid candidates only.
   if (isTRUE(getOption("optbuck.check_recorded_candidates", TRUE)))
     job$pvs <- add_recorded_candidates(job$pvs, rec, job_rec$prep$runs[[1L]]$own_plan, prodmap, ptype, rec_prices$cap,
@@ -459,13 +440,13 @@ bucking_check <- function(path, species_map = NULL, filename = basename(path), r
   stems$possible_broken_top <- !is.na(mst) & last_ub >= mst
   n_broken <- sum(stems$possible_broken_top)
   broken <- list(n = n_broken, n_stems = nrow(stems), share = .share(n_broken, nrow(stems)),
-                 excluded = FALSE)   # never excluded on this rule, only flagged (decided 2026-11-04)
+                 excluded = FALSE)   # never excluded on this rule, only flagged
   stems$reason <- NA_character_
   stems$reason[stems$n_logs_rec == 0L] <- "no recorded logs"
   stems$reason[is.na(stems$reason) & stems$logged_cm < CHECK_MIN_COVER * stems$measured_cm] <- "recorded logs cover less than half of the measured stem"
   stems$reason[is.na(stems$reason) & stems$log_above_profile] <- "a recorded log ends above the measured profile"
   # Stems whose recorded value is understated by logs that cannot be priced are left out of the yield index
-  # (0.3.8): see check_unpriced_stems().
+  # (see check_unpriced_stems()).
   unpriced <- check_unpriced_stems(rec)
   stems$reason[is.na(stems$reason) & stems$StemKey %in% unpriced] <- CHECK_UNPRICED_REASON
   oks <- setNames(tsum$optimizer_status, as.character(tsum$treid))
@@ -544,12 +525,12 @@ bucking_check <- function(path, species_map = NULL, filename = basename(path), r
 
 CHECK_UNPRICED_REASON <- "recorded logs without a price (product not imported or no price for the log's class)"
 
-# Stems left out of the yield index because of recorded commercial logs that have no price (2026-11-23):
+# Stems left out of the yield index because of recorded commercial logs that have no price:
 # (a) a stem with a log in a product that was not imported (no priced cells; the product is not in the
 # scenario, so the log cannot be valued), and (b) a stem whose recorded value is 0 although it has an unpriced
 # commercial log (every priced log missing, e.g. one pulpwood log of 44 dm where the product ends at 43 dm):
 # its yield index would be 0 %. A stem that has some value and an unpriced log in an imported product stays,
-# valued with that log at 0 and counted in the control table (the rule of 2026-11-04).
+# valued with that log at 0 and counted in the control table.
 # @param rec recorded logs with stem_key, waste, unknown_product, PriceNOKperM3, value_nok.
 # @return stem keys.
 check_unpriced_stems <- function(rec) {
@@ -714,13 +695,13 @@ hpr_no_grades <- function(st, ck, min_share = 0.05) {
   mean(ck$use %in% unique(st$gidx)) < min_share
 }
 
-# The products a scenario takes over from an .hpr that is loaded in tab 1 (0.3.2): the file's default
+# The products a scenario takes over from an .hpr that is loaded in tab 1: the file's default
 # selection (hpr_product_table()$default: mapped species, priced cells) limited to the products the
 # harvester used, i.e. at least 1 % of a species' recorded non-waste logs (check_used_products()).
 # A file without readable logs (or with no used product) keeps the default selection.
 #
 # @param path,filename The file.  @param hpr read_hpr() result.  @param species_map Group key -> species.
-# @return list(keep (ProductKeys), used (TRUE when the logs decided)).
+# @return list(keep (ProductKeys), used (TRUE when the logs)).
 hpr_default_keep <- function(path, filename, hpr, species_map) {
   tab <- hpr_product_table(hpr, species_map)
   base <- as.character(tab$key[tab$default])

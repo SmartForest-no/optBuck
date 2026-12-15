@@ -1,16 +1,4 @@
-# ==============================================================================
-# R/helpers_paths.R
-#
-# Purpose : Path helpers of the optBuck package (roadmap 8, step 8, 2026-11-05).
-#           "root" is the package root: the installed package folder, or in development
-#           (pkgload::load_all(), scripts, audits) the repository root with inst/. Data files
-#           live in inst/extdata/ (inputs/, nfi/, demo/) and the app in inst/app/; after
-#           installation they are in extdata/ and app/ of the package folder.
-#
-# Usage   : root <- get_root_dir()
-#           pd_path <- path_input("ProductData_spruce_pine_default.csv")
-#           out_dir <- path_output("selected_stratum_bucking")   # development only (outputs/)
-# ==============================================================================
+# Paths to the package root, the data files and the app.
 
 # The folder of the installed package, or the source folder under pkgload::load_all().
 pkg_root <- function() {
@@ -86,7 +74,7 @@ user_dir <- function(which = c("cache", "data")) {
   d
 }
 
-# A path under the repository's outputs/ folder (audits and scripts only; the folder exists in development).
+# A path under the repository's outputs/ folder (scripts only; the folder exists in development).
 path_output <- function(..., root_dir = get_root_dir()) file.path(root_dir, "outputs", ...)
 
 # Ensure a directory exists, creating it (recursively) if needed.

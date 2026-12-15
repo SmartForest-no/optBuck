@@ -1,10 +1,4 @@
-# app/helpers_validation.R
-#
-# Purpose : Pure helpers that turn sidebar inputs into backend params and
-#           stratum counts. No reactivity; testable without a browser
-#           (see audits/audit_17_app_smoke.R).
-#           HKL_MAP comes from setup.R.
-
+# Helpers that turn sidebar inputs into backend parameters and stratum counts.
 
 #' County selection -> fylnr filter. "__all__" (or NULL) means no filter.
 selected_fylnr <- function(fylnr_sel) {
@@ -25,7 +19,7 @@ selected_hoh <- function(hoh_range, full = HOH_RANGE) {
 
 #' Map sidebar inputs to the params list for run_sampled_plot_bucking().
 #'
-#' NFI runs use all plots of the stratum (Phase 4d): APP_N_PLOTS is NA,
+#' NFI runs use all plots of the stratum: APP_N_PLOTS is NA,
 #' unless the test-only OPTBUCK_N_PLOTS sets a number of plots to sample with
 #' APP_SEED (42); setup.R.
 #'
@@ -42,7 +36,7 @@ build_run_params <- function(input_list, hkl_map = HKL_MAP,
     hogstkl       = unlist(hkl_map[input_list$hkl_group]),
     abonitet      = as.integer(input_list$abonitet),
     fylnr         = selected_fylnr(input_list$fylnr_sel),
-    all_plots     = is.na(n_plots),          # Phase 4d: every plot of the stratum
+    all_plots     = is.na(n_plots),          # every plot of the stratum
     n_plots       = if (!is.na(n_plots)) as.integer(n_plots),
     seed          = as.integer(seed)
   )
@@ -65,7 +59,7 @@ build_run_params <- function(input_list, hkl_map = HKL_MAP,
 #' unit once, at the end ("11,890 spruce · 537 pine trees"); Norsk in every
 #' part ("11 890 graner · 537 furuer").
 #'
-#' @param lang "en" (the text as before) or "no".
+#' @param lang "en" or "no".
 #' @return list(n_plots, n_trees, by_species (named counts), text).
 tree_counts <- function(species, n_plots = NA_integer_, unit = c("tree", "stem"), lang = "en") {
   unit <- match.arg(unit)
@@ -84,8 +78,8 @@ tree_counts <- function(species, n_plots = NA_integer_, unit = c("tree", "stem")
 }
 
 
-#' A rough run time (s) for n trees on `workers` workers (benchmarks,
-#' docs/development.md: about 30 trees/s per worker, 1.4 times longer for
+#' A rough run time (s) for n trees on `workers` workers (benchmarks:
+#' about 30 trees/s per worker, 1.4 times longer for
 #' a comparison, plus loading).
 estimate_run_seconds <- function(n, workers, compare = FALSE) {
   20 + n / (30 * max(1L, workers)) * (if (compare) 1.4 else 1)

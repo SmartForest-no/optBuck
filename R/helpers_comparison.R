@@ -1,26 +1,4 @@
-# ==============================================================================
-# R/helpers_comparison.R
-#
-# Purpose : Default vs. scenario results (Phase 4a): which trees really changed
-#           their cutting pattern, and NOK/m3 per scope and assortment under
-#           both price matrices.
-#
-# Changed tree (docs/plans/PLAN.md, Phase 4a): the selected log sets differ
-# AND the difference matters, i.e. at least one of
-#   - at scenario prices, the scenario pattern is worth more than the default
-#     pattern by more than `tol` (or the default pattern is not priced there),
-#   - at default prices, the default pattern is worth more than the scenario
-#     pattern by more than `tol` (or the scenario pattern is not priced there),
-#   - the commercial volume by assortment (ProductType) differs by > 1e-9 m3.
-# Differences that are only equal-value ties are counted separately and are
-# not shown as changes. With the deterministic tie-breaking in the optimizers
-# (R/helpers_dp_optimizer.R) such ties should be rare.
-#
-# Needs: lookup_prices()/price_logs() (helpers_valuation.R), DP_TIE_TOL_NOK
-#        (helpers_dp_optimizer.R).
-# ==============================================================================
-
-
+# Comparison of two sets of instructions: changed trees and NOK/m3 per scope and assortment.
 
 .tree_key <- function(df) paste(df$plot_id_github, df$treid, sep = "|")
 
@@ -35,7 +13,7 @@
 #   gain_at_default, max_volume_diff_m3, pattern_differs, changed, tie_only.
 compare_cutting_patterns <- function(r1, r2, pm1, pm2,
                                      tol = if (exists("DP_TIE_TOL_NOK")) DP_TIE_TOL_NOK else 1e-6) {
-  # Vectorised (2026-10-15): every log is priced once per matrix and summed
+  # Vectorised: every log is priced once per matrix and summed
   # per tree with split() + sum(), the same sums in the same order as the
   # former per-tree loop, so the results are identical.
   t1 <- r1$tree_summary; t2 <- r2$tree_summary
@@ -146,7 +124,7 @@ compare_per_m3 <- function(r1, r2, by = c("assortment", "type")) {
 }
 
 
-# ---- scenarios with different assortments (2026-10-22) -----------------------------
+# ---- scenarios with different assortments -----------------------------
 # Per-assortment B - A only makes sense for assortments both scenarios have.
 # When their assortments differ, the comparison is also shown by assortment
 # type: sawlog, pulpwood and other (custom commercial types). Waste is left

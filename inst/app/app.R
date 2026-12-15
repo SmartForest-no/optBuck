@@ -1,29 +1,6 @@
-# inst/app/app.R
-#
-# Purpose : Shiny app of the optBuck package (the bucking simulator; roadmap 8 made the repository the
-#           package). Tabs: 1 Stem data, 2 Bucking instructions (Scenarios A and B),
-#           3 Simulation (compares A and B when B differs), 4 Price tuning, 5 Bucking analysis, then Help.
-#
-# Run     : optBuck::run_app()
-#           In development (the repository): pkgload::load_all(); optBuck::run_app(), or
-#           shiny::runApp("inst/app") from the repository root.
-#
-# Package : the app uses the package's internal functions: its files are evaluated in an environment
-#           whose parent is the package namespace (not the global environment). In development the
-#           package is loaded from the source folder with pkgload::load_all().
-#
-# Files   : setup.R               data, default assortments and prices, choices
-#           theme.R               design tokens, bslib (Bootstrap 5) theme
-#           helpers_ui.R          cards, read-only fields, reactable and plot styling
-#           www/                  optbuck.css, icon, self-hosted fonts (OFL)
-#           helpers_validation.R  inputs -> backend params, stratum counts
-#           helpers_upload.R      price files for runs, uploads to A or B
-#           helpers_jobs.R        runs as background jobs (ExtendedTask, workers)
-#           tuning.R, check.R, check_report.R, help.R   the tabs 4 and 5 and the Help tab
-#           app_ui.R / app_server.R  `ui` and `server` (not ui.R/server.R,
-#                                    which Shiny treats as a separate app format)
-#
-# Data    : the package's extdata/nfi (sanitized, no original plot IDs)
+# Shiny app of optBuck, the bucking simulator.
+# The app files are evaluated in an environment whose parent is the package namespace, so they can use
+# its internal functions.
 
 library(shiny)
 suppressPackageStartupMessages({

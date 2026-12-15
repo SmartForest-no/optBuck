@@ -1,18 +1,5 @@
-# app/app_ui.R
-#
-# Purpose : Shiny UI definition (`ui`). Sourced by app.R after setup.R,
-#           theme.R and helpers_ui.R.
-#           Not named ui.R: Shiny/shinytest2 reject ui.R/server.R next to app.R.
-#
-# Layout  : bslib page_navbar (Bootstrap 5) with five numbered tabs (1 Stem data,
-#           2 Bucking instructions with Scenario A and B,
-#           3 Simulation, 4 Price tuning, 5 Bucking analysis) and Help. Styling is in www/optbuck.css and theme.R;
-#           no inline colours here. The app shows the name "optBuck".
-#
-# Text    : every text is an id of the translation table (t_(), helpers_ui.R;
-#           inputs/i18n/translations.csv). The page is built in APP_LANG; the
-#           browser switches language without a reload (www/optbuck.js), and
-#           the server re-renders its outputs in the chosen language.
+# User interface of the app.
+# Not named ui.R/server.R: Shiny and shinytest2 reject those names next to app.R.
 
 # ---- 2 Bucking instructions --------------------------------------------------------
 
@@ -28,7 +15,7 @@ scenario_column <- function(s) {
   dl  <- function(id, label) downloadButton(id, label, class = "btn-secondary btn-sm")
   state <- function(cond) sprintf("output.asm_state_%s %s", s, cond)
   optbuck_card(uiOutput(paste0("scen_title_", s), inline = TRUE),
-    # Where the assortments came from, with the button that opens the source dialog (0.3.2).
+    # Where the assortments came from, with the button that opens the source dialog.
     div(class = "src-line",
         uiOutput(paste0("src_line_", s), inline = TRUE),
         btn(paste0("scen_", s, "_source"), t_("btn_change_source"))),
@@ -39,7 +26,7 @@ scenario_column <- function(s) {
     conditionalPanel(state("!= 'none'"), div(class = "asm-detail", id = paste0("asm_detail_", s),
       uiOutput(paste0("asm_head_", s)),
       conditionalPanel(state("== 'matrix'"),
-        # Prices | Target distribution (restructure R2): the same grid, two views.
+        # Prices | Target distribution: the same grid, two views.
         radioButtons(paste0("pm_", s, "_view"), NULL, inline = TRUE, selected = "prices",
                      choiceNames = list(t_("view_prices"), t_("view_target")),
                      choiceValues = c("prices", "target")),
@@ -86,7 +73,7 @@ scenario_column <- function(s) {
       dl(paste0("dl_scen_", s), t_("btn_download_scenario")),
       dl(paste0("dl_pin_", s), t_("btn_download_pin")),
       dl(paste0("dl_hpr_", s), t_("btn_dl_hpr"))),
-    # Stem grades (Phase 6): run options of this scenario, only for .hpr stems.
+    # Stem grades: run options of this scenario, only for .hpr stems.
     conditionalPanel("input.tree_source == 'hpr'",
       div(class = "section-hdr", t_("hdr_stem_grades")),
       checkboxInput(paste0("grade_use_", s), t_("lbl_use_grades"), FALSE),
@@ -107,7 +94,7 @@ prices_page <- nav_panel(
 
 # ---- 3 Simulation -----------------------------------------------------------------------
 
-# The run button and the results show only when stems are ready (R4 D1; output
+# The run button and the results show only when stems are ready (output
 # stems_ready); otherwise one message.
 simulator_sidebar <- sidebar(
   width = 320,
@@ -117,10 +104,10 @@ simulator_sidebar <- sidebar(
     uiOutput("same_ab_note"))
 )
 
-# ---- 1 Stem data (restructure R1, 2026-10-30) -------------------------------------------------
+# ---- 1 Stem data -------------------------------------------------
 # The stem source and its inputs live on their own tab, independent of the
-# scenarios. Input and output ids are unchanged from the former Simulation
-# sidebar. Right: a plain summary per species and, for .hpr stems, the
+# scenarios.
+# Right: a plain summary per species and, for .hpr stems, the
 # buttons that open the import dialog of a scenario for the loaded file.
 stems_inputs <- tagList(
   radioButtons("tree_source", t_("lbl_data_source"),
@@ -158,7 +145,7 @@ stems_inputs <- tagList(
         downloadLink("dl_tree_template", t_("lnk_tree_template"))),
     uiOutput("tl_validation")
   ),
-  # hpr Phase B: the stems of an .hpr file (the file imported into a scenario
+  # The stems of an .hpr file (the file imported into a scenario
   # this session, or another one), with its species groups mapped.
   conditionalPanel("input.tree_source == 'hpr'",
     uiOutput("hs_file_ui"),
@@ -191,7 +178,7 @@ simulator_page <- nav_panel(
     div(id = "run_status_box", uiOutput("run_status")),
     uiOutput("height_banner"),
 
-    # Four result tabs (results restructure, 2026-10-23): Summary, Products,
+    # Four result tabs (results): Summary, Products,
     # Trees, Logs. Comparison outputs sit in the tab of their content and
     # render only after a comparison; there is no comparison tab.
     conditionalPanel("output.stems_ready", navset_card_underline(id = "result_tabs",
@@ -217,7 +204,7 @@ simulator_page <- nav_panel(
 
       nav_panel(t_("tab_trees"), value = "trees",
         # NOK/m3 by DBH class
-        # (lines; 2026-10-23).
+        # (lines).
         plotOutput("fig_dbh_class", height = "auto"),
         div(class = "section-hdr", t_("hdr_trees")),
         paged_table_ui("tbl_trees"),
@@ -232,7 +219,7 @@ simulator_page <- nav_panel(
       ),
 
       nav_panel(t_("tab_logs"), value = "logs",
-        # Log tally per price matrix (stocknota, 2026-10-22).
+        # Log tally per price matrix (stocknota).
         div(class = "section-hdr", t_("hdr_log_tally")),
         div(class = "tally-controls",
           selectInput("tally_key", t_("lbl_assortment"), choices = NULL, width = "260px"),

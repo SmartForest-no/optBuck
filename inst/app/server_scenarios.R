@@ -1,26 +1,4 @@
-# app/server_scenarios.R
-#
-# Purpose : The "2 Bucking instructions" tab (Phase 4d): Scenario A and
-#           Scenario B, each with its own assortment table and price matrices.
-#           Called from server() in app_server.R; returns the reactives the
-#           runs need.
-#
-# State   : Two independent scenarios, sc$A and sc$B, each list(defs = the
-#           assortment table, pm = its prices). B starts as an exact copy of
-#           A; nothing is linked. Both sides are always editable; cells and
-#           rows that differ from the other scenario are highlighted on both
-#           sides. "Make assortment equal to A/B" copies one assortment from
-#           the other scenario (R/helpers_price_matrix.R: copy_assortment());
-#           "Copy from A/B" copies the whole other scenario (all assortments
-#           and prices, after a confirmation). A run compares A and B when
-#           scenarios_differ().
-#           Internal names: "default" and "scenario" in the backend mean A and B.
-#
-# Text    : in the viewer's language, lang() (R/helpers_i18n.R). The
-#           scenarios' messages are kept as i18n_text() / English backend
-#           text and rendered when shown, so a switch re-renders them. Data
-#           stay as they are: the assortment table is translated only for
-#           display (base names, species, volume methods).
+# The bucking instructions tab: scenarios A and B with their assortments and price matrices.
 
 scenario_server <- function(input, output, session, lang = reactive("en"), grade_dist = reactive(NULL),
                             hpr_file = function() NULL, hpr_ctx = function() NULL) {
@@ -33,13 +11,13 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   defs   <- function(side) sc[[side]]$defs()
   prices <- function(side) sc[[side]]$pm()
   T_     <- i18n_text
-  # Scenarios are called A and B (names were removed in R4).
+  # Scenarios are called A and B (names were removed in).
   scen_name <- function(side) side
 
   pm_tick <- reactiveVal(0L)                      # re-render the grids
   redraw  <- function() pm_tick(isolate(pm_tick()) + 1L)
   msgs    <- list(A = reactiveVal(NULL), B = reactiveVal(NULL))
-  # Where each scenario's assortments came from (0.3.2): list(type = "default" | "tab1" | "file",
+  # Where each scenario's assortments came from: list(type = "default" | "tab1" | "file",
   # name). "tab1" = the .hpr loaded in tab 1 (taken over automatically), "file" = an uploaded file.
   src     <- list(A = reactiveVal(list(type = "default")), B = reactiveVal(list(type = "default")))
   # text: i18n_text() or English backend text (a vector: one line each);
@@ -47,10 +25,10 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   say     <- function(side, type, text, warnings = NULL)
     msgs[[side]](list(type = type, text = text, warnings = warnings))
 
-  # Stem-grade options of a scenario (Phase 6): the two checkboxes, in effect
+  # Stem-grade options of a scenario: the two checkboxes, in effect
   # only for .hpr stems (otherwise both off, so they never change a run).
   #
-  # R5: grades are used only for stems whose file has the same instruction as the scenario
+  # Grades are used only for stems whose file has the same instruction as the scenario
   # (hpr_same_instruction(), per species). `grade_dist()` is list(dist, instr, map) from the
   # Stems panel (NULL: no .hpr stems read). With no matching file for any species the box is
   # disabled (and off).
@@ -68,18 +46,18 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     s <- low(side)
     use <- isTRUE(input[[paste0("grade_use_", s)]]) && !grade_disabled(side)
     o <- list(use_grades = use, cut_at_changes = isTRUE(input[[paste0("grade_cut_", s)]]))
-    # Either option works only on the stems of files with the scenario's instruction (R5).
+    # Either option works only on the stems of files with the scenario's instruction.
     if ((use || o$cut_at_changes) && !is.null(grade_same(side))) o$grade_files <- grade_files_of(grade_same(side), TRUE)
     o
   }
-  # Grade mismatch warnings of a scenario (R4 polish): sawlog products that permit the grades of
+  # Grade mismatch warnings of a scenario (polish): sawlog products that permit the grades of
   # less than half of a species' stem length, with "Use stem grades" on (.hpr stems only); only
-  # over the stems whose grades are used (R5).
+  # over the stems whose grades are used.
   grade_warnings <- function(side) {
     o <- grade_opts(side)
     grade_mismatch_check(grade_dist_by_grade(grade_dist()$dist, o$grade_files), defs(side), o$use_grades)
   }
-  # The note for species whose grades are not used (R5): shown with the box on, or disabled.
+  # The note for species whose grades are not used: shown with the box on, or disabled.
   grade_notes <- function(side) {
     sm <- grade_same(side)
     none <- grade_unused_notes(NULL, NULL)
@@ -185,7 +163,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   # Display values: names, species, volume methods and pricing in `l`; the
   # decimal comma in Norsk.
   show_values <- function(disp, l) {
-    # (the table has no butt / method / position columns since 0.3.1; the detail panel's one-line rules do)
+    # (the table has no butt / method / position columns since; the detail panel's one-line rules do)
     for (n in intersect(c("name", "species", "method", "position", "pricing"), names(disp))) disp[[n]] <- tr_value(disp[[n]], l)
     if (l == "no") for (n in intersect(c("top", "butt", "length"), names(disp)))
       disp[[n]] <- gsub(".", ",", disp[[n]], fixed = TRUE)
@@ -225,7 +203,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     ord <- asm_order(all_rows)
     disp <- disp[ord, , drop = FALSE]; cell <- cell[ord, , drop = FALSE]; cls <- cls[ord]
     rownames(disp) <- NULL
-    # Max butt diameter, volume method and log position are shown only in the edit dialog (0.3.1); a
+    # Max butt diameter, volume method and log position are shown only in the edit dialog; a
     # difference in one of them marks the name, like the other fields that are not in the table.
     if (nrow(cell) && any(cell[, ASM_FORM_ONLY_COLS])) cell[rowSums(cell[, ASM_FORM_ONLY_COLS, drop = FALSE]) > 0, "name"] <- TRUE
     disp <- disp[, setdiff(names(disp), ASM_FORM_ONLY_COLS), drop = FALSE]
@@ -236,7 +214,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
       class = function(value, index) if (isTRUE(cell[index, n])) "asm-diff")), names(disp))
     # Hidden key column: a row click selects that assortment on both sides.
     disp$.key <- keys_of(all_rows)[ord]
-    # Type (R5): a dropdown per row (Sawlog / Pulpwood / Other); the reserved waste rows are text.
+    # Type: a dropdown per row (Sawlog / Pulpwood / Other); the reserved waste rows are text.
     tcol <- tr("col_type", lang = l)
     cols[[tcol]] <- reactable::colDef(
       class = function(value, index) if (isTRUE(cell[index, tcol])) "asm-diff",
@@ -252,7 +230,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   output$tbl_asm_a <- render_asm("A")
   output$tbl_asm_b <- render_asm("B")
 
-  # The user's choice of an assortment's type (R5): written to that scenario's table
+  # The user's choice of an assortment's type: written to that scenario's table
   # (Type and TypeUser), prices untouched.
   for (side in c("A", "B")) local({
     side <- side
@@ -401,7 +379,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     rows$HprProductKey <- if (is.null(old_row)) NA_character_ else old_row$HprProductKey   # hidden; kept on edits
     rows$TypeUser <- if (is.null(old_row)) FALSE else old_row$TypeUser
     # A flat price on a matrix assortment keeps its structure (lengths, diameter
-    # classes, demand matrix) and puts the price in every cell (2026-11-11).
+    # classes, demand matrix) and puts the price in every cell.
     fill_price <- NULL
     if (!is.null(old_row) && identical(old_row$PriceType, "matrix") && identical(ptype, "flat")) {
       fill_price <- num(input$asm_price); ptype <- "matrix"; rows$PriceType <- "matrix"
@@ -415,7 +393,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     rows$ReferenceGrades <- if (!is.null(old_row)) old_row$ReferenceGrades else NA_character_
     rows$VolumeDiameterAdjustment <- if (!is.null(old_row)) old_row$VolumeDiameterAdjustment else NA_character_   # hidden; kept on edits
     rows$ButtCondition <- if (!is.null(old_row)) old_row$ButtCondition else NA_character_   # read-only
-    for (n in c(DISTRIBUTION_DEF_COLS, SOURCE_DEF_COLS))   # hidden fields (Phase 7a, R4 D6); kept on edits
+    for (n in c(DISTRIBUTION_DEF_COLS, SOURCE_DEF_COLS))   # hidden fields; kept on edits
       rows[[n]] <- if (!is.null(old_row)) old_row[[n]] else rows[[n]][NA_integer_]
     errs <- list(); start <- NULL
     if (!is.null(fill_price) && (is.na(fill_price) || fill_price < 0)) errs <- c(errs, list(T_("err_start_price")))
@@ -571,7 +549,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     output[[paste0("dl_scen_", s)]] <- downloadHandler(
       filename = function() L("file_scenario", side),
       content  = function(file) scenario_export(defs(side), prices(side), file))
-    # The scenario as a StanForD 2010 .pin (Phase 5b, R/helpers_pin_export.R).
+    # The scenario as a StanForD 2010.pin (R/helpers_pin_export.R).
     output[[paste0("dl_pin_", s)]] <- downloadHandler(
       filename = function() L("file_pin", side),
       content  = function(file) {
@@ -587,7 +565,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
       })
   })
 
-  # The scenario as an .hpr (2026-11-11): the stems of tab 1 bucked with this scenario, copied from their
+  # The scenario as an .hpr: the stems of tab 1 bucked with this scenario, copied from their
   # source file(s) with the simulated logs (R/helpers_hpr_export.R). Greyed out when tab 1 has no .hpr stems.
   for (side in c("A", "B")) local({
     side <- side; s <- low(side)
@@ -626,7 +604,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
 
   # A file for a scenario (the upload in the "change source" dialog): a scenario xlsx (with an
   # "assortments" sheet) replaces the scenario; any other xlsx or CSV is a price file for all its
-  # assortments; an .hpr, .pin (or .hpr.gz / .zip) opens the import dialog (R1.6).
+  # assortments; an .hpr,.pin (or.hpr.gz /.zip) opens the import dialog.
   handle_upload <- function(side, f) {
     if (grepl("\\.(hpr|pin|gz|zip)$", f$name, ignore.case = TRUE))
       return(open_hpr_import(side, f$datapath, f$name, uploaded = TRUE))
@@ -647,7 +625,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     say(side, "ok", T_("msg_loaded_scenario", f$name, nrow(res$defs)), res$warnings)
   }
 
-  # ---- assortment source (0.3.2) ----------------------------------------------------
+  # ---- assortment source ----------------------------------------------------
   # Each scenario shows where its assortments came from ("Sortimenter fra: ...") with a "change
   # source" button. A .hpr loaded in tab 1 is taken over by A and B automatically (the products the
   # harvester used, >= 1 % of a species' recorded logs); without it the default assortments stay.
@@ -724,7 +702,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     removeModal(); handle_upload(side, f)
   })
 
-  # ---- import from .hpr (R/helpers_hpr.R; hpr Phase A) ---------------------------
+  # ---- import from .hpr (R/helpers_hpr.R; hpr) ---------------------------
   # A dialog per scenario: read the file, confirm each species group's
   # species (guessed from its name) and the products to import (those
   # without the best grade start unticked), then the file's products and
@@ -738,7 +716,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
       title = tr("hpr_title", side, lang = l),
       size = "xl", easyClose = FALSE, fade = FALSE,
       # The file comes from the scenario's upload field or from the Stem data tab
-      # (restructure R1.5/R1.6): the dialog has no upload of its own.
+      # (the dialog has no upload of its own).
       uiOutput("hpr_check"), uiOutput("hpr_species"), uiOutput("hpr_products"),
       uiOutput("hpr_msg"),
       footer = tagList(modalButton(tr("btn_cancel", lang = l)),
@@ -746,7 +724,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
                                     class = "btn-primary", disabled = TRUE)))
   }
 
-  # Read a product file (.hpr, .hpr.gz, .zip or .pin; decided by its content)
+  # Read a product file (.hpr,.hpr.gz,.zip or.pin; by its content)
   # and open the dialog for a scenario. `uploaded`: Shiny's upload folder is
   # deleted when the session ends. A file taken from the Stem data tab is only
   # read here: the stems keep their own copy and are never changed.
@@ -762,7 +740,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     showModal(hpr_modal(side))
   }
   hpr_data <- reactive({ h <- hpr(); if (!is.null(h$data)) h$data })
-  # Test mode only (shinytest2): where the kept file is, so audit 17 can check
+  # Test mode only (shinytest2): where the kept file is, so a test can check
   # that it is deleted when the session ends.
   exportTestValues(hpr_kept_path = hpr_kept()$path)
   observe(updateActionButton(session, "hpr_apply", disabled = !isTRUE(hpr_data()$ok)))
@@ -886,14 +864,14 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
   pm_widget <- function(grid, id, def) {
     l <- isolate(lang())
     # Full height, no scrolling inside the grid: every row is on the page
-    # (a 480 px box hid rows added at the end, 2026-10-22).
+    # (a 480 px box hid rows added at the end).
     w <- rhandsontable(grid, rowHeaders = rownames(grid), colHeaders = colnames(grid),
                        rowHeaderWidth = 50, height = 34 + 24 * nrow(grid),
                        stretchH = "all", matrix_id = id, def = def,
                        selectCallback = TRUE)           # input$pm_<s>_select (bulk edit range)
     w <- hot_cols(w, renderer = PM_DIFF_RENDERER, columnSorting = FALSE)
     # Norsk: prices with a decimal comma (numbro's nb-NO culture, shipped
-    # with rhandsontable); English as before.
+    # with rhandsontable); English otherwise.
     if (l == "no") w <- hot_col(w, col = seq_len(ncol(grid)), format = "0.00", language = "nb-NO")   # ",00" is trimmed by PM_DIFF_RENDERER
     w <- hot_context_menu(w, allowRowEdit = FALSE, allowColEdit = FALSE, allowReadOnly = FALSE,
                           allowComments = FALSE, allowCustomBorders = FALSE,
@@ -964,7 +942,7 @@ scenario_server <- function(input, output, session, lang = reactive("en"), grade
     sc[[side]]$pm(pm_from_grid(g, PM_FLAT_ID, prices(side))); msgs[[side]](NULL)
   })
 
-  # ---- target distribution view (restructure R2; R/helpers_distribution_edit.R) -------
+  # ---- target distribution view (R/helpers_distribution_edit.R) -------
   # The same grid with the target percentage per cell and a sum per diameter
   # row (bold when it is neither 0 nor 100). Cells without a price are not
   # editable. An edit goes to every whole-cm row of the same file class
@@ -1226,7 +1204,7 @@ function(instance, td, row, col, prop, value, cellProperties) {
         if (dis) div(class = "note-muted", tr("grade_disabled", lang = l)),
         if (nrow(n)) div(class = "pm-msg-warn", paste(grade_unused_text(n, side, l), collapse = "
 ")),
-        # 0.3.1: one short line per species, the explanation behind a click
+        # One short line per species, the explanation behind a click
         if (nrow(w)) {
           ln <- grade_warning_lines(w, l)
           lapply(seq_len(nrow(w)), function(i)

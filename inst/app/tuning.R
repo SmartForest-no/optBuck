@@ -1,23 +1,6 @@
-# app/tuning.R
-#
-# Purpose : The "Price tuning" tab (roadmap 7, session 3, 2026-10-30; restructure
-#           R3, 2026-10-30; R4 D5/D7, 2026-11-02). Tunes the prices of the sawlog
-#           assortments of Scenario A or B that have a target distribution (set in
-#           the target view of 2 Bucking instructions, or read from an .hpr/.pin
-#           file), several at once, on the stems of the chosen source (the built-in
-#           selection, a tree list or .hpr stems), and offers the tuned prices as the
-#           other scenario (R/helpers_price_tuning.R). All sawlog assortments are
-#           listed; those that cannot be tuned are greyed with the reason.
-#
-# Method  : the stems are the ones the Simulation tab reads (stem_spec()); the job is
-#           prepared like a run's (prepare_job_async(): NFI profiles from the cache,
-#           taperNOR for a tree list, .hpr profiles on a worker); the tuning loop then
-#           runs in this process (tune_prices_backend() is synchronous and uses the workers
-#           for every bucking), so the session is busy while it runs (PLAN.md,
-#           deployment). Seed 1, max_iter = getOption("optbuck.tune_max_iter", 60),
-#           early_stop = FALSE, targets always the assortments' own (R3.2).
-#           The results are cleared when the tuned scenario, the assortment
-#           selection or the stems change, not when the other scenario does.
+# The price tuning tab.
+# The tuning loop runs in the main process (tune_prices_backend() is synchronous and uses the workers for
+# every bucking), so the session is busy while it runs.
 
 tuning_page <- nav_panel(
   t_("tab_tuning"), value = "tuning",
@@ -38,7 +21,7 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
   res  <- reactiveVal(NULL)       # the last tuning, or list(too_few = TRUE)
   busy <- reactiveVal(FALSE)
 
-  # Every sawlog assortment of the scenario with the reason it cannot be tuned (R4 D5);
+  # Every sawlog assortment of the scenario with the reason it cannot be tuned;
   # the tunable ones (with a target) are the checkboxes.
   status <- reactive({
     req(stems_ready())
@@ -149,7 +132,7 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
     views <- c(target = L("tn_view_target"), orig = L("tn_view_orig"), tuned = L("tn_view_tuned"),
                price_orig = L("tn_view_price_orig"), price_tuned = L("tn_view_price_tuned"),
                change = L("tn_price_change"))
-    notes <- grade_unused_text(r$grade_note, r$side, lang())   # R5: stems whose grades are not used
+    notes <- grade_unused_text(r$grade_note, r$side, lang())   # stems whose grades are not used
     div(class = "tn-block",
       if (length(notes)) div(class = "pm-msg-warn", paste(notes, collapse = "
 ")),
@@ -179,7 +162,7 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
   # Hits per assortment: logs, degree of fit and volume before / after, status.
   output$tn_tbl_hits <- reactable::renderReactable({
     r <- res(); req(r, !isTRUE(r$too_few)); l <- lang()
-    by <- r$by; ks <- r$used                 # the tuned assortments only (0.3.1)
+    by <- r$by; ks <- r$used                 # the tuned assortments only
     df <- data.frame(
       a = vapply(ks, function(k) disp_key(r, k), ""),
       n = fmt_num(r$n_logs[ks], 0L, l),
@@ -243,7 +226,7 @@ tuning_server <- function(input, output, session, lang, sc, stem_spec, stem_id, 
             if (untuned) p(class = "note-muted", L("tn_untuned_note")))
   })
 
-  # Test mode only (shinytest2): the tuned grids, so audit 17 can compare them with scenario B.
+  # Test mode only (shinytest2): the tuned grids, so a test can compare them with scenario B.
   exportTestValues(tn_test = {
     r <- res()
     if (is.null(r) || isTRUE(r$too_few)) NULL

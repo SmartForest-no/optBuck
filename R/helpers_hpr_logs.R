@@ -1,20 +1,4 @@
-# ==============================================================================
-# R/helpers_hpr_logs.R  (roadmap 8, step 4, 2026-11-04)
-#
-# Purpose : The recorded logs of a StanForD 2010 .hpr file (Log elements), for the
-#           bucking check (tab 5). Replaces getLogs() of the old optBuck package:
-#           the same chunked, whitelisted regex reading as read_hpr_stems()
-#           (never parsed whole, one pass, vectorised), instead of one XML parse
-#           and one data.frame per log.
-#
-# Reads   : per Log: LogKey, ProductKey, StartPos (Extension, optional), LogLength,
-#           CuttingCategory/CuttingReason, LogVolume (m3 (price), m3sob, m3sub and
-#           the ...Estimated variants), LogDiameter (Butt/Mid/Top ob/ub). Per stem:
-#           StemKey, SpeciesGroupKey, single/multi-tree kind.
-# Never   : names, dates, coordinates, operators, objects (same whitelist rule as
-#           R/helpers_hpr_stems.R).
-# ==============================================================================
-
+# The recorded logs of an .hpr file, read for the bucking check.
 
 # CuttingReason values that are NOT manual cuts (StanForD 2010: "Automatic" and "Spinning").
 HPR_AUTOMATIC_REASONS <- c("Automatic", "Spinning")

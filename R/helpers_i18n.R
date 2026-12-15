@@ -1,37 +1,4 @@
-# ==============================================================================
-# R/helpers_i18n.R
-#
-# Purpose : The app's two languages, Norsk (bokmål, "no") and English ("en"),
-#           from one translation table, inputs/i18n/translations.csv
-#           (Phase 1 of the 2026-10-27 roadmap). Columns:
-#             id    the text's id; app code refers to `ui` texts by id
-#             kind  ui    : app text (labels, buttons, titles, column names)
-#                   msg   : a backend message template, matched by its
-#                           English text (sprintf placeholders as in the code)
-#                   value : a data value shown to users ("spruce", "Sawlog",
-#                           "Top cylinder", "Total"), matched by its English
-#             en, no  the texts; placeholders (%s, %d, %g, %.1f) in the same
-#                     order in both (or positional, %1$s, in `no`)
-#             note  free text for translators
-#
-# Backend messages stay English in the backend: scripts, audits and
-# baselines see exactly the text they saw before. The app translates them
-# when it shows them (tr_msg()), so a language switch also re-translates
-# messages already on screen.
-#
-# Functions:
-#   tr(id, ..., lang)       a `ui` text by id, sprintf-filled
-#   tr_msg(text, lang)      English backend text -> lang (exact, then templates;
-#                           the captured arguments are translated in turn)
-#   tr_value(x, lang)       data values -> lang (exact matches only)
-#   i18n_df(df, lang)       column names and character values of a table
-#   i18n_text(id, ...)      a deferred text (rendered later by render_text())
-#   render_text(x, lang)    i18n_text / English text / list of them -> lang
-#   fmt_num(x, digits, lang, big)  numbers: "1,234.5" / "1 234,5"
-#   write_download_csv(df, file, lang)  English: write.csv; Norsk: ";" and
-#                           decimal comma (write.csv2), UTF-8 with BOM
-# ==============================================================================
-
+# Norwegian and English texts from one translation table.
 
 # The languages, in the order of the switch; the first is the default.
 OPTBUCK_LANGS <- c("no", "en")
@@ -251,7 +218,7 @@ i18n_decimals <- function(x, lang = "en") {
   gsub("([0-9])\\.([0-9])", "\\1,\\2", x, perl = TRUE)
 }
 
-# A result table as CSV in the language's format: English as before
+# A result table as CSV in the language's format: English
 # (write.csv, UTF-8); Norsk with ";" and a decimal comma (write.csv2) and a
 # UTF-8 byte-order mark, so Norwegian Excel opens it directly.
 write_download_csv <- function(df, file, lang = "en", na = "NA") {

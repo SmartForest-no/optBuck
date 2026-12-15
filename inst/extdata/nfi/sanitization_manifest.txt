@@ -71,7 +71,7 @@ Destination : S:/Prosjekter/52106_SFI_SmartForest/optBuck/nfiBuck/data_processed
              the alphabetical order of the original plot codes. The map is kept only in a private
              location outside the repository. The backend's seeded plot sample (n_plots, seed) draws
              from the sorted IDs and now picks other plots; the three sampled NFI baseline cases
-             were regenerated on purpose (PLAN.md, Roadmap 8). Runs with all plots are unchanged.
+             were regenerated on purpose. Runs with all plots are unchanged.
   Rows are no longer in the original tree order (sorted by plot, then new tree number).
   Licence  : CC BY 4.0, attribution "Landsskogtakseringen, NIBIO" (LICENSE-data.md).
   Not rewritten: git history before this commit still holds the original tree numbers and the sequential plot numbers.

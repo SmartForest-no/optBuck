@@ -1,4 +1,4 @@
-# Price volume diameter rounding follows each product's VolumeDiameterAdjustment (2026-11-11).
+# Price volume diameter rounding follows each product's VolumeDiameterAdjustment.
 test_that("the file's VolumeDiameterAdjustment sets the rounding of each product", {
   v_mm <- price_volume_m3("Top cylinder", 187.6, 400, adjustment = "None")
   v_cm <- price_volume_m3("Top cylinder", 187.6, 400, adjustment = VOLUME_ROUND_DOWN_CM)

@@ -1,24 +1,4 @@
-# ==============================================================================
-# R/helpers_price_tuning.R
-#
-# Purpose : Price-matrix tuning (roadmap 7; the app's tab 4, inst/app/tuning.R,
-#           and tune_prices_backend()). Steers sawlog products' prices so that the share of logs (or volume) per
-#           length class within each diameter class approaches a target, the
-#           fordelningsgrad (FG).
-#
-# Terms   : "grid" = one product's length classes x diameter classes. For an
-#           .hpr-imported product the diameter classes are the file's own
-#           classes (each optBuck whole-cm row maps to the file class it was
-#           priced from, file_class_of_cm()); for other products every optBuck
-#           diameter row is its own class. All matrices are length x diameter
-#           on that grid; NA = unavailable (no price) or no target.
-#
-# `products` : list(pd, lc, pm): ProductData, LengthClasses and the price
-#           matrix (pm_minimal() layout, long). Prices are in pm.
-#
-# Needs   : the backend (swap_job_prices(), subset_job_stems(), buck_job(),
-#           finish_job()) for tune_prices_backend() only; the rest is pure.
-# ==============================================================================
+# Price tuning: steers the prices of sawlog products so the log distribution approaches a target.
 
 # ---- FG ----------------------------------------------------------------------------
 
@@ -50,7 +30,7 @@ file_class_of_cm <- function(cm, d_file) {
 
 # The distribution info of one .hpr product, for tuning_grid(hpr =).
 #
-# @param dst A read_hpr_distribution() result (audits/helpers_hpr_distribution.R).
+# @param dst A read_hpr_distribution() result.
 # @param key The product's ProductKey in the file (assortment HprProductKey).
 hpr_tuning_info <- function(dst, key)
   list(cells = dst$cells[[key]],
@@ -258,14 +238,13 @@ update_prices <- function(P, P1, S, S_prev, W, r, eligible, floor, V, V1) {
 # `early_stop`; with FALSE it always runs max_iter iterations). Returns the
 # iteration with the highest FG (on `basis`).
 #
-# Several products (restructure R3.1) are tuned together: every iteration
+# Several products are tuned together: every iteration
 # updates each product's grid with the rules above (eligibility, stagnation,
 # calibration, floor, all per product), applies them all, bucks the sample
 # once and tallies each product. The overall FG, used to choose the best
 # iteration and for the stop rule, is the mean of the products' FG weighted
 # by each product's total logs (basis "number") or price volume (basis
-# "volume") in iteration 1. With one product everything is as it was before:
-# same trace, prices and FG.
+# "volume") in iteration 1.
 #
 # @param job A hpr job (prepare_hpr_stems_job()).
 # @param products list(pd, lc, pm) the job was prepared with.
@@ -454,8 +433,8 @@ tuning_hpr_info <- function(defs, pm, product_id) {
 # TRUE when every priced cell of the product has one price per (file diameter
 # class, length class), as tuning assumes: tuning_grid() takes the first row of a
 # class and apply_grid_prices() writes the cell price to all its rows. A price
-# edited on one whole-cm row inside a file class breaks this (0.3.1: the
-# iteration-1 value check then failed with a backend error).
+# edited on one whole-cm row inside a file class breaks this (the
+# iteration-1 value check then fails with a backend error).
 tuning_prices_uniform <- function(defs, pm, product_id) {
   rows <- .tg_rows(pm, product_id)
   rows <- rows[!is.na(rows$PriceNOKperM3), , drop = FALSE]
@@ -465,7 +444,7 @@ tuning_prices_uniform <- function(defs, pm, product_id) {
   all(tapply(rows$PriceNOKperM3, key, function(x) max(x) - min(x) < 1e-9))
 }
 
-# Every sawlog assortment of a scenario with the reason it cannot be tuned (R4 D5):
+# Every sawlog assortment of a scenario with the reason it cannot be tuned:
 # "ok" (tunable and has a target), "no_target", "one_length" (fewer than two priced
 # lengths), "one_class" (fewer than two diameter classes), "mixed" (prices differ
 # between the whole-cm rows of one file diameter class, tuning_prices_uniform())
@@ -518,7 +497,7 @@ tuning_products <- function(defs, pm) {
 # Assortments with fewer logs than this (in all diameter classes) are not tuned.
 TUNE_MIN_LOGS <- 20L
 
-# tuning_run() was in app/tuning.R until 2026-12-03; the app and tune_prices() call it.
+# The app and tune_prices() call tuning_run().
 # The tuning on a prepared job (runs in this process): the original-price run of
 # all stems, the tuning of the assortments with enough logs together on one
 # sample, the run with the best prices. The targets are the assortments' own.
@@ -555,7 +534,7 @@ tuning_run <- function(job, products, defs, ids, max_iter, grade_opts = NULL, on
   tn <- tune_prices_backend(job, products, used, "real", n = n, seed = 1, max_iter = max_iter,
                     hpr = if (length(used) > 1L) hp[used] else hp[[used]], workers = workers, early_stop = FALSE, on_iter = on_iter)
   Pb <- P1
-  # The best prices in whole NOK (R4): they are what the final all-stems evaluation uses, what "Use
+  # The best prices in whole NOK: they are what the final all-stems evaluation uses, what "Use
   # tuned prices" puts into the other scenario and what the .pin export writes (its prices are integers).
   for (k in used) Pb[[k]] <- round(tn$by_product[[k]]$best_price)
   cur <- products
@@ -576,7 +555,7 @@ tuning_run <- function(job, products, defs, ids, max_iter, grade_opts = NULL, on
 }
 
 # The matrix of one tuned product in one of the tuning tab's four views
-# (restructure R3.4): diameter classes (file class, mm) in rows, length
+# diameter classes (file class, mm) in rows, length
 # classes (cm) in columns, like the price grid.
 #
 # @param by One element of tune_prices_backend()$by_product extended with the run's
@@ -592,7 +571,7 @@ tuning_matrix_view <- function(by, view = c("target", "orig", "tuned", "change",
   lens <- g$lengths * 10; cls <- g$diam_classes
   m <- switch(view,
     target = by$W, orig = by$S_orig, tuned = by$S_tuned,
-    price_orig = by$P1, price_tuned = by$Pb,          # NOK/m3 (2026-11-11)
+    price_orig = by$P1, price_tuned = by$Pb,          # NOK/m3
     change = { steer <- !is.na(by$W) & !is.na(by$P1) & matrix(by$eligible, nrow(by$P1), ncol(by$P1), byrow = TRUE)
                d <- by$Pb - by$P1; d[!steer] <- NA_real_; d })
   m <- round(t(m))
@@ -601,7 +580,7 @@ tuning_matrix_view <- function(by, view = c("target", "orig", "tuned", "change",
   dimnames(m) <- list(cls, lens)
   fg <- switch(view, orig = by$fg_orig, tuned = by$fg_tuned, NULL)
   fg <- if (is.null(fg)) NULL else unname(fg[as.character(cls)])
-  # R4 D5: "dash" cells show "-": in the outcome views the priced cells of a diameter
+  # "dash" cells show "-": in the outcome views the priced cells of a diameter
   # class without logs (and its fordelingsgrad is empty), in the price change view
   # the priced cells that were not changed.
   dash <- matrix(FALSE, nrow(m), ncol(m), dimnames = dimnames(m))

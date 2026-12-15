@@ -1,43 +1,7 @@
-# ==============================================================================
-# R/helpers_valuation.R
-#
-# Purpose : Price matrix loading, validation, and price-join key preparation
-#           for the optBuck bucking simulation.
-#
-# This helper covers:
-#   - Loading PriceMatrix_long
-#   - Querying which sawlog lengths are supported / unsupported
-#   - Validating price matrix completeness against ProductData and LengthClasses
-#   - Capping price-diameter classes at each product's matrix maximum for
-#     price lookup (per product since Phase 4b)
-#   - Preparing price-join key columns on a candidates data frame
-#
-# Scope limitations (intentional):
-#   - Does NOT generate candidate logs.
-#   - Does NOT run the DP optimizer.
-#   - Does NOT apply bark correction.
-#   - Does NOT modify PriceMatrix_long or LengthClasses.
-#   - Missing prices are NEVER silently treated as zero.
-#
-# Accepted assumptions (see CLAUDE.md):
-#   Price-diameter cap = largest class of the product's matrix (50 for the
-#   default 2021 matrices)
-#   PriceDiameterClass_cm_uncapped stores the original (unmodified) value.
-#   PriceDiameterClass_cm_used   stores the capped value used for price lookup.
-#
-# Usage   : source("R/helpers_paths.R")
-#           source("R/helpers_valuation.R")
-#           pm  <- load_price_matrix_long()
-#           sup <- get_supported_sawlog_lengths(pm)
-#           uns <- get_unsupported_sawlog_lengths(lc, pm)
-#           val <- validate_price_matrix_against_products(pd, lc, pm)
-# ==============================================================================
-
-
-
+# Price matrix loading, validation and price-join keys.
 
 # Price-diameter cap (cm) of the default 2021 matrices, whose largest class
-# is 50. Since Phase 4b (2026-10-13) the cap is per product: the largest
+# is 50. The cap is per product: the largest
 # class of the product's own matrix (build_price_lookup()); this constant
 # is the fallback for flat products and for cap_price_diameter_class().
 # Capping applies to price lookup only; the physical top diameter is NOT
@@ -49,14 +13,11 @@ DEFAULT_PRICE_SCENARIO <- "default_2021"
 
 # Sawlog length classes supported in the default_2021 price matrix (dm).
 # Used as a reference for validation checks.
-# 31 dm was filled by interpolation (a one-off script, since removed,
-# 2026-08-03) — rows are marked PriceSource == "Interpolated".
+# 31 dm was filled by interpolation; rows are marked PriceSource == "Interpolated".
 EXPECTED_SUPPORTED_SAWLOG_DM <- c(31L, 34L, 37L, 40L, 43L, 46L, 49L, 52L, 55L)
 
 
-# ------------------------------------------------------------------------------
 # Loader
-# ------------------------------------------------------------------------------
 
 # Load PriceMatrix_long from the canonical CSV under inputs/price_matrices/.
 #
@@ -85,9 +46,7 @@ load_price_matrix_long <- function(
 }
 
 
-# ------------------------------------------------------------------------------
 # Length-support queries
-# ------------------------------------------------------------------------------
 
 # Return a data.frame of ProductKey + LengthClass_dm that have a price entry.
 #
@@ -139,8 +98,7 @@ get_supported_sawlog_lengths <- function(pm) {
 # PriceMatrix_long stores lengths in **decimetres** (LengthClass_dm column).
 # This function converts LengthClasses to dm before comparing.
 #
-# The 31 dm gap was resolved by interpolation on 2026-08-03 (see
-# a one-off script, since removed) — it is kept here as a
+# The 31 dm gap was resolved by interpolation; the check is kept here as a
 # defensive check in case a future price scenario reintroduces the gap,
 # in which case it will again be labelled and reported rather than erroring.
 #
@@ -155,7 +113,7 @@ get_unsupported_sawlog_lengths <- function(lc, pm) {
     stop("PriceMatrix_long must have a LengthClass_dm column.")
 
   # Work only on products with length-dependent (matrix) pricing: base
-  # sawlogs and matrix-priced custom assortments (Phase 4b).
+  # sawlogs and matrix-priced custom assortments.
   sawlog_keys <- intersect(
     unique(lc$ProductKey),
     unique(pm$ProductKey[!is.na(pm$LengthClass_dm)]))
@@ -192,9 +150,7 @@ get_unsupported_sawlog_lengths <- function(lc, pm) {
 }
 
 
-# ------------------------------------------------------------------------------
 # Full validation
-# ------------------------------------------------------------------------------
 
 # Validate PriceMatrix_long completeness against ProductData and LengthClasses.
 #
@@ -207,7 +163,7 @@ get_unsupported_sawlog_lengths <- function(lc, pm) {
 # Validation rules:
 #   - Technically eligible and priced  → OK
 #   - Technically eligible but unpriced → reported, not an error unless whole product missing
-#   - 31 dm sawlog gap                  → PASS as of 2026-08-03 (filled by interpolation);
+#   - 31 dm sawlog gap                  → PASS (filled by interpolation);
 #                                          would report REVIEW again if ever reintroduced
 #   - Whole product missing from pm     → FAIL
 #   - Negative PriceNOKperM3           → FAIL
@@ -230,7 +186,7 @@ validate_price_matrix_against_products <- function(pd, lc, pm) {
   unsup_all   <- get_unsupported_sawlog_lengths(lc, pm)
   unsupported <- unsup_all[unsup_all$in_length_classes & !unsup_all$in_price_matrix, ]
 
-  # Products by price type (ProductData$PriceType, Phase 4b; files without
+  # Products by price type (ProductData$PriceType; files without
   # the column: sawlogs are matrix-priced, the rest flat).
   pd_type <- if (is.null(pd)) character(0)
     else if ("PriceType" %in% names(pd)) as.character(pd$PriceType)
@@ -261,8 +217,8 @@ validate_price_matrix_against_products <- function(pd, lc, pm) {
   for (pk in flat_keys) {
     in_pm <- pk %in% pm_keys
     has_price <- in_pm && any(!is.na(pm$PriceNOKperM3[pm$ProductKey == pk]))
-    # Base products: REVIEW as before; a custom assortment without a price
-    # could never be selected, so it FAILs (Phase 4b).
+    # Base products: REVIEW; a custom assortment without a price
+    # could never be selected, so it FAILs.
     is_base <- pk %in% c("spruce_pulpwood", "pine_pulpwood", "spruce_waste", "pine_waste")
     add_check(
       sprintf("%s has a price entry", pk),
@@ -337,9 +293,7 @@ validate_price_matrix_against_products <- function(pd, lc, pm) {
 }
 
 
-# ------------------------------------------------------------------------------
 # Diameter capping helpers
-# ------------------------------------------------------------------------------
 
 # Cap price-diameter class values at a maximum for price lookup.
 #
@@ -365,7 +319,7 @@ cap_price_diameter_class <- function(x, max_class_cm = DEFAULT_MAX_PRICE_DIAMETE
 # Postcondition:
 #   - PriceDiameterClass_cm_uncapped = original PriceDiameterClass_cm (unchanged)
 #   - PriceDiameterClass_cm_used     = capped: per product at the largest
-#     class of its matrix when a price lookup is given (Phase 4b), else at
+#     class of its matrix when a price lookup is given, else at
 #     one fixed cap
 #
 # @param candidates data.frame with ProductKey and PriceDiameterClass_cm.
@@ -398,7 +352,7 @@ prepare_price_join_keys <- function(candidates,
 # waste, flat custom assortments) have no LengthClass_dm and are keyed by
 # ProductKey (first row wins if a key is duplicated).
 #
-# Per-product price-diameter cap (Phase 4b, 2026-10-13): a matrix product's
+# Per-product price-diameter cap: a matrix product's
 # cap is the largest PriceDiameterClass_cm in its own matrix (50 for the
 # default 2021 matrices). Flat products keep DEFAULT_MAX_PRICE_DIAMETER_
 # CLASS_CM for the informational PriceDiameterClass_cm_used column; it does

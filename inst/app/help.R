@@ -1,9 +1,4 @@
-# app/help.R
-#
-# Purpose : The Help tab (R4 D1): how to use the app, the terms it uses and the
-#           accepted file formats, as plain text. All texts are in
-#           inputs/i18n/translations.csv (ids help_*, written out so audit 28
-#           sees them).
+# The help tab.
 
 help_term <- function(term, definition) p(tags$strong(term), ": ", definition)
 

@@ -1,5 +1,5 @@
 # Tuning needs one price per (file diameter class, length class). A price edited on one
-# whole-cm row inside a class must be caught before tuning starts (0.3.1: backend error
+# whole-cm row inside a class must be caught before tuning starts (backend error
 # "value check failed on iteration 1").
 test_that("tuning_sawlog_status flags prices that vary inside a diameter class", {
   f <- system.file("extdata", "example.hpr", package = "optBuck")
@@ -26,7 +26,7 @@ test_that("tuning_sawlog_status flags prices that vary inside a diameter class",
                "Prisene varierer innenfor en diameterklasse. Pristilpasning krever én pris per diameterklasse og lengde.")
 })
 
-# The assortments a scenario takes over from the .hpr of tab 1 (0.3.2): the file's default selection
+# The assortments a scenario takes over from the .hpr of tab 1: the file's default selection
 # limited to the products the harvester used (>= 1 % of a species' logs).
 test_that("hpr_default_keep limits the default selection to the used products", {
   f <- fixture("hpr_check_synthetic.hpr"); skip_if(!nzchar(f))
@@ -45,7 +45,7 @@ test_that("hpr_default_keep limits the default selection to the used products", 
   expect_equal(length(kg$keep), sum(hpr_product_table(hg, mg)$default))
 })
 
-# Matrix views of tab 4 (2026-11-11): the original and the tuned prices in NOK/m3, diameter classes that were not
+# Matrix views of tab 4: the original and the tuned prices in NOK/m3, diameter classes that were not
 # tuned are flagged (greyed in the app).
 test_that("tuning_matrix_view has price views and flags the classes that were not tuned", {
   mk <- function(v) matrix(v, 2, 2)               # rows = lengths, columns = diameter classes

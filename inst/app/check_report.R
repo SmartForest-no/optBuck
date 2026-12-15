@@ -1,14 +1,7 @@
-# app/check_report.R
-#
-# Purpose : The tables, figures and the PDF report of tab "5 Apteringsanalyse" (roadmap 8, 2026-11-05).
-#           chk_tables() and the two figures are used by the page (app/check.R) and by the PDF, so the
-#           report shows the same sections as the screen. The PDF is drawn with grDevices::cairo_pdf
-#           (A4, UTF-8, no LaTeX or pandoc), grid and ggplot2, with gridExtra::tableGrob for the tables
-#           (gridExtra is in Suggests).
-# Texts   : every text comes from inputs/i18n/translations.csv (ids chk_*).
+# Tables, figures and the PDF report of the bucking analysis tab.
 
 #' The notes that change how the results of a bucking_check() should be read, one line each and
-#' aggregated (0.3.8): estimated profiles, products without priced cells, stems left out of the yield
+#' aggregated: estimated profiles, products without priced cells, stems left out of the yield
 #' index, a file without quality codes. Shown as a list on the page and in the PDF; the full list of
 #' messages stays in `r$warnings` (the PDF appendix). @return list of list(text, details).
 chk_notes <- function(r, L, num) {

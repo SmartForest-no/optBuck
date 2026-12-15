@@ -1,27 +1,4 @@
-# ==============================================================================
-# R/helpers_pin_export.R
-#
-# Purpose : Export a scenario's assortments and prices as a StanForD 2010 .pin
-#           file (ProductInstruction), one file per scenario (Phase 5b,
-#           2026-10-29).
-#
-# What is written (decided 2026-10-29):
-#   - A fixed minimal header: CreationDate, ModificationDate and
-#     SenderApplication "optBuck". Nothing is copied from any source file and
-#     no coordinates are written; the written file is scanned for coordinate
-#     elements (.hpr_export_has_coordinates()) and deleted if one is found.
-#   - One ProductDefinition per assortment, waste rows left out, from
-#     hpr_export_products(style = "pin"): ProductUserID (the assortment's name,
-#     spaces as underscores, made unique with _2, _3, ...), diameter and length
-#     classes, price definition, price matrix, PermittedGradesDefinition when
-#     the assortment has permitted grades, SpeciesGroupUserID "Spruce" or
-#     "Pine". No ProductKey, SpeciesGroupKey or product metadata.
-#   - Known, intended differences when the file is read back (read_pin()):
-#     "Top cylinder" is written as "Top" (StanForD has no cylinder rule), a
-#     flat price becomes a one-class matrix, the Type survives through
-#     ProductGroupName (sawlog, pulpwood, else the type's name).
-# ==============================================================================
-
+# Export of assortments and prices as a StanForD 2010 .pin file.
 
 # SenderApplication of an exported .pin.
 PIN_SENDER_APPLICATION <- "optBuck"

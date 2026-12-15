@@ -1,21 +1,4 @@
-# app/helpers_jobs.R
-#
-# Purpose : Runs as background jobs (Performance phase, 2026-10-13), for
-#           shiny::ExtendedTask: the app stays responsive and shows progress
-#           while a run is on the workers (R/helpers_parallel.R).
-#
-#           A job is the backend's prepare -> buck -> finish
-#           (R/run_bucking.R), as a chain
-#           of promises:
-#             prepare  NFI: prepare_sampled_job() on a worker (which sources
-#                      the backend once); tree list: taperNOR in chunks on
-#                      the workers, then prepare_tree_list_job() here; .hpr
-#                      stems: prepare_hpr_stems_job() on a worker
-#             buck     one promise per chunk of trees (the backend's chunk
-#                      tasks), reporting progress as chunks finish
-#             finish   finish_job() here (result tables)
-#           Same chunks and combination as the backend's buck_job(), so the
-#           results equal a script run with any number of workers.
+# Background jobs (shiny::ExtendedTask) so the app stays responsive during a run.
 
 #' A promise of a future, started when a worker is free (first come, first
 #' served) and polled with later, so this process never waits.
@@ -104,7 +87,7 @@ read_hpr_stem_files_async <- function(paths, filenames) {
 }
 
 #' Prepare a job asynchronously: the first step of run_job_async(), also used
-#' by the Price tuning tab (R4 D7), which then runs its own loop on the job.
+#' by the Price tuning tab, which then runs its own loop on the job.
 #'
 #' @param spec,progress As for run_job_async().
 #' @return A promise of the prepared job (prepare_*_job()).
@@ -138,7 +121,7 @@ prepare_job_async <- function(spec, progress = function(done, total, what) NULL)
                        list(spec$params, spec$path, ROOT, spec$pd, spec$lc, spec$scenario))
     }
     if (nfi_profiles_ready(ROOT)) return(prepare_nfi())
-    # First use of the built-in NFI source (roadmap 8, step 6): build the stem profile cache on the
+    # First use of the built-in NFI source: build the stem profile cache on the
     # workers, with progress, then prepare the job. Never for tree lists or .hpr stems.
     td <- nfi_cache_tree_data(ROOT)
     gl <- .taper_chunk_globals(td, workers)
@@ -188,7 +171,7 @@ run_job_async <- function(spec, progress = function(done, total, what) NULL) {
   })
 }
 
-#' The bucking check of tab 5 as a background job (roadmap 8): bucking_check()'s three stages,
+#' The bucking check of tab 5 as a background job: bucking_check()'s three stages,
 #' prepare (read the file, build the job) on a worker, the best bucking in chunks on the workers
 #' (the same chunks as run_job_async()), finish (value the recorded logs, tables) on a worker.
 #'

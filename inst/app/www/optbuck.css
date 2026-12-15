@@ -1,11 +1,4 @@
-/* ==========================================================================
-   app/www/optbuck.css
-   Component styles. Look: option 3 "Combination" of
-   docs/design_reference/optbuck_design_directions.html (2026-10-16): white
-   page and navbar with hairline rules, forest green for actions, grey-green
-   tables and summary boxes. Colours are the tokens below and in
-   app/theme.R (OPTBUCK_TOKENS); keep the two in sync. Own assets only.
-   ========================================================================== */
+/* Component styles. Colours are the tokens below and in theme.R (OPTBUCK_TOKENS); keep the two in sync. */
 
 /* ---- fonts (self-hosted, SIL OFL 1.1; licences in fonts/) ---------------- */
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap;

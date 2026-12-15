@@ -1,57 +1,4 @@
-# ==============================================================================
-# R/helpers_candidate_generation.R
-#
-# Purpose : Vectorised generation of candidate log combinations for one tree
-#           (or a batch of trees), using the taper profile vectors produced by
-#           helpers_taper.R.
-#
-# Design notes:
-#   - Vectorised: start positions x lengths per product with rep() (the
-#     expand.grid() order of 11_run_bucking…R), product parameters per
-#     species built once (.candidate_plan()), diameters read from the 10 cm
-#     grid. .candidate_columns() is the engine; the backend asks for the
-#     usable candidates only (Performance phase, 2026-10-13).
-#   - Price-diameter capping is NOT done here; it belongs in helpers_valuation.R
-#     (via prepare_price_join_keys()).  This helper outputs
-#     PriceDiameterClass_cm = floor(TopDiameter/10) — the raw, uncapped value.
-#   - Price volume per product (Phase 4b, 2026-10-13): price_volume_m3() in
-#     helpers_volume_methods.R, by ProductData$VolumeDiameterCategory:
-#       "Top cylinder" (default sawlogs): cylinder at the top diameter,
-#                       rounded down to cm; volume rounded to 5 decimals.
-#       "Top"         : frustum, 1 cm/m taper.
-#       "Calculated Norwegian mid".
-#       "Mid"         : cylinder at the diameter at the log's middle,
-#                       (StartPos + StopPos)/2, interpolated from the profile.
-#       "All diameters (solid volume)" (default pulpwood, waste): optBuck's
-#                       solid volume (section_volume_fun(), shared with the
-#                       NOK/m3 denominator); not rounded (2026-10-12).
-#   - Measuring top diameter: read DiameterTopPosition cm below the cut (0
-#     for the default products, i.e. at the cut). It drives the top limits,
-#     the price-diameter class and the price volume.
-#   - Products per species come from ProductData (species_products()), so
-#     custom assortments are generated like the base products.
-#   - Bark (2026-10-12): products with DiameterUnderBark = TRUE use the
-#     under-bark profile (pv$DiameterValueUB, helpers_bark.R) for butt/top
-#     diameter, eligibility limits, price-diameter class and price volume,
-#     as in optBuck::buckStem (one diameter drives all three). If the
-#     profile has no DiameterValueUB yet it is derived with
-#     add_under_bark_profile(). Products with DiameterUnderBark = FALSE use
-#     the over-bark profile, as before.
-#   - No species filtering by default; products_for_species() provides
-#     a convenience filter.
-#
-# Usage:
-#   source("R/helpers_taper.R")
-#   source("R/helpers_products.R")
-#   source("R/helpers_candidate_generation.R")
-#   pvs <- profiles_to_profile_vectors(profiles)
-#   pv  <- pvs[["242251"]]
-#   pd  <- load_products()
-#   lc  <- load_length_classes()
-#   cands <- generate_candidate_logs_one_tree(pv, pd, lc)
-# ==============================================================================
-
-
+# Vectorised generation of candidate logs for one tree or a batch of trees.
 
 # Default stump height in cm (stump = first possible start position).
 CAND_STUMP_HEIGHT_CM <- 10L
@@ -64,9 +11,7 @@ CAND_START_POS_STEP_CM <- 10L
 CAND_MAX_PRICE_DIAMETER_CLASS_CM <- 50L
 
 
-# ------------------------------------------------------------------------------
 # Species × product filtering
-# ------------------------------------------------------------------------------
 
 # Return the product keys applicable to a given species group.
 #
@@ -81,23 +26,21 @@ products_for_species <- function(species_group, ProductData = NULL) {
   if (length(pks) == 0L) NULL else pks
 }
 
-# ------------------------------------------------------------------------------
 # Product parameters per species (computed once per run, not per tree)
-# ------------------------------------------------------------------------------
 
-# Stem-grade options of a run (Phase 6, .hpr stems only): `use_grades` = a log
+# Stem-grade options of a run (.hpr stems only): `use_grades` = a log
 # may take a product only if the product permits every grade the log covers;
 # `cut_at_changes` = no log contains a grade change in its interior. Both off
 # (the default) changes nothing.
 GRADE_OPTS_OFF <- list(use_grades = FALSE, cut_at_changes = FALSE)
 
 # The options as the two flags, whatever the input (NULL = both off), plus `grade_files`
-# (R5, only when given): a named list species -> the stem files whose grades the run uses
+# (only when given): a named list species -> the stem files whose grades the run uses
 # (NULL = every file). A stem of another file is bucked like a stem without grade data.
 normalize_grade_opts <- function(o) {
   out <- list(use_grades = isTRUE(o$use_grades), cut_at_changes = isTRUE(o$cut_at_changes))
   if (!is.null(o$grade_files)) out$grade_files <- lapply(o$grade_files, as.integer)
-  # Roadmap 8 (bucking check): the recorded waste logs of the unclassified product are defect
+  # Bucking check: the recorded waste logs of the unclassified product are defect
   # zones where only waste may be cut (pv$reject; the grade -1 rule of the old optBuck).
   if (isTRUE(o$reject_zones)) out$reject_zones <- TRUE
   out
@@ -112,7 +55,7 @@ grade_flags <- function(o) unlist(normalize_grade_opts(o)[c("use_grades", "cut_a
 # generate_candidate_logs_one_tree() builds this per call; the backend
 # builds it once per run (.candidate_plan()).
 #
-# @param grade_opts normalize_grade_opts() input (Phase 6). With `use_grades`
+# @param grade_opts normalize_grade_opts() input. With `use_grades`
 #   each product carries `grades`, its permitted grade numbers (NULL = all).
 # @return list(species_group, pks, products, all_lengths, needs_ub,
 #   use_grades, cut_at_changes), or a list with an `error` message when the
@@ -157,7 +100,7 @@ grade_flags <- function(o) unlist(normalize_grade_opts(o)[c("use_grades", "cut_a
          # stem without grade data: no grades, no reference grade, or the two sets meet.
          grades = if ("PermittedGrades" %in% names(prow)) {
            g <- permitted_grades_set(prow$PermittedGrades); if (length(g)) g },
-         # Roadmap 8: "only" = only the log that starts at the first cut, "not" = never that log
+         # "only" = only the log that starts at the first cut, "not" = never that log
          butt = {
            b <- if ("ButtCondition" %in% names(prow)) as.character(prow$ButtCondition) else NA_character_
            if (isTRUE(b == "Buck butt-log only")) "only" else if (isTRUE(b == "Do not buck butt log")) "not" else NA_character_
@@ -171,7 +114,7 @@ grade_flags <- function(o) unlist(normalize_grade_opts(o)[c("use_grades", "cut_a
   list(species_group = species_group, pks = pks, products = products,
        use_grades = grade_opts$use_grades, cut_at_changes = grade_opts$cut_at_changes,
        reject_zones = isTRUE(grade_opts$reject_zones),
-       # files whose grades this species uses (R5); NULL = all
+       # files whose grades this species uses; NULL = all
        grade_files = if (!is.null(grade_opts$grade_files))
          as.integer(grade_opts$grade_files[[species_group]]) else NULL,
        all_lengths = lc_sp$LogLength,
@@ -198,9 +141,7 @@ price_len_of <- function(p, log_len)
 }
 
 
-# ------------------------------------------------------------------------------
 # One-tree candidate generation (vectorised)
-# ------------------------------------------------------------------------------
 
 # Candidate logs of one tree as column vectors (no data.frame).
 #
@@ -266,13 +207,13 @@ price_len_of <- function(p, log_len)
                     vapply(plan$products, `[[`, "", "pk"))
   out <- list()
 
-  # Stem grades (Phase 6; .hpr stems with an option on): the grade of each
+  # Stem grades (.hpr stems with an option on): the grade of each
   # 10 cm cell [g, g + step) of the grid, as running counts, so a candidate
   # [start, stop) (snapped to the grid: overlaps under one step are ignored)
   # covers cells lo..hi. bad_cum counts cells whose grade a product does not
   # permit, chg_cum the cells that start a new grade.
   gg <- NULL
-  # R5: a stem of a file whose instruction differs from the scenario's has its grades ignored.
+  # A stem of a file whose instruction differs from the scenario's has its grades ignored.
   grades_here <- is.null(plan$grade_files) || (if (is.null(pv$file)) 1L else pv$file) %in% plan$grade_files
   if ((isTRUE(plan$use_grades) || isTRUE(plan$cut_at_changes)) && !is.null(pv$grade) && grades_here) {
     gg <- as.numeric(pv$grade)[pmax(findInterval(grid, diam_pos), 1L)]

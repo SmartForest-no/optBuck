@@ -1,39 +1,4 @@
-# ==============================================================================
-# R/helpers_hpr_stems.R
-#
-# Purpose : hpr Phase B (2026-10-21): the stems of a StanForD 2010 .hpr file
-#           as a tree source (".hpr stems"). Each stem's measured over-bark
-#           diameter profile is bucked as it is: positions are measured from
-#           the felling cut (position 0 = the cut, so the stump is 0), and only
-#           the measured part is used (nothing above the last DiameterValue).
-#
-# Reading : read_hpr_stems() streams the file in chunks (HPR_STEM_CHUNK_BYTES)
-#           and never parses it whole. A chunk's complete stem records (from
-#           one "<Stem><StemKey>" to the next) are reduced to a whitelist with
-#           regular expressions; a chunk with entities or CDATA, which only an
-#           XML parser decodes, goes through xml2 instead (same whitelist,
-#           identical results on the owner's files; 2026-10-21). Text is
-#           handled as bytes: R's char/byte offset conversion is quadratic on
-#           long non-ASCII strings.
-#
-# Privacy : only StemKey, SpeciesGroupKey, the processed-stem kind, the
-#           StemDiameters diameterCategory and the DiameterValue positions and
-#           values become R values. StemCoordinates, dates, operators, names,
-#           recorded logs and HPRCMResults are never extracted (they exist only
-#           as unparsed bytes of the current chunk). The file's DBH is not read.
-#
-# Heights : hpr_height_above_ground() is the only conversion from felling-cut
-#           positions to heights above ground: + the stump offset, 130 cm minus
-#           the species group's DBHHeight (harvesters measure DBH at DBHHeight
-#           from the cut; on the owner's files the file DBH equals the profile
-#           at DBHHeight in 99.6-100 % of stems). DBH is the over-bark profile
-#           at 1.3 m above ground. Bucking stays in felling-cut positions.
-#
-# Errors  : as in R/helpers_hpr.R, errors, warnings and info come back as
-#           character vectors; warnings only for stems dropped because of a
-#           problem in the file (hpr_stem_checks()); expected drops go to info.
-# ==============================================================================
-
+# The stems of an .hpr file as a tree source, bucked on their measured profiles.
 
 # Bytes read per chunk of stems (2 MB: as fast as 8 MB, less than half the
 # memory on the owner's largest files).
@@ -58,7 +23,7 @@ HPR_MAX_DIAMETER_MM <- 1500
 # Profile grid (cm), as for taperNOR profiles.
 HPR_PROFILE_STEP_CM <- 10L
 
-# Cleaning (Phase 3, optBuck's own default thresholds): checked from HPR_CLEAN_FROM_CM from the
+# Cleaning (optBuck's own default thresholds): checked from HPR_CLEAN_FROM_CM from the
 # felling cut up to the first measured diameter <= HPR_CLEAN_END_MM.
 HPR_CLEAN_FROM_CM         <- 200
 HPR_CLEAN_END_MM          <- 100
@@ -134,7 +99,7 @@ hpr_height_above_ground <- function(pos_cm, offset_cm) pos_cm + offset_cm
 }
 
 # One chunk's whitelist: stem table plus flat profile vectors (idx = row of
-# the stem in the chunk) and the stem grades (Phase 6: gidx = stem row, gpos =
+# the stem in the chunk) and the stem grades (gidx = stem row, gpos =
 # gradeStartPosition in cm, gval = GradeValue; flat, like idx/pos/d).
 .hs_chunk <- function(key, sp, kind, cat, cnt, pos, d, gcnt = integer(length(key)),
                       gpos = numeric(0), gval = numeric(0))
@@ -282,7 +247,7 @@ read_hpr_stems <- function(path, filename = basename(path), defs = NULL,
 }
 
 
-# ---- unit of the stem grade positions (2026-11-20) -----------------------------------------
+# ---- unit of the stem grade positions -----------------------------------------
 # StanForD 2010 says gradeStartPosition is in cm and the element carries no unit. Eight older John Deere
 # files (TimbermaticH 1.27.17) write dm instead: a grade change then lies 10x too close to the butt and
 # the grade zones of the stem are wrong (best possible sawlog share far above the recorded one).
@@ -334,7 +299,7 @@ hpr_grade_unit_shares <- function(gidx, gpos, keys, logs) {
     if (s$dm >= 0.8 && s$dm - s$cm >= 0.5) return(list(unit = "dm", how = "positions", n = s$n))
     if (s$cm >= 0.8 && s$cm - s$dm >= 0.5) return(list(unit = "cm", how = "positions", n = s$n))
   }
-  # Not decided: cm is the standard and is read silently unless the positions look inconsistent with cm,
+  # cm is the standard and is read silently unless the positions look inconsistent with cm,
   # i.e. the grade changes sit closer to log ends read as dm than as cm (and clearly so); then one note.
   incons <- s$n > 0L && isTRUE(s$dm >= 0.5 && s$dm > s$cm)
   list(unit = "cm", how = if (incons) "undecided" else "assumed", n = s$n)
@@ -401,12 +366,11 @@ hpr_clean_flags <- function(idx, pos, d, n, check = seq_len(n)) {
 # over bark, duplicate keys, unreadable values, not starting at 0, too large
 # diameters; one per reason, with counts). Expected drops (multi-tree stems,
 # stems without a profile, Not-used species, profiles ending below 1.3 m)
-# are counted in info only: the summary line (stems read, used) covers them
-# (decided 2026-10-21).
+# are counted in info only: the summary line (stems read, used) covers them.
 #
-# Cleaning (Phase 3, hpr_clean_flags()) then checks the stems left: too flat and
+# Cleaning (hpr_clean_flags()) then checks the stems left: too flat and
 # too steep profiles are dropped (once, under the first failing check); a broken
-# top is only counted, the stem is kept (2026-10-28). One warning line per check,
+# top is only counted, the stem is kept. One warning line per check,
 # counted independently (`clean_counts` has the counts).
 #
 # @return list(ok, errors, warnings, info, file, n_read, n_used, use (row
@@ -450,7 +414,7 @@ hpr_stem_checks <- function(st, species_map) {
                                            format(HPR_MAX_DIAMETER_MM, big.mark = ",")), TRUE)
   drop(last < dbh_at, "profile ends below 1.3 m above ground (no DBH)", FALSE)
 
-  # Cleaning (Phase 3): per-check counts are independent; a broken top is only counted (the stem is kept),
+  # Cleaning: per-check counts are independent; a broken top is only counted (the stem is kept),
   # a stem failing a fall check is dropped once, under its first failing check.
   fl <- hpr_clean_flags(st$idx, st$pos, st$d, n, which(is.na(reason)))
   clean_why <- c(too_flat = sprintf("profile falls less than %s mm per %s dm", HPR_CLEAN_MIN_FALL_MM, HPR_CLEAN_MIN_FALL_DM),
@@ -474,7 +438,7 @@ hpr_stem_checks <- function(st, species_map) {
     sprintf("%s %s dropped: %s.", fmt(as.integer(clean_counts[names(clean_why)][hit])),
             noun(clean_counts[names(clean_why)][hit]), clean_why[hit]))
   used_groups <- unique(gi[use]); used_groups <- used_groups[!is.na(used_groups)]
-  # Bark (2026-11-11): the file's bark function where it is supported, else barkNOR (said once).
+  # Bark: the file's bark function where it is supported, else barkNOR (said once).
   bark_lines <- character(0)
   if (length(used_groups) && "bark_fn" %in% names(sp)) {
     bad <- used_groups[is.na(sp$bark_fn[used_groups])]
@@ -503,7 +467,7 @@ hpr_stem_checks <- function(st, species_map) {
        n_measured = if (is.null(s$estimated)) length(use) else sum(!s$estimated[use] %in% TRUE))
 }
 
-# The stem grade at each 10 cm grid point (Phase 6). A grade runs from its
+# The stem grade at each 10 cm grid point. A grade runs from its
 # gradeStartPosition (snapped to the nearest grid point, halves up) to the
 # next change; the grade at grid point g is the grade of the cell [g, g+10).
 # Before the first start, and for a stem without grades, the species group's
@@ -538,7 +502,7 @@ hpr_grade_grid <- function(g, gpos, gval, start_grade, step = HPR_PROFILE_STEP_C
 #   profiles_to_profile_vectors()) and excluded (treid, species_group_name,
 #   excluded_reason).
 # Cells (10 cm, [g, g+10)) inside recorded waste logs: the whole cells of [ceiling(start/10)*10,
-# + floor(length/10)*10). This is the zone the old optBuck set to grade -1 (roadmap 8).
+# + floor(length/10)*10). This is the zone the old optBuck set to grade -1.
 # @param g Grid positions (cm); start,len the waste logs of one stem (cm).
 hpr_reject_cells <- function(g, start, len, step = HPR_PROFILE_STEP_CM) {
   out <- rep(FALSE, length(g))
@@ -555,7 +519,7 @@ hpr_stem_profiles <- function(st, species_map, grades = FALSE, reject = NULL) {
   s <- st$stems; use <- ck$use
   f <- factor(st$idx, levels = seq_len(nrow(s)))
   rows <- split(seq_along(st$pos), f)
-  if (grades) {                                   # Phase 6: the stem grades on the grid
+  if (grades) {                                   # the stem grades on the grid
     grows <- split(seq_along(st$gpos), factor(st$gidx, levels = seq_len(nrow(s))))
     sgrade <- st$species$start_grade[match(s$species_key, st$species$key)]
   }
@@ -598,7 +562,7 @@ hpr_stem_profiles <- function(st, species_map, grades = FALSE, reject = NULL) {
   if (!is.null(rjl)) ck$profiles$reject <- unlist(lapply(prof, `[[`, "rej"), use.names = FALSE)
   if (grades) {
     ck$profiles$grade <- unlist(lapply(prof, `[[`, "grade"), use.names = FALSE)
-    # The stem's file (R5): which files' grades a scenario uses is decided per file (grade_files).
+    # The stem's file: which files' grades a scenario uses is decided per file (grade_files).
     ck$profiles$file <- rep(if (is.null(s$file)) rep(1L, nrow(s))[use] else s$file[use], ng)
   }
   if (!is.null(s$file)) ck$tree_data$file <- s$file[use]     # the file's position in the upload
@@ -614,7 +578,7 @@ hpr_stem_profiles <- function(st, species_map, grades = FALSE, reject = NULL) {
 
 
 # ---- several files -------------------------------------------------------------------
-# Phase 2 (2026-10-28): the stems of several .hpr files as one tree source.
+# The stems of several .hpr files as one tree source.
 # Files are read one at a time (read_hpr_stems()), so memory stays as for a
 # single file. StemKeys are kept as written and must be unique across files
 # (a repeated one is dropped by hpr_stem_checks(), like a duplicate within a
@@ -666,7 +630,7 @@ combine_hpr_stems <- function(reads, filenames = vapply(reads, function(r) or_de
     s$key <- paste0(i, ":", s$key); s$file <- rep(i, nrow(s)); s
   }))
   sp$name_id <- tolower(trimws(sp$name))
-  # The files' product definitions (R5): group keys get the same "<n>:" prefix as the species.
+  # The files' product definitions: group keys get the same "<n>:" prefix as the species.
   instr <- do.call(rbind, lapply(good, function(i) {
     x <- reads[[i]]$instruction
     if (is.null(x) || nrow(x) == 0L) return(NULL)
@@ -703,7 +667,7 @@ read_hpr_stem_files <- function(paths, filenames = basename(paths)) {
 }
 
 
-# ---- grade mismatch warning (R4 polish, 2026-11-03) -----------------------------------------
+# ---- grade mismatch warning (polish) -----------------------------------------
 # Stem grades and product grades are compared by number only, and the same number can mean
 # another quality in another job's file. With "Use stem grades" on, a sawlog product that permits
 # the grades of less than half of a species' stem length gets a warning.
@@ -746,12 +710,12 @@ format_grades <- function(g) {
   paste(format(g, trim = TRUE, scientific = FALSE), collapse = ", ")
 }
 
-# Smallest share of a species' stem length with grades no assortment permits that is reported (0.3.1).
+# Smallest share of a species' stem length with grades no assortment permits that is reported.
 GRADE_UNMATCHED_MIN_SHARE <- 0.10
 
-# The grade mismatch check (0.3.1; replaces the rule "a sawlog product permits less than half of the
+# The grade mismatch check (A rule "a sawlog product permits less than half of the
 # stem length", which fired for ordinary files: a stem file can have a large share of low-quality length
-# that only pulpwood products take, and special-order products that permit rare grades). Now the stems'
+# that only pulpwood products take, and special-order products that permit rare grades.) The stems'
 # grade codes are compared with the codes the species' assortments know: with "Use stem grades" on, a
 # species is reported when at least 10 % of its stem length has grades that no assortment of the species
 # permits. That is what a different job's grade codes look like; the same file never does it.
@@ -806,7 +770,7 @@ grade_warning_lines <- function(w, lang = "en") {
 }
 
 
-# ---- same instruction (R5, 2026-11-03) ------------------------------------------------------
+# ---- same instruction ------------------------------------------------------
 # Grade numbers mean different things in different buyers' instructions, so a stem file's grades
 # are used for a scenario only when the scenario's assortments come from the same instruction as
 # the file: every scenario product of the species that came from a file matches a product of that
@@ -882,13 +846,13 @@ hpr_same_instruction <- function(instr, species_map, defs, files = NULL) {
 
 # Per species, the files whose grades a scenario uses (the files with its instruction). The
 # caller asks only when "Use stem grades" or "Cut at grade changes" is on; with `on` FALSE it is
-# NULL (all files, as before).
+# NULL (all files).
 grade_files_of <- function(same, on) {
   if (!isTRUE(on)) return(NULL)
   setNames(lapply(PRODUCT_SPECIES, function(sp) same$file[same$species == sp & same$same]), PRODUCT_SPECIES)
 }
 
-# `hpr_grade_lengths()` rows summed to species and grade, over the given files only (R5).
+# `hpr_grade_lengths()` rows summed to species and grade, over the given files only.
 #
 # @param dist  hpr_grade_lengths() result.
 # @param files NULL (all files) or a named list species -> file numbers to keep.
@@ -906,7 +870,7 @@ grade_dist_by_grade <- function(dist, files = NULL) {
 }
 
 # The share (text) of the stem length with a grade other than the start grade, per species, over
-# the stems of files whose grades are not used (R5). Whole percent, "<1" between 0 and 0.5.
+# the stems of files whose grades are not used. Whole percent, "<1" between 0 and 0.5.
 #
 # @param dist hpr_grade_lengths() result.
 # @param same hpr_same_instruction() result.

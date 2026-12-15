@@ -40,3 +40,7 @@ docs/design_reference/
 
 # ── Everything under outputs/ is local: audit results and logs, review screenshots, the NFI profile cache ──
 outputs/
+
+# ── Local development material (audits, notes, plan) and AI assistant context — not on GitHub ──
+dev/
+CLAUDE.md
